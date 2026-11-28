@@ -1081,6 +1081,15 @@ def exposure_hub():
     return HTMLResponse(hub_page_html(_exposure_stocks(), BASE_URL, APP_URL))
 
 
+@app.get("/proven", response_class=HTMLResponse)
+def proven_page():
+    """Proven findings: Clear readings on the forces that held up on unseen weeks."""
+    from utils.exposure_pages import proven_page_html
+
+    _get_engine()
+    return HTMLResponse(proven_page_html(_exposure_stocks(), BASE_URL, APP_URL))
+
+
 @app.get("/exposure/{symbol}", response_class=HTMLResponse)
 def exposure_page(symbol: str):
     from utils import stock_library

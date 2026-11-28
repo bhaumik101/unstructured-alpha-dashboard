@@ -35,6 +35,18 @@ from utils.funds import is_fund
 SYMBOL_RE = re.compile(r"^[A-Z0-9][A-Z0-9.\-]{0,14}$")
 STANDS_UP = ("clear", "tentative")
 _ORDER = [f.key for f in ex.FACTORS]
+
+# Proven findings: a Clear reading of a force whose Clear readings, for single
+# stocks, pointed the right way in at least 70% of the next year's big weeks over
+# at least 150 big weeks in the walk-forward tests (docs/RESEARCH_2026-11.md §8-9:
+# 70 stocks x 3 held-out years). force -> (% held up, big weeks tested).
+# The dollar (62%), small vs large (67%), inflation (36%) and the rest fall short.
+PROVEN = {"rates": (78, 473), "oil": (78, 736), "value": (80, 2736)}
+
+
+def is_proven(key: str, e: Optional[dict]) -> bool:
+    """A Clear reading (not Tentative) of a force on the proven list."""
+    return bool(e) and key in PROVEN and e.get("evidence") == "clear" and e.get("impact") is not None
 _FACTOR = {f.key: f for f in ex.FACTORS}
 _EXTRA = {f.key: f for f in ex.EXTRA_FACTORS}
 
@@ -935,22 +947,28 @@ _HUB_SCRIPT = r"""
   // up/down with a force". data-h carries one character per force: u or d
   // where the reading held up that way, n where it did not, - not measured.
   var sec = document.getElementById('hub-sec'), held = document.getElementById('hub-held');
+  // "Proven findings only": rows with data-p="1" (a Clear reading on a force that
+  // held up on unseen weeks; utils/exposure_pages.PROVEN), proven cells ringed.
+  var prov = document.getElementById('hub-proven');
   function filter(){
     var s = q.value.trim().toUpperCase(), n = 0, sv = sec ? sec.value : '', hv = held ? held.value : '';
     var hi = hv ? +hv.split(':')[0] : -1, hd = hv ? hv.split(':')[1] : '';
     rows.forEach(function(r){ var hit = (!s || r.getAttribute('data-k').indexOf(s) >= 0)
         && (!sv || r.getAttribute('data-s') === sv)
-        && (hi < 0 || (r.getAttribute('data-h') || '').charAt(hi) === hd);
+        && (hi < 0 || (r.getAttribute('data-h') || '').charAt(hi) === hd)
+        && (!prov || !prov.checked || r.getAttribute('data-p') === '1');
       r.hidden = !hit; if (hit) n++; });
     count.textContent = n + ' of ' + rows.length + ' stocks';
-    if (sec || held){ var h = [sv && 's=' + sv, hv && 'h=' + hv, s && 'q=' + encodeURIComponent(s)].filter(Boolean).join('&');
+    if (prov) t.classList.toggle('hub-proven-on', prov.checked);
+    if (sec || held){ var h = [sv && 's=' + sv, hv && 'h=' + hv, prov && prov.checked && 'p=1', s && 'q=' + encodeURIComponent(s)].filter(Boolean).join('&');
       try { history.replaceState(null, '', h ? '#' + h : location.pathname); } catch (e) {} }
   }
   if (sec || held){
     location.hash.slice(1).split('&').forEach(function(p){ var kv = p.split('='), v = decodeURIComponent(kv[1] || '');
-      if (kv[0] === 's' && sec) sec.value = v; if (kv[0] === 'h' && held) held.value = v; if (kv[0] === 'q') q.value = v; });
+      if (kv[0] === 's' && sec) sec.value = v; if (kv[0] === 'h' && held) held.value = v; if (kv[0] === 'q') q.value = v;
+      if (kv[0] === 'p' && prov) prov.checked = v === '1'; });
     if (sec && sec.selectedIndex < 0) sec.value = ''; if (held && held.selectedIndex < 0) held.value = '';
-    [sec, held].forEach(function(el){ if (el) el.addEventListener('change', filter); });
+    [sec, held, prov].forEach(function(el){ if (el) el.addEventListener('change', filter); });
   }
   // The overview cards above the table are presets for the held-up filter:
   // a second click on the active one clears it.
@@ -997,6 +1015,11 @@ _HUB_CSS = """<style>
 #hub tbody th,#hub thead th:first-child{position:sticky;left:0;z-index:1;background:var(--surface)}
 @media (max-width:640px){#hub tbody th span{max-width:110px}}
 #hub td.h-up{background:rgba(47,111,189,.14)}#hub td.h-down{background:rgba(181,101,29,.16)}
+.hub-pf{gap:6px}.hub-pf input{width:20px;height:20px;accent-color:#0b8a7a;flex:0 0 auto}
+.hub-pf a{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;border:1px solid var(--line);
+  font-size:var(--fs-xs);text-decoration:none;color:var(--ink3);margin-left:2px}
+#hub.hub-proven-on td[data-pv]{box-shadow:inset 0 0 0 2px #14a38b}
+#hub.hub-proven-on td:not([data-pv]) b{font-weight:400;color:var(--ink3)}
 #hub tbody th span{display:block;font-weight:400;font-size:.82rem;color:var(--ink3);max-width:220px;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style>"""
@@ -1019,11 +1042,13 @@ def hub_grid_html(stocks: Iterable[dict], label: str = "Every stock on record ag
             return "n"
         return "u" if e["impact"] > 0 else "d"
 
-    def cell(e: Optional[dict]) -> str:
+    def cell(e: Optional[dict], k: str = "") -> str:
         if not e:
             return '<td data-v="" title="Not measured">—</td>'
         strong = e.get("evidence") in STANDS_UP
         cls = (' class="h-up"' if e["impact"] > 0 else ' class="h-down"') if strong else ""
+        if is_proven(k, e):
+            cls += ' data-pv="1" title="Proven finding: Clear, on a force that held up on unseen weeks"'
         v = fmt_pct(e["impact"])
         return (f'<td data-v="{e["impact"]:.4f}"{cls}>'
                 + (f"<b>{v}</b>" if strong else f'<span class="v-weak">{v}</span>') + '</td>')
@@ -1031,10 +1056,13 @@ def hub_grid_html(stocks: Iterable[dict], label: str = "Every stock on record ag
     rows = "".join(
         f'<tr data-k="{escape((s["ticker"] + " " + (s.get("name") or "")).upper())}"'
         f' data-s="{sector_slug(secs[s["ticker"]]) if s["ticker"] in secs else ("etf" if is_fund(s["ticker"]) else "")}"'
-        f' data-h="{"".join(mark((s.get("exposures") or {}).get(k)) for k in _ORDER)}">'
+        f' data-h="{"".join(mark((s.get("exposures") or {}).get(k)) for k in _ORDER)}"'
+        # Only the proven forces this table shows (rates, oil): a row must never
+        # pass the filter on a reading that is not on screen. /proven has the rest.
+        f' data-p="{int(any(is_proven(k, (s.get("exposures") or {}).get(k)) for k in PROVEN if k in _ORDER))}">'
         f'<th scope="row"><a href="/exposure/{escape(s["ticker"])}">{escape(s["ticker"])}</a>'
         + (f'<span>{escape(s["name"])}</span>' if s.get("name") else "") + '</th>'
-        + "".join(cell((s.get("exposures") or {}).get(k)) for k in _ORDER) + '</tr>'
+        + "".join(cell((s.get("exposures") or {}).get(k), k) for k in _ORDER) + '</tr>'
         for s in stocks)
     head = ('<th scope="col"><button type="button" data-col="0">Stock</button></th>'
             + "".join(f'<th scope="col"><button type="button" data-col="{i + 1}" '
@@ -1051,6 +1079,9 @@ def hub_grid_html(stocks: Iterable[dict], label: str = "Every stock on record ag
                 sec_opts += '<option value="etf">ETFs</option>'
             extra = ('<span class="hub-f"><label for="hub-sec" class="small">Sector</label>'
                      f'<select id="hub-sec"><option value="">All sectors</option>{sec_opts}</select></span>')
+        extra += ('<span class="hub-f hub-pf"><input type="checkbox" id="hub-proven">'
+                  '<label for="hub-proven" class="small">Proven only (rates, oil) '
+                  '<a href="/proven" title="What counts as proven">?</a></label></span>')
         extra += ('<span class="hub-f"><label for="hub-held" class="small">Held up</label>'
                   f'<select id="hub-held"><option value="">Any reading</option>{held_opts}</select></span>')
     return (
@@ -1129,7 +1160,8 @@ def hub_page_html(stocks: Iterable[dict], base_url: str, app_url: str) -> str:
                            escape(desc))
         + ((hub_overview_html(stocks) + table) if stocks else '<p class="lead">No stock has been measured yet.</p>')
         + f'<div class="actions"><a class="btn btn-primary" href="{escape(app_link(app_url, "/stock", base_url + "/exposure"))}">'
-          'Look up any stock</a><a class="btn btn-secondary" href="/forces">Browse by economic '
+          'Look up any stock</a><a class="btn btn-secondary" href="/proven">Proven findings</a>'
+          '<a class="btn btn-secondary" href="/forces">Browse by economic '
           'force</a><a class="btn btn-secondary" href="/sectors">By sector</a>'
           '<a class="btn btn-secondary" href="/exposure.csv" download>Download all (CSV)</a>'
           '<a class="btn btn-secondary" href="/changes">What changed this week</a></div>')
@@ -1157,6 +1189,9 @@ def sitemap_urls(stocks: Iterable[dict], base_url: str) -> List[str]:
     newest = max((str(s["as_of"])[:10] for s in stocks), default="")
     urls = [f"  <url><loc>{base_url}/exposure</loc>"
             + (f"<lastmod>{newest}</lastmod>" if newest else "")
+            + "<changefreq>weekly</changefreq><priority>0.8</priority></url>",
+            f"  <url><loc>{base_url}/proven</loc>"
+            + (f"<lastmod>{newest}</lastmod>" if newest else "")
             + "<changefreq>weekly</changefreq><priority>0.8</priority></url>"]
     for s in sorted(stocks, key=lambda s: s["ticker"]):
         if not SYMBOL_RE.match(s["ticker"]):
@@ -1165,3 +1200,77 @@ def sitemap_urls(stocks: Iterable[dict], base_url: str) -> List[str]:
                     f"<lastmod>{str(s['as_of'])[:10]}</lastmod>"
                     "<changefreq>weekly</changefreq><priority>0.8</priority></url>")
     return urls
+
+
+_PROVEN_CSS = """<style>
+.pv-intro{max-width:72ch}
+.pv-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin:14px 0}
+.pv-card{border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:14px 16px}
+.pv-card h2{margin:0;font-size:var(--fs-body)}.pv-card .small{margin:2px 0 10px}
+.pv-rec{display:flex;align-items:center;gap:10px;margin:0 0 10px}
+.pv-rec b{font-size:var(--fs-stat);font-variant-numeric:tabular-nums}
+.pv-rec .bar{flex:1;height:8px;border-radius:4px;background:var(--subtle);position:relative;overflow:hidden}
+.pv-rec .bar i{position:absolute;left:0;top:0;bottom:0;background:#14a38b;border-radius:4px}
+.pv-rec .bar s{position:absolute;left:50%;top:-2px;bottom:-2px;width:2px;background:var(--ink3)}
+.pv-cols{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pv-cols h3{margin:0 0 4px;font-size:var(--fs-xs);text-transform:uppercase;letter-spacing:.05em;color:var(--ink3)}
+.pv-cols ol{margin:0;padding:0;list-style:none;font-size:var(--fs-sm)}
+.pv-cols li{display:flex;justify-content:space-between;gap:6px;padding:3px 0;border-bottom:1px solid var(--line)}
+.pv-cols li a{text-decoration:none;font-weight:600}.pv-cols li span{font-variant-numeric:tabular-nums}
+.pv-up span{color:#2f6fbd}.pv-down span{color:#b5651d}
+.pv-more{font-size:var(--fs-xs);margin-top:6px}
+@media (max-width:520px){.pv-cols{grid-template-columns:1fr}}
+</style>"""
+
+
+def proven_page_html(stocks: Iterable[dict], base_url: str, app_url: str, top: int = 12) -> str:
+    """The proven findings: per force on the PROVEN list, the stocks with a Clear
+    reading in each direction, largest first. Built from stored readings only."""
+    stocks = [s for s in stocks if s.get("exposures")]
+    labels = {f.key: f for f in ex.FACTORS + ex.EXTRA_FACTORS}
+    with_any = sum(1 for s in stocks if any(is_proven(k, s["exposures"].get(k)) for k in PROVEN))
+    cards = []
+    for k, (held, n_weeks) in PROVEN.items():
+        f = labels.get(k)
+        if not f:
+            continue
+        hits = [(s, s["exposures"][k]) for s in stocks if is_proven(k, s["exposures"].get(k))]
+        up = sorted((h for h in hits if h[1]["impact"] > 0), key=lambda h: -h[1]["impact"])
+        down = sorted((h for h in hits if h[1]["impact"] < 0), key=lambda h: h[1]["impact"])
+
+        def col(rows, cls, title):
+            items = "".join(f'<li><a href="/exposure/{escape(s["ticker"])}" title="{escape(s.get("name") or "")}">'
+                            f'{escape(s["ticker"])}</a><span>{fmt_pct(e["impact"])}</span></li>' for s, e in rows[:top])
+            more = f'<p class="pv-more small">and {len(rows) - top} more</p>' if len(rows) > top else ""
+            return (f'<div class="{cls}"><h3>{title} · {len(rows)}</h3>'
+                    + (f"<ol>{items}</ol>{more}" if rows else '<p class="small">None</p>') + '</div>')
+        cards.append(
+            f'<section class="pv-card"><h2>{escape(f.label)}</h2>'
+            f'<p class="small">In weeks when {escape(f.shock_phrase)}</p>'
+            f'<div class="pv-rec" title="{held}% of next-year big weeks over {n_weeks:,} tested">'
+            f'<b>{held}%</b><span class="bar"><i style="width:{held}%"></i><s></s></span>'
+            '<span class="small">held up on unseen weeks</span></div>'
+            f'<div class="pv-cols">{col(up, "pv-up", "Rose with it")}{col(down, "pv-down", "Fell with it")}</div></section>')
+    title = "Proven findings: stock exposures that held up on unseen weeks"
+    desc = (f"{with_any} of {len(stocks)} U.S. stocks have a Clear link to interest rates, oil or value vs growth, "
+            "the forces whose Clear readings held up about 80% of the time when tested on weeks they had never seen.")
+    body = (
+        '<nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a> › <a href="/exposure">Stock exposures</a> › '
+        'Proven findings</nav>'
+        + tool_header_html("Proven findings", data_chips(len(stocks), "U.S. stocks on record",
+                                                         data_week(s.get("as_of") for s in stocks)), escape(desc))
+        + _PROVEN_CSS
+        + '<p class="lead pv-intro">A finding is <b>proven</b> here when it is a Clear reading of a force whose Clear '
+          'readings, for single stocks, pointed the right way in at least 70% of the following year&#39;s biggest weeks, '
+          'measured before that year began, over at least 150 big weeks. Three forces pass. The dollar (62%), small vs '
+          'large companies (67%) and inflation expectations (36%) do not, so they are not listed here.</p>'
+        + (f'<div class="pv-grid">{"".join(cards)}</div>' if cards else '<p class="lead">No stock has been measured yet.</p>')
+        + '<p class="small">Each figure is the stock&#39;s typical move in such a week, after accounting for the stock '
+          'market, over the last three years of weekly data. The test results are in the '
+          f'<a href="{escape(app_link(app_url, "/evidence", base_url + "/proven"))}">walk-forward evidence</a>. '
+          'It describes the past; it is not a forecast.</p>'
+        + '<div class="actions"><a class="btn btn-primary" href="/exposure#p=1">Filter the full table to proven findings</a>'
+          '<a class="btn btn-secondary" href="/exposure.csv" download>Download all (CSV)</a></div>')
+    json_ld = {"@context": "https://schema.org", "@type": "CollectionPage", "name": title,
+               "description": desc, "url": f"{base_url}/proven"}
+    return _shell(title, desc, f"{base_url}/proven", json_ld, body, app_url)
