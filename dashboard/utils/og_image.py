@@ -24,7 +24,7 @@ from pathlib import Path
 from typing import Optional, Sequence
 
 from utils import exposure as ex
-from utils.exposure_pages import STANDS_UP, _date, fmt_pct
+from utils.exposure_pages import PROVEN, STANDS_UP, _date, fmt_pct, is_proven
 
 W, H = 1200, 630
 BG, INK, DIM, LINE, BRAND = "#080d14", "#f3f6fa", "#8794a8", "#1c2738", "#d8b66a"
@@ -115,6 +115,10 @@ def bars(d, rows: Sequence[dict], top: int, row: int = 60, scale: Optional[float
             d.line([(64, y - 18), (W - 64, y - 18)], fill=LINE, width=1)
         d.ellipse([64, y + 7, 78, y + 21], fill=FORCE_HUES.get(r["key"], DIM))
         d.text((94, y - 2), r["label"], fill=INK, font=_semi(30))
+        if r.get("proven"):                       # a Clear reading on a force that held up on unseen weeks
+            px = 94 + d.textlength(r["label"], font=_semi(30)) + 14
+            d.rounded_rectangle([px, y + 2, px + 104, y + 28], radius=13, fill="#0f2a2b", outline="#2f7f75", width=2)
+            d.text((px + 52, y + 15), "PROVEN", fill=ACCENT, font=_semi(15), anchor="mm")
         v = r.get("value")
         if v is None:
             d.text((W - 64, y), "not measured", fill=DIM, font=_font(26), anchor="ra")
@@ -155,12 +159,85 @@ def stock_og_png(symbol: str, rec: dict) -> bytes:
         rows.append({"key": f.key, "label": f.label, "value": e["impact"] if e else None,
                      "low": e.get("low") if e else None, "high": e.get("high") if e else None,
                      "evidence": (e or {}).get("evidence") if e and e.get("evidence") in STANDS_UP else
-                     ("indistinct" if e else None)})
+                     ("indistinct" if e else None),
+                     "proven": is_proven(f.key, e)})
     bars(d, rows, top=276, row=56)
-    d.text((64, H - 62), "Bar: solid Clear · lighter Tentative · outline not distinguishable from zero · line 90% range",
-           fill=DIM, font=_font(18))
+    key = ("Bar: solid Clear · lighter Tentative · outline not distinguishable from zero · line 90% range"
+           + (" · PROVEN: held up on unseen weeks" if any(r["proven"] for r in rows) else ""))
+    d.text((64, H - 62), key, fill=DIM, font=_font(18))
     d.text((64, H - 36), _minus(f"Data through {_date(rec['as_of'])} · three years of weekly returns · the past, not a forecast"),
            fill=DIM, font=_font(18))
     buf = io.BytesIO()
     img.save(buf, "PNG", optimize=True)
     return buf.getvalue()
+
+
+def _png(img) -> bytes:
+    buf = io.BytesIO()
+    img.save(buf, "PNG", optimize=True)
+    return buf.getvalue()
+
+
+def _rate_bar(d, x0: int, x1: int, y: int, pct: float, fill: str) -> None:
+    """A held-up rate on a 0-100% track, with the coin-flip (50%) tick."""
+    d.rounded_rectangle([x0, y, x1, y + 16], radius=8, fill="#18222f")
+    d.rounded_rectangle([x0, y, x0 + (x1 - x0) * pct / 100, y + 16], radius=8, fill=fill)
+    cx = x0 + (x1 - x0) * 0.5
+    d.line([(cx, y - 6), (cx, y + 22)], fill="#8b9bb2", width=3)
+
+
+def proven_og_png(stocks) -> bytes:
+    """The /proven preview: how many stocks have a proven finding, and each proven
+    force's record with its up/down counts. Stored readings only."""
+    stocks = [x for x in stocks if x.get("exposures")]
+    labels = {f.key: f.label for f in ex.FACTORS + ex.EXTRA_FACTORS}
+    n_any = sum(1 for x in stocks if any(is_proven(k, x["exposures"].get(k)) for k in PROVEN))
+    img, d = canvas("PROVEN FINDINGS")
+    d.text((64, 96), f"{n_any} of {len(stocks)} stocks", fill=INK, font=_bold(72))
+    d.text((64, 182), "have a link that held up on weeks the test never saw", fill=DIM, font=_font(30))
+    y = 262
+    for k, (held, _weeks) in PROVEN.items():
+        hits = [x["exposures"][k] for x in stocks if is_proven(k, x["exposures"].get(k))]
+        up, down = sum(e["impact"] > 0 for e in hits), sum(e["impact"] < 0 for e in hits)
+        d.ellipse([64, y + 9, 78, y + 23], fill=FORCE_HUES.get(k, ACCENT))
+        d.text((94, y), labels.get(k, k), fill=INK, font=_semi(32))
+        _rate_bar(d, 470, 760, y + 9, held, "#35c9a4")
+        d.text((780, y), f"{held}%", fill=INK, font=_bold(32))
+        d.text((W - 64, y + 4), f"{down} fell · {up} rose", fill=DIM, font=_font(26), anchor="ra")
+        y += 84
+    d.text((64, H - 62), "Bar: share of the next year\u2019s big weeks a Clear reading called right, measured beforehand; "
+           "tick: coin flip (50%)", fill=DIM, font=_font(18))
+    as_of = max((str(x.get("as_of") or "") for x in stocks), default="")
+    d.text((64, H - 36), _minus((f"Data through {_date(as_of)} · " if as_of else "")
+                                + "walk-forward test, 70 stocks × 3 held-out years · the past, not a forecast"),
+           fill=DIM, font=_font(18))
+    return _png(img)
+
+
+@lru_cache(maxsize=1)
+def evidence_og_png() -> bytes:
+    """The preview for the app and the evidence page: how often each evidence
+    label held up on unseen weeks (utils/walkforward_ui.TIERS)."""
+    from utils.walkforward_ui import TIERS
+
+    img, d = canvas("TESTED ON UNSEEN WEEKS")
+    clear = next(t for t in TIERS if t[0] == "Clear")
+    tent = next(t for t in TIERS if t[0] == "Tentative")
+    d.text((64, 96), f"Clear readings held up {clear[1]}%", fill=INK, font=_bold(64))
+    d.text((64, 176), f"of the time on weeks the test never saw. Weaker readings: {tent[1]}%.", fill=DIM, font=_font(30))
+    y = 260
+    for label, funds, stocks in TIERS[:3]:
+        d.text((64, y), label, fill=INK, font=_semi(30))
+        for j, (who, v, fill) in enumerate((("Funds", funds, "#4a8ae6"), ("Stocks", stocks, "#c98a22"))):
+            yy = y + 4 + j * 26
+            if v is None:
+                continue
+            d.text((470, yy - 4), who, fill=DIM, font=_font(20))
+            _rate_bar(d, 560, 1020, yy, v, fill)
+            d.text((W - 64, yy - 6), f"{v}%", fill=INK, font=_bold(24), anchor="ra")
+        y += 92
+    d.text((64, H - 62), "Share of the following year\u2019s biggest weeks a reading called right, measured before it began; "
+           "tick: coin flip", fill=DIM, font=_font(18))
+    d.text((64, H - 36), "35 funds and 70 stocks · three held-out years to Nov 2026 · the past, not a forecast",
+           fill=DIM, font=_font(18))
+    return _png(img)

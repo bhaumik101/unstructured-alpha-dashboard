@@ -791,7 +791,9 @@ META_URL = "https://www.unstructuredalpha.com"
 META_ROBOTS = "noindex, follow"
 # The landing page ships this file (scripts/make_og_image.py). Without an
 # image, a shared app link previews as a text-only card.
-META_IMAGE = "https://www.unstructuredalpha.com/og-image.png"
+# The app's share preview: the walk-forward track record (seo/main.py /og/evidence.png,
+# drawn by utils/og_image.evidence_og_png) -- what the product has shown, not a logo.
+META_IMAGE = "https://www.unstructuredalpha.com/og/evidence.png"
 
 
 def _build_meta() -> str:
