@@ -55,12 +55,14 @@ def test_the_generator_is_committed_so_the_image_can_be_rebuilt():
     assert "1200" in script.read_text(encoding="utf-8")
 
 
-def test_the_app_shares_the_same_image():
-    """A link to the app previewed with no image at all until 2026-09-20."""
+def test_the_app_shares_the_evidence_card():
+    """A link to the app previewed with no image at all until 2026-09-20; since
+    2026-11-28 it shows the walk-forward track record (/og/evidence.png)."""
+    card = "https://www.unstructuredalpha.com/og/evidence.png"                          # www: no redirect hop
     splash = (DASHBOARD / "scripts" / "inject_boot_splash.py").read_text(encoding="utf-8")
-    assert 'META_IMAGE = "https://www.unstructuredalpha.com/og-image.png"' in splash   # www: no redirect hop
+    assert f'META_IMAGE = "{card}"' in splash
     assert 'property="og:image"' in splash
 
     header = (DASHBOARD / "utils" / "header.py").read_text(encoding="utf-8")
-    assert "og-image.png" in header
+    assert card in header and "unstructuredalpha.com/og-image.png'" not in header
     assert "summary_large_image" in header, "a card with an image should use the large format"

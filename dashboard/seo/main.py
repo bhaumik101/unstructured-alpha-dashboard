@@ -1181,6 +1181,20 @@ def og_image(name: str):
 
     if not name.endswith(".png"):
         raise HTTPException(status_code=404, detail="Not an image.")
+    # Page cards, not tickers: /proven and the evidence the app links share.
+    if name in ("proven.png", "evidence.png"):
+        from utils.og_image import evidence_og_png, proven_og_png
+        if name == "evidence.png":
+            png = evidence_og_png()
+        else:
+            _get_engine()
+            stocks = _exposure_stocks()
+            key = ("__proven__", max((str(x.get("as_of") or "") for x in stocks), default=""), len(stocks))
+            png = _og_cache.get(key)
+            if png is None:
+                png = proven_og_png(stocks)
+                _og_cache[key] = png
+        return Response(png, media_type="image/png", headers={"Cache-Control": "public, max-age=86400"})
     symbol = name[:-4]
     canonical = symbol.upper().strip()
     if not SYMBOL_RE.match(canonical):

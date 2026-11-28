@@ -1273,4 +1273,4 @@ def proven_page_html(stocks: Iterable[dict], base_url: str, app_url: str, top: i
           '<a class="btn btn-secondary" href="/exposure.csv" download>Download all (CSV)</a></div>')
     json_ld = {"@context": "https://schema.org", "@type": "CollectionPage", "name": title,
                "description": desc, "url": f"{base_url}/proven"}
-    return _shell(title, desc, f"{base_url}/proven", json_ld, body, app_url)
+    return _shell(title, desc, f"{base_url}/proven", json_ld, body, app_url, og_image=f"{base_url}/og/proven.png")
