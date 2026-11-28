@@ -138,7 +138,7 @@ def test_sitemap_lists_the_hub_and_each_stock_with_its_own_date():
     assert "<loc>https://www.x/exposure</loc><lastmod>2026-09-11</lastmod>" in joined
     assert "<loc>https://www.x/exposure/KO</loc><lastmod>2026-09-04</lastmod>" in joined
     assert "bad" not in joined
-    assert len(urls) == 3
+    assert len(urls) == 4                  # the hub, /proven, and one per stock
 
 
 # ── the routes ──────────────────────────────────────────────────────────────
@@ -228,7 +228,8 @@ def test_a_library_outage_leaves_the_old_pages_up(monkeypatch):
 def test_the_hub_grid_shows_held_up_readings_shaded_and_the_rest_grey():
     rec = _rec(oil=(2.4, "clear"), rates=(-0.3, "indistinct"))
     html = ep.hub_page_html([rec], "https://www.x", "https://app.x")
-    assert 'data-v="2.4000" class="h-up"><b>+2.4%</b>' in html
+    # A Clear rates reading is also a proven finding (exposure_pages.PROVEN), so it is marked for the filter.
+    assert 'data-v="2.4000" class="h-up" data-pv="1" title="Proven finding' in html and '><b>+2.4%</b>' in html
     assert 'data-v="-0.3000"><span class="v-weak">−0.30%</span>' in html
     assert 'data-v="" title="Not measured">—' in html            # a force never measured
     assert 'href="/exposure/XOM"' in html and 'for="hub-q"' in html

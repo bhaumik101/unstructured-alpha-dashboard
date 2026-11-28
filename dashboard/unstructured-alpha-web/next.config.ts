@@ -36,6 +36,7 @@ const nextConfig: NextConfig = {
       // The current product's crawlable pages: one per measured stock.
       { source: "/exposure", destination: `${SEO_ORIGIN}/exposure` },
       { source: "/exposure/:symbol", destination: `${SEO_ORIGIN}/exposure/:symbol` },
+      { source: "/proven", destination: `${SEO_ORIGIN}/proven` },
       { source: "/evidence", destination: `${SEO_ORIGIN}/evidence` },
       { source: "/explore", destination: `${SEO_ORIGIN}/explore` },
       { source: "/map", destination: `${SEO_ORIGIN}/map` },

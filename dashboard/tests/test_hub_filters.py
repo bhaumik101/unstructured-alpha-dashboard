@@ -29,7 +29,7 @@ def stocks(monkeypatch):
 
 def _rows(html):
     return {m[0]: (m[1], m[2]) for m in re.findall(
-        r'<tr data-k="[^"]*" data-s="([^"]*)" data-h="([^"]*)"><th scope="row"><a href="/exposure/([A-Z]+)"', html)
+        r'<tr data-k="[^"]*" data-s="([^"]*)" data-h="([^"]*)"(?: data-p="\d")?><th scope="row"><a href="/exposure/([A-Z]+)"', html)
         for m in [(m[2], m[0], m[1])]}
 
 
