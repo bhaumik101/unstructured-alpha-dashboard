@@ -20,34 +20,36 @@ from typing import List, Optional, Tuple
 
 COIN = 50
 
+# Every number here is read from utils/data/walkforward_summary.json, the file
+# the Track record page reads, so /evidence and /track-record cannot disagree.
+from utils import record_pages as _rp  # noqa: E402
+
+_S = _rp.load_summary() or {"tiers": {k: {} for k in ("fund", "stock")}, "by_force": {}, "names": {}}
+
+
+def _pct(kind: str, tier: str) -> Optional[int]:
+    return (_S["tiers"][kind].get(tier) or {}).get("pct")
+
+
 # (label, funds %, stocks %): how often readings of each evidence tier held up.
 TIERS: List[Tuple[str, Optional[int], Optional[int]]] = [
-    ("Clear, 5-yr confirmed", 75, 74),
-    ("Clear", 74, 71),
-    ("Tentative", 55, 56),
-    ("Not distinguishable", None, 51),
-]
+    (label, _pct("fund", tier), _pct("stock", tier))
+    for label, tier in (("Clear, 5-yr confirmed", "confirmed"), ("Clear", "clear"),
+                        ("Tentative", "tentative"), ("Not distinguishable", "indistinct"))]
 
-# (force, % held up, big weeks tested, which test): Clear readings, by force.
+_RATED, _FEW = _rp.force_rates(_S) if _S["by_force"] else ([], [])
+# (force, % held up, big weeks tested, which test): Clear readings, by force, funds and stocks pooled.
 FORCES: List[Tuple[str, int, int, str]] = [
-    ("Interest rates", 90, 80, "core"),
-    ("Credit spreads", 85, 26, "core"),
-    ("Value vs growth", 82, 3552, "extra"),
-    ("U.S. dollar", 78, 102, "core"),
-    ("Emerging markets", 78, 212, "extra"),
-    ("Copper", 72, 172, "extra"),
-    ("Small vs large", 71, 1627, "extra"),
-    ("Volatility", 69, 107, "extra"),
-    ("Oil and energy", 66, 116, "core"),
-    ("Gold", 66, 541, "extra"),
-    ("Bitcoin", 64, 42, "extra"),
-    ("Momentum", 61, 189, "extra"),
-    ("China", 56, 215, "extra"),
-    ("Natural gas", 52, 48, "extra"),
-    ("Inflation expectations", 50, 40, "core"),
-    ("Mortgage rates", 50, 26, "extra"),
-]
-EXTRA_TESTED = {"Bitcoin", "Momentum", "China", "Natural gas", "Inflation expectations", "Mortgage rates"}
+    (r["label"], r["pct"], r["big"], "extra" if r["extra"] else "core") for r in _RATED]
+
+
+def _must_pass() -> set:
+    from utils import exposure as ex
+    return {r["label"] for r in _RATED if r["key"] in ex.OOS_REQUIRED}
+
+
+EXTRA_TESTED = _must_pass()
+FUNDS_N, STOCKS_N = _S["names"].get("funds", 0), _S["names"].get("stocks", 0)
 
 
 def _tone(pct: int) -> Tuple[str, str]:
@@ -72,12 +74,12 @@ def tiers_html() -> str:
                 f'<i class="wf-coin" style="left:{COIN}%"></i></span><b>{v}%</b></div>')
         rows.append(f'<div class="wf-tier"><div class="wf-tier-k">{escape(label)}</div>{"".join(cells)}</div>')
     return ('<div class="wf-card"><div class="wf-head"><span class="wf-k">How often each label held up</span>'
-            '<span class="wf-legend"><span><i class="wfa"></i>35 funds</span><span><i class="wfb"></i>70 stocks</span>'
+            f'<span class="wf-legend"><span><i class="wfa"></i>{FUNDS_N} funds</span><span><i class="wfb"></i>{STOCKS_N} stocks</span>'
             '<span><i class="wf-coin-k"></i>coin flip (50%)</span></span></div>'
             f'<div class="wf-tiers">{"".join(rows)}</div>'
-            '<p class="wf-note">Share of the following year&#39;s biggest weeks in which the move beyond the market went '
+            '<div class="wf-note">Share of the following year&#39;s biggest weeks in which the move beyond the market went '
             'the way the reading said, measured before that year began. Three held-out years ending Nov 2024, 2025 '
-            'and 2026.</p></div>')
+            'and 2026.</div></div>')
 
 
 def forces_html() -> str:
@@ -96,15 +98,16 @@ def forces_html() -> str:
             '<span class="wf-legend"><span><i class="wf-ok"></i>70%+ holds up</span><span><i class="wf-mid"></i>55-69%</span>'
             '<span><i class="wf-bad"></i>near a coin flip</span></span></div>'
             f'<div class="wf-forces">{"".join(rows)}</div>'
-            '<p class="wf-note">Funds and stocks pooled; hover a bar for the number of big weeks tested. Forces near '
+            + _rp.too_few_html(_FEW).replace('rp-foot', 'wf-note') +
+            '<div class="wf-note">Funds and stocks pooled, Clear readings only; hover a bar for the number of big weeks tested. Forces near '
             'a coin flip (marked \u201cmust pass\u201d, or \u2731 on a small screen) are shown as Tentative unless a reading '
-            'passes the same test on its own data.</p></div>')
+            'passes the same test on its own data.</div></div>')
 
 
 def section_html() -> str:
     return ('<div class="wf">' + tiers_html() + forces_html() + '</div>'
-            '<p class="wf-foot">From the walk-forward studies in the research record. They describe how past readings '
-            'held up; it is not a forecast.</p>')
+            '<div class="wf-foot">From the walk-forward test on the <a href="/track-record" target="_self">Track record</a>. It describes how past readings '
+            'held up; it is not a forecast.</div>')
 
 
 WF_CSS = """<style>

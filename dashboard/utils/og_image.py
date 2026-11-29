@@ -238,6 +238,7 @@ def evidence_og_png() -> bytes:
         y += 92
     d.text((64, H - 62), "Share of the following year\u2019s biggest weeks a reading called right, measured before it began; "
            "tick: coin flip", fill=DIM, font=_font(18))
-    d.text((64, H - 36), "35 funds and 70 stocks · three held-out years to Nov 2026 · the past, not a forecast",
+    from utils.walkforward_ui import FUNDS_N, STOCKS_N
+    d.text((64, H - 36), f"{FUNDS_N} funds and {STOCKS_N} stocks · three held-out years to Nov 2026 · the past, not a forecast",
            fill=DIM, font=_font(18))
     return _png(img)

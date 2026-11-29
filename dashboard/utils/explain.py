@@ -169,8 +169,22 @@ def confirmed_note(reading: dict) -> str:
                "uar-conf")
 
 
-TRACK_RECORD = ("Tested walk-forward on 35 funds over three held-out years, Clear readings held their direction in "
-                "74% of the next year's big weeks (75% when confirmed on five years); weaker readings, 55%.")
+def _track_record(kind: str, who: str, lead: str) -> str:
+    """The walk-forward result in one sentence, from utils/data/walkforward_summary.json
+    (the file /track-record and /evidence draw), so every page quotes one set of numbers."""
+    from utils.record_pages import load_summary
+    s = load_summary()
+    if not s:
+        return ""
+    t = s["tiers"][kind]
+    weak = sorted({t["tentative"]["pct"], t["indistinct"]["pct"]})
+    weak_s = f"{weak[0]}%" if len(weak) == 1 else f"{weak[0]}-{weak[1]}%"
+    return (f"{lead} {s['names'][who]} {who} over three held-out years, Clear readings held their direction in "
+            f"{t['clear']['pct']}% of the next year's big weeks ({t['confirmed']['pct']}% when confirmed on five "
+            f"years); weaker readings, {weak_s}.")
+
+
+TRACK_RECORD = _track_record("fund", "funds", "Tested walk-forward on")
 
 
 # Walk-forward results for the extra forces (docs/RESEARCH_2026-11.md §9):
@@ -198,9 +212,7 @@ def extra_verdict(key: str, reading: dict) -> str:
     return "not yet tested enough on new weeks"
 
 
-TRACK_RECORD_STOCKS = ("Tested the same way on 70 single stocks over three held-out years, Clear readings held their "
-                       "direction in 71% of the next year's big weeks (74% when confirmed on five years); weaker "
-                       "readings, 51-56%.")
+TRACK_RECORD_STOCKS = _track_record("stock", "stocks", "Tested the same way on").replace(" stocks over", " single stocks over")
 
 
 def glossary_html(keys) -> str:

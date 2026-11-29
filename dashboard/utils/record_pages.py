@@ -87,31 +87,57 @@ def headline_html(s: dict) -> str:
             f'{s["names"]["stocks"]} stocks)</span></div></div>')
 
 
-def forces_html(s: dict) -> str:
+def force_rates(s: dict) -> tuple:
+    """Clear readings by force, funds and stocks pooled: (rated, too_few).
+
+    rated: dicts sorted best first, each with key, label, pct, big, extra, fund, stock.
+    too_few: the same for forces with fewer than MIN_FORCE_WEEKS big weeks, which are
+    named with their sample instead of being rated (left out quietly, a coin-flip
+    force would look like cherry-picking).
+    """
     from utils import exposure as ex
     labels = {f.key: f.label for f in ex.FACTORS + ex.EXTRA_FACTORS}
-    rows = []
-    items = []
+    rated, few = [], []
     for k, d in s["by_force"].items():
-        tot = [d.get("fund") or {}, d.get("stock") or {}]
-        big = sum(r.get("big", 0) for r in tot)
-        hits = sum(r.get("hits", 0) for r in tot)
-        if big < MIN_FORCE_WEEKS:
+        parts = [d.get(kind) or {} for kind in ("fund", "stock")]
+        big = sum(r.get("big", 0) for r in parts)
+        if not big:
             continue
-        items.append((round(100 * hits / big), k, d, big))
-    for pct, k, d, big in sorted(items, key=lambda x: -x[0]):
+        row = {"key": k, "label": labels.get(k, k), "pct": round(100 * sum(r.get("hits", 0) for r in parts) / big),
+               "big": big, "extra": bool(d.get("extra")), "fund": d.get("fund"), "stock": d.get("stock")}
+        (rated if big >= MIN_FORCE_WEEKS else few).append(row)
+    rated.sort(key=lambda r: (-r["pct"], -r["big"]))
+    few.sort(key=lambda r: -r["big"])
+    return rated, few
+
+
+def too_few_html(few: list) -> str:
+    if not few:
+        return ""
+    from utils import exposure as ex
+    items = ", ".join(f'{escape(r["label"].lower())} ({r["big"]} wks, {r["pct"]}%'
+                      + ('; must pass on new weeks' if r["key"] in ex.OOS_REQUIRED else '') + ')' for r in few)
+    return f'<div class="rp-foot">Too few big weeks to rate (under {MIN_FORCE_WEEKS}): {items}.</div>'
+
+
+
+def forces_html(s: dict) -> str:
+    rated, few = force_rates(s)
+    rows = []
+    for r in rated:
+        pct, big = r["pct"], r["big"]
         tone = "ok" if pct >= 70 else ("mid" if pct >= 55 else "bad")
         cells = "".join(
-            f'<td>{(str(d[kind]["pct"]) + "%") if d.get(kind) and d[kind].get("pct") is not None else "—"}'
-            f' <small>{d[kind]["big"] if d.get(kind) else 0:,}</small></td>' for kind in ("fund", "stock"))
-        rows.append(f'<tr><th scope="row">{escape(labels.get(k, k))}'
-                    + (' <span class="rp-tag">extra</span>' if d.get("extra") else "")
+            f'<td>{(str(r[kind]["pct"]) + "%") if r[kind] and r[kind].get("pct") is not None else "—"}'
+            f' <small>{r[kind]["big"] if r[kind] else 0:,}</small></td>' for kind in ("fund", "stock"))
+        rows.append(f'<tr><th scope="row">{escape(r["label"])}'
+                    + (' <span class="rp-tag">extra</span>' if r["extra"] else "")
                     + f'</th>{cells}<td class="rp-t-{tone}"><span class="rp-mini"><i class="rp-fill rp-f-{tone}" style="width:{pct}%"></i>'
                     f'<i class="rp-coin" style="left:{COIN}%"></i></span><b>{pct}%</b> <small>{big:,}</small></td></tr>')
     return ('<div class="rp-tablewrap" tabindex="0" role="region" aria-label="Clear readings by force">'
             '<table class="rp-table"><thead><tr><th scope="col">Force</th><th scope="col">Funds</th>'
             '<th scope="col">Stocks</th><th scope="col">Together <small>(big weeks)</small></th></tr></thead>'
-            f'<tbody>{"".join(rows)}</tbody></table></div>')
+            f'<tbody>{"".join(rows)}</tbody></table></div>' + too_few_html(few))
 
 
 CHANGES = [
