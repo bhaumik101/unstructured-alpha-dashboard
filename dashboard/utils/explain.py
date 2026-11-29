@@ -162,10 +162,14 @@ def confirmed_note(reading: dict) -> str:
     if not reading.get("confirmed_5y"):
         return ""
     weeks = reading.get("confirm_weeks") or 260
+    from utils.record_pages import facts
+    f = facts()
+    proof = (f" In our walk-forward test across {f['names']} funds and stocks, readings confirmed like this held their "
+             f"direction in {f['confirmed']}% of the next year's big weeks, against {f['unconfirmed']}% for Clear "
+             "readings that were not.") if f else ""
     return tip("5-yr confirmed", "Confirmed on five years of data",
                f"Re-measured on {weeks} weeks instead of three years, this reading is Clear again and points the "
-               "same way. In our walk-forward test across 35 funds, readings confirmed like this held their "
-               "direction in 75% of the next year's big weeks, against 65% for Clear readings that were not.",
+               "same way." + proof,
                "uar-conf")
 
 

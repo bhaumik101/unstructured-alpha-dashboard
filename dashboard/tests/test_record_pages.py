@@ -94,3 +94,29 @@ def test_the_routes_point_at_the_new_pages_and_retire_the_old():
     from utils.legacy_pages import LEGACY_PAGE_FILES
     assert {"30_Track_Record_Live.py", "11_Model_Validation.py"} <= set(LEGACY_PAGE_FILES)
     assert is_product_page("72_Track_Record.py") and is_product_page("73_Validation.py")
+
+
+def test_every_page_quotes_the_walk_forward_summary_not_typed_numbers():
+    """Methodology, the report's proof footer, the confirmed tooltip and /proven read the summary."""
+    f = rp.facts()
+    s = rp.load_summary()
+    rated, few = rp.force_rates(s)
+    by = {r["key"]: r["pct"] for r in rated + few}
+    for k in ("rates", "dollar", "oil", "inflation"):
+        assert f"{by[k]}%" in f["core_forces"], k
+    assert f["confirmed"] == rp.pooled(s, "confirmed") and f["fund_confirmed"] == s["tiers"]["fund"]["confirmed"]["pct"]
+
+    from utils import explain as xp
+    from utils import report_ui as ui
+    assert f["core_forces"] in ui._wf_force_sentence()
+    conf = xp.confirmed_note({"confirmed_5y": True})
+    assert f'{f["confirmed"]}%' in conf and f'{f["unconfirmed"]}%' in conf
+
+    # the 14-portfolio figures that used to be typed into these files are gone
+    stale = re.compile(r"14 (?:test )?portfolios|matched 90%|90% of big|dollar 78%|oil 66%|in 75% of the next")
+    for path in ("pages/63_Methodology.py", "utils/report_ui.py", "utils/explain.py", "utils/exposure.py",
+                 "utils/exposure_pages.py"):
+        assert not stale.search((ROOT / path).read_text(encoding="utf-8")), path
+    src = (ROOT / "pages" / "63_Methodology.py").read_text(encoding="utf-8")
+    for key in ("core_forces", "extras_clear", "extras_good", "must_pass_range", "fund_confirmed"):
+        assert f'wf_facts["{key}"]' in src, key

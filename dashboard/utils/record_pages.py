@@ -273,3 +273,45 @@ html[data-ua-theme="light"] .rv-card dt,html[data-ua-theme="light"] .rp-foot,htm
 html[data-ua-theme="light"] .rp-changes time{color:#0b6f64;}html[data-ua-theme="light"] .rp-coin{background:#526176;}
 @media (max-width:640px){.rp-mini{width:54px;}.rp-row{grid-template-columns:90px 40px 1fr 36px;}.rv-card dl{grid-template-columns:1fr;}}
 </style>"""
+
+
+# ── the walk-forward numbers, as sentences other pages quote ───────────────
+
+_SHORT = {"rates": "interest rates", "dollar": "the dollar", "oil": "oil", "inflation": "inflation expectations",
+          "credit": "credit spreads", "value": "value vs growth", "size": "small vs large",
+          "emerging": "emerging markets", "copper": "copper"}
+
+
+def facts(s: Optional[dict] = None) -> dict:
+    """Every walk-forward figure quoted in prose elsewhere, from the one summary file.
+
+    Pages (Methodology, the report's proof footer) quote these instead of typing
+    numbers, so a rerun of scripts/study_walkforward.py updates them all.
+    """
+    from utils import exposure as ex
+    s = s or load_summary()
+    if not s:
+        return {}
+    rated, few = force_rates(s)
+    by = {r["key"]: r for r in rated + few}
+
+    def name_pct(keys):
+        parts = [f"{_SHORT.get(k, by[k]['label'].lower())} {by[k]['pct']}%" for k in keys if k in by]
+        return ", ".join(parts[:-1]) + " and " + parts[-1] if len(parts) > 1 else "".join(parts)
+
+    extra_rows = [by[k] for k in by if by[k]["extra"]]
+    eb = sum(r["big"] for r in extra_rows)
+    eh = sum(round(r["pct"] * r["big"] / 100) for r in extra_rows)
+    weak = [by[k]["pct"] for k in ex.OOS_REQUIRED if k in by and by[k]["extra"]]
+    t = s["tiers"]["fund"]
+    return {
+        "funds": s["names"]["funds"], "stocks": s["names"]["stocks"], "names": s["names"]["funds"] + s["names"]["stocks"],
+        "core_forces": name_pct(["rates", "dollar", "oil", "inflation"]),
+        "inflation": by["inflation"]["pct"] if "inflation" in by else None,
+        "fund_confirmed": t["confirmed"]["pct"], "fund_unconfirmed": t["unconfirmed"]["pct"],
+        "fund_weaker": t["tentative"]["pct"],
+        "confirmed": pooled(s, "confirmed"), "unconfirmed": pooled(s, "unconfirmed"),
+        "extras_clear": round(100 * eh / eb) if eb else None,
+        "extras_good": name_pct(["value", "size", "emerging", "copper"]),
+        "must_pass_range": f"{min(weak)}-{max(weak)}%" if weak else "",
+    }
