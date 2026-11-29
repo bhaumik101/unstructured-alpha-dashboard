@@ -27,6 +27,8 @@ if str(DASHBOARD) not in sys.path:
 
 from cron import check_data_freshness as watchdog  # noqa: E402
 
+_REAL_LIBRARY_SHARE = watchdog._library_share
+
 
 class _FakeConn:
     def __init__(self, result):
@@ -54,6 +56,12 @@ class _FakeEngine:
 
     def connect(self):
         return _FakeConn(self._result)
+
+
+@pytest.fixture(autouse=True)
+def _library_current(monkeypatch):
+    """The fake connection answers every query with one value; coverage is its own seam."""
+    monkeypatch.setattr(watchdog, "_library_share", lambda conn: 0.99)
 
 
 def _install_engine(monkeypatch, engine):
@@ -129,8 +137,52 @@ def test_thresholds_are_not_silently_loosened():
     """Guard the numbers themselves — the fix for a false alarm must never be
     to widen the window until the alarm stops."""
     assert watchdog.CHECKS["signal_snapshots"][1] == 2
-    assert watchdog.CHECKS["score_snapshots"][1] == 4
+    assert watchdog.CHECKS["stock_measurements"][1] == 9
     assert watchdog.CHECKS["analytics_events"][1] == 3
+    assert watchdog.LIBRARY_FRESH_DAYS == 16 and watchdog.LIBRARY_MIN_SHARE >= 0.9
+
+
+def test_no_check_waits_on_a_retired_writer():
+    """A check whose writer is switched off can only fail; it fired every morning
+    from November 2026 on score_snapshots and macro_narratives, hiding real outages."""
+    from utils.retired_jobs import RETIRED
+    for table, (_col, _age, writer, _why) in watchdog.CHECKS.items():
+        assert writer not in RETIRED, f"{table} waits on {writer}, which is retired"
+    for table, writer in watchdog.RETIRED_CHECKS.items():
+        assert writer in RETIRED and table not in watchdog.CHECKS, table
+
+
+def test_retired_tables_are_named_as_skipped_not_silently_dropped(monkeypatch, capsys):
+    _install_engine(monkeypatch, _FakeEngine("postgresql", result=datetime.now(timezone.utc)))
+    assert watchdog.main() == 0
+    out = capsys.readouterr().out
+    for table in watchdog.RETIRED_CHECKS:
+        assert f"SKIP    {table}" in out
+    assert "library coverage" in out and "99%" in out
+
+
+def test_a_library_run_that_measured_too_little_fails(monkeypatch, capsys):
+    """Fresh newest row, but most stocks weeks old: the run died part-way."""
+    monkeypatch.setattr(watchdog, "_library_share", lambda conn: 0.40)
+    _install_engine(monkeypatch, _FakeEngine("postgresql", result=datetime.now(timezone.utc)))
+    assert watchdog.main() == 1
+    out = capsys.readouterr().out
+    assert "STALE" in out and "40% measured within 16d" in out and "re-measured too little" in out
+
+
+def test_unreadable_coverage_is_not_a_pass(monkeypatch, capsys):
+    def boom(conn):
+        raise RuntimeError("no such table")
+    monkeypatch.setattr(watchdog, "_library_share", boom)
+    _install_engine(monkeypatch, _FakeEngine("postgresql", result=datetime.now(timezone.utc)))
+    assert watchdog.main() == 1
+    assert "stock library coverage: unreadable" in capsys.readouterr().out
+
+
+def test_the_coverage_query_counts_only_the_active_library():
+    import inspect
+    src = inspect.getsource(_REAL_LIBRARY_SHARE)
+    assert "GROUP BY ticker" in src and ":active" in src and ":fresh" in src
 
 
 def test_db_target_never_leaks_credentials():
@@ -207,6 +259,7 @@ def test_the_weekly_job_s_outputs_are_watched():
     from cron import track_record
 
     assert watchdog.CHECKS["stock_measurements"][:2] == ("measured_at", 9)
-    column, limit, _ = watchdog.CHECKS["research_results"]
+    column, limit, writer, _ = watchdog.CHECKS["research_results"]
     assert column == "computed_at"
     assert track_record.RERUN_DAYS + 7 <= limit <= track_record.RERUN_DAYS + 14
+    assert writer == "track_record"

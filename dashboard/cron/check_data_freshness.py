@@ -20,49 +20,75 @@ import os
 import sys
 from datetime import datetime, timezone
 
-# Each entry: table -> (date column, max age in days, why that number).
+# Each entry: table -> (date column, max age in days, writer, why that number).
 #
 # Thresholds are deliberately a little looser than the cron cadence so a single
 # skipped run is not treated as an outage; they catch a pipeline that has
-# actually stopped, not one that hiccupped.
-CHECKS: dict[str, tuple[str, int, str]] = {
+# actually stopped, not one that hiccupped. `writer` is the job that advances
+# the table; a test fails if it is one utils/retired_jobs.py has switched off,
+# because then the check can only ever fail and teaches everyone to ignore it.
+CHECKS: dict[str, tuple[str, int, str, str]] = {
     "signal_snapshots": (
         "snapshot_date",
         2,
-        "written daily by the scoring cron; 2 days tolerates one missed run",
-    ),
-    "score_snapshots": (
-        "snapshot_date",
-        4,
-        "score-core runs daily and score-rest Mon/Wed/Fri; 4 days spans the "
-        "widest legitimate gap",
-    ),
-    "macro_narratives": (
-        "note_date",
-        9,
-        "the weekly brief; generated Sundays, so 9 days catches a week that "
-        "produced nothing before subscribers are mailed a repeat",
+        "send_digest",
+        "written daily by the digest; 2 days tolerates one missed run",
     ),
     "analytics_events": (
         "created_at",
         3,
+        "web app",
         "any real traffic writes here; silence means tracking broke, which is "
         "how the funnel became unmeasurable before",
     ),
     "stock_measurements": (
         "measured_at",
         9,
+        "measure_library",
         "the stock library behind the public /exposure pages; refreshed by the "
         "weekly-universe job (Tuesdays), so 9 days catches a week it measured nothing",
     ),
     "research_results": (
         "computed_at",
         37,
+        "track_record",
         "the /evidence track record; rerun every 28 days inside the weekly job "
         "(cron/track_record.RERUN_DAYS), so 28 + 7 + 2 catches a month it never "
         "published. Its first live run stalled for hours and nothing said so",
     ),
 }
+
+# No longer checked: their writers were retired with the macro-signal product in
+# November 2026 (utils/retired_jobs.py), so these tables can only grow older and
+# the watchdog failed every morning on them, which hid any real outage.
+RETIRED_CHECKS: dict[str, str] = {
+    "score_snapshots": "score_universe",
+    "macro_narratives": "send_weekly_brief",
+}
+
+# The newest row of stock_measurements proves the weekly job ran, not that it
+# re-measured the library: a run that dies a tenth of the way through still
+# writes fresh rows. So also require most of the active library (stocks measured
+# at all in the last ACTIVE_DAYS, so a delisted ticker drops out instead of
+# dragging the share down forever) to have been measured within FRESH_DAYS.
+# Two weekly runs, not one: the job measures never-seen stocks first, then the
+# stalest, inside a 40-minute deadline, so once the library outgrows one run's
+# capacity (the ~400 midcaps added 2026-12) a two-week rotation is by design.
+LIBRARY_FRESH_DAYS = 16
+LIBRARY_ACTIVE_DAYS = 60
+LIBRARY_MIN_SHARE = 0.90
+
+
+def _library_share(conn) -> float | None:
+    """Share of the active stock library measured within LIBRARY_FRESH_DAYS."""
+    from sqlalchemy import text
+
+    row = conn.execute(text(
+        "SELECT avg(CASE WHEN newest > now() - make_interval(days => :fresh) THEN 1.0 ELSE 0.0 END) "
+        "FROM (SELECT max(measured_at::timestamptz) AS newest FROM stock_measurements GROUP BY ticker) s "
+        "WHERE newest > now() - make_interval(days => :active)"
+    ).bindparams(fresh=LIBRARY_FRESH_DAYS, active=LIBRARY_ACTIVE_DAYS)).scalar()
+    return None if row is None else float(row)
 
 
 def _newest(conn, table: str, column: str):
@@ -136,7 +162,7 @@ def main() -> int:
         return 1
 
     with engine.connect() as conn:
-        for table, (column, max_age_days, reason) in CHECKS.items():
+        for table, (column, max_age_days, _writer, reason) in CHECKS.items():
             try:
                 newest = _newest(conn, table, column)
             except Exception as exc:
@@ -157,8 +183,27 @@ def main() -> int:
             else:
                 ok.append(line)
 
+        try:
+            share = _library_share(conn)
+        except Exception as exc:
+            missing.append(f"stock library coverage: unreadable ({type(exc).__name__}: {exc})")
+        else:
+            if share is None:
+                missing.append("stock library coverage: no stock measured in the last "
+                               f"{LIBRARY_ACTIVE_DAYS} days")
+            else:
+                line = (f"{'library coverage':<20} {share:.0%} measured within {LIBRARY_FRESH_DAYS}d  "
+                        f"limit>={LIBRARY_MIN_SHARE:.0%}")
+                if share < LIBRARY_MIN_SHARE:
+                    stale.append(f"{line}   <-- STALE (the weekly job ran but re-measured too little of "
+                                 "the library; the oldest pages are going out of date)")
+                else:
+                    ok.append(line)
+
     print("[freshness] checked at " + datetime.now(timezone.utc).isoformat(), flush=True)
     print(f"[freshness] reading  db={_db_target(engine)}", flush=True)
+    for table, writer in RETIRED_CHECKS.items():
+        print(f"[freshness] SKIP    {table:<20} writer {writer} retired (utils/retired_jobs.py)", flush=True)
     for line in ok:
         print(f"[freshness] OK      {line}", flush=True)
     for line in stale:
@@ -183,7 +228,7 @@ def main() -> int:
         print(f"[freshness] FAILED — {'; '.join(parts)}.", flush=True)
         return 1
 
-    print(f"[freshness] PASS — all {len(ok)} tracked tables current.", flush=True)
+    print(f"[freshness] PASS — all {len(ok)} checks current.", flush=True)
     return 0
 
 
