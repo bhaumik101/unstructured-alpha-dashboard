@@ -3403,7 +3403,7 @@ html[data-ua-theme="light"] .ua-tnav-pro:not(.ua-tnav-admin) {
         <a href="/evidence">Does it hold up?</a>
         <a href="/methodology">Methodology</a>
         <a href="/research">Research record</a>
-        <a href="/track-record">Signal track record</a>
+        <a href="/track-record">Track record</a>
         <a href="/model-validation">Model validation</a>
         <a href="/data-trust">Data trust</a>
       </div>

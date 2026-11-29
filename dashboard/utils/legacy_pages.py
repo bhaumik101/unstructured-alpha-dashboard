@@ -27,6 +27,10 @@ from pathlib import Path
 # tests/test_nav_reaches_every_page.py by tests/test_legacy_notice.py.
 LEGACY_PAGE_FILES: frozenset[str] = frozenset({
     "home_page.py",
+    # Signal-era evidence pages, retired 2026-11-29 when /track-record and
+    # /model-validation were rewritten around the exposure product (72_, 73_).
+    "11_Model_Validation.py",
+    "30_Track_Record_Live.py",
     "1_Signal_Dashboard.py",
     "2_Today_Digest.py",
     "3_Ticker_Deep_Dive.py",

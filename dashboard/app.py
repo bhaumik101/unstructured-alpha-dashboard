@@ -133,8 +133,13 @@ pg = st.navigation(
             st.Page("pages/51_Signal_Research.py",    title="Signal Research Center", url_path="signal-research"),
             # Detailed compatibility routes. Their overlapping core workflows
             # now live in Signal Research Center, but old bookmarks still resolve.
-            st.Page("pages/11_Model_Validation.py",   title="Model Validation",    url_path="model-validation"),
-            st.Page("pages/30_Track_Record_Live.py",  title="Track Record",        url_path="track-record"),
+            # Rewritten 2026-11-29 around the exposure product's evidence. The
+            # signal-era pages keep their files (and their tests) at new slugs,
+            # marked legacy: notice on the page, noindex.
+            st.Page("pages/73_Validation.py",         title="Model validation",    url_path="model-validation"),
+            st.Page("pages/72_Track_Record.py",       title="Track record",        url_path="track-record"),
+            st.Page("pages/11_Model_Validation.py",   title="Signal model validation (retired)", url_path="signal-model-validation"),
+            st.Page("pages/30_Track_Record_Live.py",  title="Signal track record (retired)",     url_path="signal-track-record"),
             st.Page("pages/39_How_Signals_Work.py",   title="How Signals Work",    url_path="how-signals-work"),
             st.Page("pages/48_Data_Trust.py",         title="Data Trust Center",   url_path="data-trust"),
             # merged out of visible nav (duplicate of Portfolio Suite's backtester):

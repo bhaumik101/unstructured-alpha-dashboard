@@ -151,6 +151,8 @@ ROUTED_PAGES = [
     "pages/69_Stock.py",
     "pages/70_Scenarios.py",
     "pages/71_Evidence.py",
+    "pages/72_Track_Record.py",
+    "pages/73_Validation.py",
 ]
 
 # pages/2_Signal_Analysis.py and pages/7_Macro_Monitor.py used to be kept
