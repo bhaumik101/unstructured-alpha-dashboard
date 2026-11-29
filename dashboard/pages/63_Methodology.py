@@ -12,6 +12,7 @@ import streamlit as st
 st.set_page_config(page_title="Methodology — Unstructured Alpha", layout="wide")
 
 from utils import exposure as ex  # noqa: E402
+from utils import record_pages as rp  # noqa: E402
 from utils import report_ui as ui  # noqa: E402
 from utils.app_theme import product_page_header  # noqa: E402
 from utils.header import render_header  # noqa: E402
@@ -31,6 +32,7 @@ product_page_header(
            "A five-factor correction before anything is called clear"),
 )
 
+wf_facts = rp.facts()  # walk-forward figures, from the file /track-record draws
 extra_rows = "\n".join(
     f"| {ex.EXTRA_GROUPS[f.group]} | {f.label} | {f.shock_phrase[0].upper() + f.shock_phrase[1:]} "
     + (f"| FRED `{f.series_id}` |" if f.source == "fred"
@@ -72,11 +74,11 @@ Prices come from Yahoo Finance and are adjusted for dividends and splits. Holdin
 | **Not distinguishable from zero** | Anything weaker | {ex.EVIDENCE_EXPLAINED['indistinct']} |
 | **Not enough data** | Fewer than {ex.MIN_WEEKS} weeks | {ex.EVIDENCE_EXPLAINED['not_enough_data']} |
 
-**Holm's step-down, not plain Bonferroni.** The strongest of the five readings must clear the bar above; the next needs the bar for four tests, then three, and so on, stopping at the first that falls short. The chance of any false Clear is the same 5%, and it never gives fewer Clears. In a walk-forward test on 35 funds over three held-out years it added about 8% more Clear readings.
+**Holm's step-down, not plain Bonferroni.** The strongest of the five readings must clear the bar above; the next needs the bar for four tests, then three, and so on, stopping at the first that falls short. The chance of any false Clear is the same 5%, and it never gives fewer Clears. In a walk-forward test on {wf_facts["funds"]} funds over three held-out years it added about 8% more Clear readings.
 
-**Confirmed on five years.** Each Clear reading is re-measured on five years of weekly data. If it is Clear again and points the same way, it is marked "5-yr confirmed". In that walk-forward test, confirmed readings held their direction in 75% of the next year's big weeks, unconfirmed Clear readings 65%, and readings weaker than Clear 55%.
+**Confirmed on five years.** Each Clear reading is re-measured on five years of weekly data. If it is Clear again and points the same way, it is marked "5-yr confirmed". In that walk-forward test, confirmed readings held their direction in {wf_facts["fund_confirmed"]}% of the next year's big weeks, unconfirmed Clear readings {wf_facts["fund_unconfirmed"]}%, and readings weaker than Clear {wf_facts["fund_weaker"]}%.
 
-**Inflation readings face one more test.** Across 14 test portfolios, Clear readings of interest rates pointed the right way in 90% of big weeks the estimate had never seen, the dollar 78%, oil 66%, but inflation expectations only 50%: a coin flip. So an inflation reading keeps Clear only if it passes that test itself: re-measured on the earlier two-thirds of the weeks, it must point the right way in at least {ex.OOS_PASS:.0%} of the later period's big weeks. Otherwise, or when there are too few weeks to check, it is shown as Tentative and marked "was Clear". Its numbers do not change.
+**Inflation readings face one more test.** In the walk-forward test ({wf_facts["funds"]} funds and {wf_facts["stocks"]} stocks, three held-out years), Clear readings pointed the right way in the big weeks the estimate had never seen this often: {wf_facts["core_forces"]}. Inflation is a coin flip. So an inflation reading keeps Clear only if it passes that test itself: re-measured on the earlier two-thirds of the weeks, it must point the right way in at least {ex.OOS_PASS:.0%} of the later period's big weeks. Otherwise, or when there are too few weeks to check, it is shown as Tentative and marked "was Clear". Its numbers do not change.
 
 **Why "Clear" is strict.** Testing five factors at once gives five chances for noise to look like a finding. The Clear threshold is corrected for that (Bonferroni: it is set for a 5% error rate shared across five tests). On simulated portfolios with no real exposure, fewer than 2 in 100 factor readings are labelled Clear (10 of 1,000, 1.0%, measured with the step-down rule and the inflation check below; none of the ten came from the step-down). Before the inflation check it ran a little above the 1 in 100 the threshold is set for (80 of 5,000), because standard errors estimated from three years of weekly data run slightly small; we state the measured rate rather than the nominal one.
 
@@ -92,7 +94,7 @@ Beyond the five core forces, the report and every stock page measure {len(ex.EXT
 
 - **Measured beyond the core, one at a time.** Each is its own regression: weekly returns on the stock market, the five core forces **and that one force**, over the same weeks. So a reading is only what the market and the core five don't already explain. The 2-year yield, for example, is measured with the 10-year held fixed: it is the front of the yield curve moving on its own.
 - **The core is untouched.** Adding a force never changes a core reading, so the five core numbers, and every stored week of history, stay comparable.
-- **Tested on new weeks.** In a walk-forward test on about 105 stocks and funds over three held-out years, Clear extra-force readings pointed the right way in 76% of the next year's big weeks (value vs growth 82%, small vs large 71%, emerging markets 78%, copper 72%). Readings of China, natural gas, mortgage rates, momentum and bitcoin held up only 50-64%, so, like inflation, each of those keeps Clear only if it passes the new-weeks test itself.
+- **Tested on new weeks.** In the same walk-forward test, Clear extra-force readings pointed the right way in {wf_facts["extras_clear"]}% of the next year's big weeks ({wf_facts["extras_good"]}). Readings of China, natural gas, mortgage rates, momentum and bitcoin held up only {wf_facts["must_pass_range"]}, so, like inflation, each of those keeps Clear only if it passes the new-weeks test itself.
 - **A stricter bar.** Clear needs a t-statistic of at least {ex.EXTRA_CLEAR_T:.2f}: set for a 5% error rate shared across all {len(ex.FACTORS) + len(ex.EXTRA_FACTORS)} forces tested, core and extra. Adding forces makes each one harder to call Clear, never easier. As with the core bar, the real error rate runs higher than the rate it is set for. In a simulation of 300 stocks with no real exposure to any of them, fewer than 1 in 100 extra-force readings was labelled Clear (25 of 4,200, measured with 14 extra forces).
 
 ## What changed

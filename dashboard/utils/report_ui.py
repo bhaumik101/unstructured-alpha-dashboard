@@ -1133,10 +1133,18 @@ def proof_html(report: dict, proof: Mapping[str, dict], stock: Optional[str] = N
             f'<div class="upf-grid">{"".join(cards)}</div>'
             f'<div class="uxc-foot">Bars: {noun_pos} move beyond the stock market and the other forces in each of the force&#39;s biggest weeks; '
             'teal went the way the reading says, red the other way. Hover a bar for the week. The new-weeks test re-measures '
-            'on the earlier two-thirds of the data and checks the rest. Across 14 test portfolios, interest-rate readings '
-            'matched 90% of big new weeks, the dollar 78%, oil 66% and inflation 50%. '
+            'on the earlier two-thirds of the data and checks the rest. '
+            + _wf_force_sentence() + ' '
             + escape(xp.TRACK_RECORD_STOCKS if stock else xp.TRACK_RECORD)
             + ' It describes the past; it is not a forecast.</div></div></div>')
+
+def _wf_force_sentence() -> str:
+    """Clear readings by core force in the walk-forward test, from the file /track-record draws."""
+    from utils.record_pages import facts
+    f = facts()
+    return (f"In the walk-forward test, Clear readings matched big new weeks this often: {escape(f['core_forces'])}."
+            if f else "")
+
 
 def rates_split_html(report: dict) -> str:
     """Interest rates split into the expected path of short-term rates and the

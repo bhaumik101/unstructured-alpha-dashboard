@@ -1252,8 +1252,9 @@ def proven_page_html(stocks: Iterable[dict], base_url: str, app_url: str, top: i
             '<span class="small">held up on unseen weeks</span></div>'
             f'<div class="pv-cols">{col(up, "pv-up", "Rose with it")}{col(down, "pv-down", "Fell with it")}</div></section>')
     title = "Proven findings: stock exposures that held up on unseen weeks"
+    lo, hi = min(v[0] for v in PROVEN.values()), max(v[0] for v in PROVEN.values())
     desc = (f"{with_any} of {len(stocks)} U.S. stocks have a Clear link to interest rates, oil or value vs growth, "
-            "the forces whose Clear readings held up about 80% of the time when tested on weeks they had never seen.")
+            f"the forces whose Clear readings held up {lo}-{hi}% of the time when tested on weeks they had never seen.")
     body = (
         '<nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a> › <a href="/exposure">Stock exposures</a> › '
         'Proven findings</nav>'

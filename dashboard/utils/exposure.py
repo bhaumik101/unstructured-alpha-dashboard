@@ -530,8 +530,7 @@ def _holm_step_down(readings: Dict[str, dict], by_key: Mapping[str, Factor], n: 
 
     Walk-forward study (docs/RESEARCH_2026-11.md §7): on 35 ETFs over three
     held-out years it adds about 8% more Clear readings at the same error
-    guarantee; Clear readings held their direction in 73-74% of the next year's
-    big weeks either way. The family is the five core forces, as for CLEAR_T.
+    guarantee. Clear readings' held-up rates are in utils/data/walkforward_summary.json. The family is the five core forces, as for CLEAR_T.
     """
     if n < min_obs:
         return
@@ -1001,9 +1000,10 @@ def inflation_crosscheck(daily: Mapping[str, pd.Series], weights: Mapping[str, f
 
 # ── forces that must prove themselves on new weeks ─────────────────────────
 #
-# Tested across 14 portfolios (docs/RESEARCH_2026-11.md §6), Clear readings of
-# interest rates matched 90% of big weeks the estimate had never seen, the
-# dollar 78%, oil 66% -- and inflation expectations 50%, a coin flip. So an
+# In the walk-forward test (utils/data/walkforward_summary.json, drawn on
+# /track-record: 105 funds and stocks x 3 held-out years), Clear readings of
+# inflation expectations matched 48% of big weeks the estimate had never seen,
+# a coin flip, against 66-81% for the other core forces. So an
 # inflation reading keeps "Clear" only if it passes that test itself: re-fitted
 # on the earlier two-thirds of the weeks, it must point the right way in at
 # least OOS_PASS of the later period's big weeks. Otherwise it is shown as
@@ -1058,9 +1058,9 @@ def _require_out_of_sample(fit: dict, frame: pd.DataFrame, ycol: str, factors: I
 # ── confirmation on five years ─────────────────────────────────────────────
 #
 # A Clear reading that is also Clear, in the same direction, when re-measured
-# on five years instead of three held its direction in 75% of the next year's
-# big weeks in the walk-forward study, against 65% for one that was not
-# (docs/RESEARCH_2026-11.md §7). The report shows which is which. Ten years of
+# on five years instead of three held its direction more often in the next
+# year's big weeks than one that was not (rates in walkforward_summary.json;
+# docs/RESEARCH_2026-11.md §7). The report shows which is which. Ten years of
 # prices and series are already loaded for the rolling chart, so this costs no
 # extra download.
 CONFIRM_WEEKS = 260

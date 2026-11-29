@@ -118,4 +118,4 @@ def test_the_report_shows_the_badge_and_the_track_record(monkeypatch):
 
 def test_the_methodology_page_explains_both():
     src = (ROOT / "pages" / "63_Methodology.py").read_text(encoding="utf-8")
-    assert "Holm's step-down" in src and "5-yr confirmed" in src and "75%" in src
+    assert "Holm's step-down" in src and "5-yr confirmed" in src and 'wf_facts["fund_confirmed"]' in src
