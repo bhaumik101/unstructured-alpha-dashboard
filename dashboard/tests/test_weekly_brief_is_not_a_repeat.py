@@ -84,10 +84,16 @@ def test_the_age_limit_cannot_span_a_week():
 
 
 def test_freshness_monitor_watches_the_narratives_table():
-    assert '"macro_narratives"' in _FRESHNESS, (
-        "macro_narratives is unmonitored, so a generator that stops producing "
-        "notes is invisible until someone notices a duplicate newsletter"
-    )
+    """Watched while the brief is sent; dropped only once its sender is retired."""
+    from cron import check_data_freshness as watchdog
+    from utils.retired_jobs import RETIRED
+    if "send_weekly_brief" in RETIRED:
+        assert watchdog.RETIRED_CHECKS.get("macro_narratives") == "send_weekly_brief"
+    else:
+        assert "macro_narratives" in watchdog.CHECKS, (
+            "macro_narratives is unmonitored, so a generator that stops producing "
+            "notes is invisible until someone notices a duplicate newsletter"
+        )
 
 
 def test_the_generator_is_still_reachable_from_the_app_too():
