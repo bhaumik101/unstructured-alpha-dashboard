@@ -872,7 +872,7 @@ html:not([data-ua-theme="light"]) .stApp [data-testid="stFileUploaderFile"] div{
 # Account, legal and evidence pages are linked from the top bar's menus, so a
 # visitor reaches them from inside the product; until 2026-11-28 they kept the
 # pre-redesign look (floating nav, blue buttons, a left menu column).
-EXTRA_PRODUCT_PAGES = frozenset({"29_Upgrade.py", "11_Model_Validation.py", "30_Track_Record_Live.py",
+EXTRA_PRODUCT_PAGES = frozenset({"29_Upgrade.py",
                                  "48_Data_Trust.py", "32_Profile.py", "37_Legal.py", "47_Account_Setup.py"})
 
 
@@ -919,7 +919,7 @@ def is_product_page(caller_file: str | None) -> bool:
     name = Path(str(caller_file)).name
     if name in LEGACY_PAGE_FILES:
         return False
-    return name.startswith(("60_", "61_", "62_", "63_", "64_", "65_", "66_", "67_", "68_", "69_", "70_", "71_")) or name in EXTRA_PRODUCT_PAGES
+    return name.startswith(("60_", "61_", "62_", "63_", "64_", "65_", "66_", "67_", "68_", "69_", "70_", "71_", "72_", "73_")) or name in EXTRA_PRODUCT_PAGES
 
 
 def product_page_header(title: str, subtitle: str = "", *, eyebrow: str = "",

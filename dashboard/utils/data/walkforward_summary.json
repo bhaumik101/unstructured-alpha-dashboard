@@ -1,0 +1,492 @@
+{
+ "by_force": {
+  "bitcoin": {
+   "extra": true,
+   "fund": {
+    "big": 24,
+    "hits": 13,
+    "pct": 54,
+    "readings": 3
+   },
+   "stock": {
+    "big": 18,
+    "hits": 14,
+    "pct": 78,
+    "readings": 2
+   }
+  },
+  "china": {
+   "extra": true,
+   "fund": {
+    "big": 164,
+    "hits": 97,
+    "pct": 59,
+    "readings": 10
+   },
+   "stock": {
+    "big": 51,
+    "hits": 23,
+    "pct": 45,
+    "readings": 3
+   }
+  },
+  "copper": {
+   "extra": true,
+   "fund": {
+    "big": 116,
+    "hits": 80,
+    "pct": 69,
+    "readings": 8
+   },
+   "stock": {
+    "big": 56,
+    "hits": 44,
+    "pct": 79,
+    "readings": 4
+   }
+  },
+  "credit": {
+   "fund": {
+    "big": 156,
+    "hits": 123,
+    "pct": 79,
+    "readings": 20
+   },
+   "stock": {
+    "big": 8,
+    "hits": 6,
+    "pct": 75,
+    "readings": 1
+   }
+  },
+  "dollar": {
+   "fund": {
+    "big": 804,
+    "hits": 547,
+    "pct": 68,
+    "readings": 55
+   },
+   "stock": {
+    "big": 552,
+    "hits": 344,
+    "pct": 62,
+    "readings": 39
+   }
+  },
+  "emerging": {
+   "extra": true,
+   "fund": {
+    "big": 160,
+    "hits": 131,
+    "pct": 82,
+    "readings": 14
+   },
+   "stock": {
+    "big": 52,
+    "hits": 34,
+    "pct": 65,
+    "readings": 5
+   }
+  },
+  "euro": {
+   "extra": true,
+   "fund": {
+    "big": 35,
+    "hits": 30,
+    "pct": 86,
+    "readings": 3
+   },
+   "stock": {
+    "big": 60,
+    "hits": 51,
+    "pct": 85,
+    "readings": 5
+   }
+  },
+  "gold": {
+   "extra": true,
+   "fund": {
+    "big": 274,
+    "hits": 205,
+    "pct": 75,
+    "readings": 11
+   },
+   "stock": {
+    "big": 267,
+    "hits": 154,
+    "pct": 58,
+    "readings": 11
+   }
+  },
+  "inflation": {
+   "fund": {
+    "big": 127,
+    "hits": 70,
+    "pct": 55,
+    "readings": 22
+   },
+   "stock": {
+    "big": 81,
+    "hits": 29,
+    "pct": 36,
+    "readings": 12
+   }
+  },
+  "momentum": {
+   "extra": true,
+   "fund": {
+    "big": 63,
+    "hits": 42,
+    "pct": 67,
+    "readings": 3
+   },
+   "stock": {
+    "big": 126,
+    "hits": 74,
+    "pct": 59,
+    "readings": 6
+   }
+  },
+  "mortgage": {
+   "extra": true,
+   "fund": {
+    "big": 0,
+    "hits": 0,
+    "pct": null,
+    "readings": 0
+   },
+   "stock": {
+    "big": 26,
+    "hits": 13,
+    "pct": 50,
+    "readings": 3
+   }
+  },
+  "natgas": {
+   "extra": true,
+   "fund": {
+    "big": 0,
+    "hits": 0,
+    "pct": null,
+    "readings": 0
+   },
+   "stock": {
+    "big": 48,
+    "hits": 25,
+    "pct": 52,
+    "readings": 4
+   }
+  },
+  "oil": {
+   "fund": {
+    "big": 257,
+    "hits": 191,
+    "pct": 74,
+    "readings": 21
+   },
+   "stock": {
+    "big": 736,
+    "hits": 571,
+    "pct": 78,
+    "readings": 52
+   }
+  },
+  "rates": {
+   "fund": {
+    "big": 431,
+    "hits": 367,
+    "pct": 85,
+    "readings": 42
+   },
+   "stock": {
+    "big": 473,
+    "hits": 367,
+    "pct": 78,
+    "readings": 47
+   }
+  },
+  "short_rates": {
+   "extra": true,
+   "fund": {
+    "big": 35,
+    "hits": 34,
+    "pct": 97,
+    "readings": 3
+   },
+   "stock": {
+    "big": 0,
+    "hits": 0,
+    "pct": null,
+    "readings": 0
+   }
+  },
+  "size": {
+   "extra": true,
+   "fund": {
+    "big": 589,
+    "hits": 457,
+    "pct": 78,
+    "readings": 33
+   },
+   "stock": {
+    "big": 1038,
+    "hits": 695,
+    "pct": 67,
+    "readings": 56
+   }
+  },
+  "value": {
+   "extra": true,
+   "fund": {
+    "big": 816,
+    "hits": 738,
+    "pct": 90,
+    "readings": 47
+   },
+   "stock": {
+    "big": 2736,
+    "hits": 2182,
+    "pct": 80,
+    "readings": 156
+   }
+  },
+  "volatility": {
+   "extra": true,
+   "fund": {
+    "big": 69,
+    "hits": 51,
+    "pct": 74,
+    "readings": 7
+   },
+   "stock": {
+    "big": 38,
+    "hits": 23,
+    "pct": 61,
+    "readings": 4
+   }
+  },
+  "yen": {
+   "extra": true,
+   "fund": {
+    "big": 0,
+    "hits": 0,
+    "pct": null,
+    "readings": 0
+   },
+   "stock": {
+    "big": 0,
+    "hits": 0,
+    "pct": null,
+    "readings": 0
+   }
+  }
+ },
+ "by_year": [
+  {
+   "fund": {
+    "clear": {
+     "big": 593,
+     "hits": 459,
+     "pct": 77,
+     "readings": 55
+    },
+    "indistinct": {
+     "big": 867,
+     "hits": 447,
+     "pct": 52,
+     "readings": 91
+    },
+    "tentative": {
+     "big": 255,
+     "hits": 155,
+     "pct": 61,
+     "readings": 29
+    }
+   },
+   "stock": {
+    "clear": {
+     "big": 578,
+     "hits": 438,
+     "pct": 76,
+     "readings": 51
+    },
+    "indistinct": {
+     "big": 2357,
+     "hits": 1244,
+     "pct": 53,
+     "readings": 251
+    },
+    "tentative": {
+     "big": 495,
+     "hits": 300,
+     "pct": 61,
+     "readings": 48
+    }
+   },
+   "year_end": "2024-11-22"
+  },
+  {
+   "fund": {
+    "clear": {
+     "big": 536,
+     "hits": 362,
+     "pct": 68,
+     "readings": 51
+    },
+    "indistinct": {
+     "big": 680,
+     "hits": 333,
+     "pct": 49,
+     "readings": 91
+    },
+    "tentative": {
+     "big": 254,
+     "hits": 136,
+     "pct": 54,
+     "readings": 33
+    }
+   },
+   "stock": {
+    "clear": {
+     "big": 484,
+     "hits": 331,
+     "pct": 68,
+     "readings": 47
+    },
+    "indistinct": {
+     "big": 2000,
+     "hits": 1023,
+     "pct": 51,
+     "readings": 256
+    },
+    "tentative": {
+     "big": 456,
+     "hits": 246,
+     "pct": 54,
+     "readings": 47
+    }
+   },
+   "year_end": "2025-11-21"
+  },
+  {
+   "fund": {
+    "clear": {
+     "big": 646,
+     "hits": 477,
+     "pct": 74,
+     "readings": 54
+    },
+    "indistinct": {
+     "big": 1299,
+     "hits": 646,
+     "pct": 50,
+     "readings": 89
+    },
+    "tentative": {
+     "big": 435,
+     "hits": 227,
+     "pct": 52,
+     "readings": 32
+    }
+   },
+   "stock": {
+    "clear": {
+     "big": 788,
+     "hits": 548,
+     "pct": 70,
+     "readings": 53
+    },
+    "indistinct": {
+     "big": 3297,
+     "hits": 1643,
+     "pct": 50,
+     "readings": 241
+    },
+    "tentative": {
+     "big": 675,
+     "hits": 359,
+     "pct": 53,
+     "readings": 56
+    }
+   },
+   "year_end": "2026-11-20"
+  }
+ ],
+ "generated": "2026-11-29",
+ "names": {
+  "funds": 35,
+  "stocks": 70
+ },
+ "readings": 1575,
+ "test_years": [
+  "2024-11-22",
+  "2025-11-21",
+  "2026-11-20"
+ ],
+ "tiers": {
+  "fund": {
+   "clear": {
+    "big": 1775,
+    "hits": 1298,
+    "pct": 73,
+    "readings": 160
+   },
+   "confirmed": {
+    "big": 1410,
+    "hits": 1066,
+    "pct": 76,
+    "readings": 119
+   },
+   "indistinct": {
+    "big": 2846,
+    "hits": 1426,
+    "pct": 50,
+    "readings": 271
+   },
+   "tentative": {
+    "big": 944,
+    "hits": 518,
+    "pct": 55,
+    "readings": 94
+   },
+   "unconfirmed": {
+    "big": 365,
+    "hits": 232,
+    "pct": 64,
+    "readings": 41
+   }
+  },
+  "stock": {
+   "clear": {
+    "big": 1850,
+    "hits": 1317,
+    "pct": 71,
+    "readings": 151
+   },
+   "confirmed": {
+    "big": 1483,
+    "hits": 1095,
+    "pct": 74,
+    "readings": 109
+   },
+   "indistinct": {
+    "big": 7654,
+    "hits": 3910,
+    "pct": 51,
+    "readings": 748
+   },
+   "tentative": {
+    "big": 1626,
+    "hits": 905,
+    "pct": 56,
+    "readings": 151
+   },
+   "unconfirmed": {
+    "big": 367,
+    "hits": 222,
+    "pct": 60,
+    "readings": 42
+   }
+  }
+ }
+}

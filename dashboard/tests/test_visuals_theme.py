@@ -90,7 +90,7 @@ def test_the_stock_landing_draws_it():
 # ── one theme everywhere ────────────────────────────────────────────────────
 
 def test_account_legal_and_evidence_pages_carry_the_product_theme():
-    for name in ("11_Model_Validation.py", "30_Track_Record_Live.py", "48_Data_Trust.py", "32_Profile.py",
+    for name in ("72_Track_Record.py", "73_Validation.py", "48_Data_Trust.py", "32_Profile.py",
                  "37_Legal.py", "47_Account_Setup.py", "29_Upgrade.py"):
         assert app_theme.is_product_page(str(ROOT / "pages" / name)), name
     assert not app_theme.is_product_page(str(ROOT / "pages" / "1_Signal_Dashboard.py"))

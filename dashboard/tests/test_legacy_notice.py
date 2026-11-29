@@ -43,11 +43,14 @@ def test_every_named_page_actually_exists():
 def test_the_pages_a_visitor_uses_carry_no_notice():
     for name in CURRENT_PAGES:
         assert not is_legacy_page(f"/app/pages/{name}"), name
-    for evidence in ("11_Model_Validation.py", "30_Track_Record_Live.py", "48_Data_Trust.py"):
+    for evidence in ("72_Track_Record.py", "73_Validation.py", "48_Data_Trust.py"):
         assert not is_legacy_page(f"/app/pages/{evidence}"), (
             f"{evidence} is linked from the Research menu and describes testing, "
             f"not a retired pitch"
         )
+    # The signal product's call log and validation page were retired 2026-11-29.
+    for retired in ("11_Model_Validation.py", "30_Track_Record_Live.py"):
+        assert is_legacy_page(f"/app/pages/{retired}"), retired
 
 
 def test_a_superseded_page_is_recognised_by_its_path():
@@ -113,7 +116,7 @@ def test_the_list_matches_the_navigations_own_hidden_routes():
     }
     # home_page.py is registered with url_path="home".
     hidden_files = {slug_to_file[s] for s in _HIDDEN_IN_REDESIGN if s in slug_to_file}
-    evidence = {"11_Model_Validation.py", "30_Track_Record_Live.py", "48_Data_Trust.py"}
+    evidence = {"72_Track_Record.py", "73_Validation.py", "48_Data_Trust.py"}
 
     missing = sorted(hidden_files - LEGACY_PAGE_FILES - evidence)
     assert not missing, (

@@ -30,6 +30,8 @@ HEADER = DASHBOARD / "utils" / "header.py"
 
 # Routes deliberately kept out of the nav. Add here WITH a reason, or link it.
 INTENTIONALLY_UNLINKED: dict[str, str] = {
+    "signal-track-record": "the retired signal product's call log; linked from /track-record's footer only",
+    "signal-model-validation": "the retired signal product's validation page; linked from /model-validation only",
     "summary": "needs a portfolio loaded; reached from the report's export panel",
     "welcome": (
         "post-signup account setup; reached by redirect after registration, not "
