@@ -113,7 +113,7 @@ def test_the_report_shows_the_badge_and_the_track_record(monkeypatch):
     assert table.count("5-yr confirmed") == 1 and "75%" in table
     assert "It is also Clear on five years of data." in ui.plain_english_html(report, {})
     assert xp.confirmed_note({"evidence": "clear"}) == ""
-    assert "74%" in xp.TRACK_RECORD and "55%" in xp.TRACK_RECORD
+    assert "73%" in xp.TRACK_RECORD and "55%" in xp.TRACK_RECORD          # from walkforward_summary.json
 
 
 def test_the_methodology_page_explains_both():

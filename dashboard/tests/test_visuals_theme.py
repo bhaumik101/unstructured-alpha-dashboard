@@ -14,39 +14,42 @@ ROOT = Path(__file__).resolve().parent.parent
 
 # ── walk-forward charts ─────────────────────────────────────────────────────
 
-def test_the_force_chart_agrees_with_the_engine_and_the_extra_records():
-    names = {f.label: f.key for f in ex.FACTORS + ex.EXTRA_FACTORS}
-    aliases = {"Small vs large": "size", "Value vs growth": "value", "Volatility": "volatility",
-               "Emerging markets": "emerging", "Mortgage rates": "mortgage"}
-    for name, pct, n, kind in wf.FORCES:
-        key = aliases.get(name) or names.get(name)
-        assert key, name
-        if kind == "extra":
-            assert xp.EXTRA_TRACK[key] == (pct, n), name           # one set of numbers, not two
-    must = {aliases.get(n) or names.get(n) for n in wf.EXTRA_TESTED}
-    assert must == set(ex.OOS_REQUIRED)                             # the flag matches the rule
-
-
-def test_the_research_record_holds_every_charted_number():
-    doc = (ROOT / "docs" / "RESEARCH_2026-11.md").read_text(encoding="utf-8")
-    for label, f, s in wf.TIERS:
-        for v in (f, s):
-            if v is not None:
-                assert f"{v}%" in doc, (label, v)
-    for name, pct, _, _ in wf.FORCES:
-        assert f"{pct}%" in doc, name
+def test_the_evidence_charts_read_the_track_record_summary():
+    """/evidence, /track-record, the proven list and the extra-force verdicts quote one set of numbers."""
+    from utils import exposure_pages as xpg
+    from utils import record_pages as rp
+    summ = rp.load_summary()
+    rated, few = rp.force_rates(summ)
+    assert wf.FORCES == [(r["label"], r["pct"], r["big"], "extra" if r["extra"] else "core") for r in rated]
+    for label, tier in (("Clear", "clear"), ("Clear, 5-yr confirmed", "confirmed"), ("Tentative", "tentative")):
+        row = next(t for t in wf.TIERS if t[0] == label)
+        assert row[1:] == (summ["tiers"]["fund"][tier]["pct"], summ["tiers"]["stock"][tier]["pct"]), label
+    pooled = {r["key"]: (r["pct"], r["big"]) for r in rated + few}
+    for key, rec in xp.EXTRA_TRACK.items():
+        assert pooled[key] == rec, key                               # extra verdicts: same numbers
+    for key, (held, weeks) in xpg.PROVEN.items():
+        st = summ["by_force"][key]["stock"]
+        assert (st["pct"], st["big"]) == (held, weeks), key          # proven list: the single-stock record
+    assert f'{summ["tiers"]["fund"]["clear"]["pct"]}%' in xp.TRACK_RECORD
+    assert f'{summ["tiers"]["stock"]["confirmed"]["pct"]}%' in xp.TRACK_RECORD_STOCKS
+    keys = {r["key"]: r["label"] for r in rated}
+    assert {keys[k] for k in ex.OOS_REQUIRED if k in keys} == wf.EXTRA_TESTED   # the flag matches the rule
+    html = wf.forces_html()
+    for r in few:                                                   # thin forces are named, not dropped
+        assert r["label"].lower() in html, r["key"]
 
 
 def test_each_bar_has_its_number_a_word_and_the_coin_flip_line():
     html = wf.forces_html()
     assert html.count('class="wf-frow"') == len(wf.FORCES)
     assert html.count('class="wf-coin"') == len(wf.FORCES)
-    assert "90%</b><span class=\"wf-word wf-w-ok\">holds up" in html
-    assert "50%</b><span class=\"wf-word wf-w-bad\">coin flip" in html
-    assert html.count("must pass on new weeks") == len(wf.EXTRA_TESTED)
+    best, worst = wf.FORCES[0][1], wf.FORCES[-1][1]
+    assert f"{best}%</b><span class=\"wf-word wf-w-ok\">holds up" in html
+    assert f"{worst}%</b><span class=\"wf-word wf-w-bad\">coin flip" in html
+    assert html.count('class="wf-flag"') == len(wf.EXTRA_TESTED)
     assert wf._tone(70)[0] == "ok" and wf._tone(69)[0] == "mid" and wf._tone(54)[0] == "bad"
     tiers = wf.tiers_html()
-    assert "not measured" in tiers and tiers.count('class="wf-coin"') == 7
+    assert tiers.count('class="wf-coin"') == 2 * len(wf.TIERS)
 
 
 def test_the_charts_never_forecast_or_advise():
