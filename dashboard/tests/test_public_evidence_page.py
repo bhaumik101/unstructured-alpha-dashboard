@@ -77,3 +77,37 @@ def test_a_run_with_nothing_to_publish_is_not_advertised(client):
     assert tr.save({"available": False, "n_pairs": 0, "by_label": {}, "by_factor": {}, "origins": []})
     assert 'content="noindex' in client.get("/evidence").text
     assert "/evidence</loc>" not in client.get("/sitemap.xml").text
+
+
+def test_the_walk_forward_test_leads_the_page_with_the_summary_numbers(client):
+    """Same file as the app's /evidence and /track-record, so www cannot disagree with them."""
+    import re
+
+    from utils import record_pages as rp
+    from utils import track_record as tr
+
+    s = rp.load_summary()
+    assert tr.save(dict(RESULT))
+    text = client.get("/evidence").text
+    wf = text.index("Tested on weeks the measurement never saw")
+    assert wf < text.index("Did the direction and the size last?")      # leads the page
+    assert f'<b>{rp.pooled(s, "clear")}%</b>' in text
+    assert f'{s["readings"]:,}' in text
+    for y in s["by_year"]:
+        from utils.exposure_pages import _date
+        assert f'Year to {_date(y["year_end"])}' in text
+    rated, few = rp.force_rates(s)
+    for r in rated:
+        assert f'{r["label"]}</th><td><span class="wf-bar' in text, r["key"]
+    for r in few:                                                        # thin forces named, not rated
+        assert f'{r["label"].lower()} ({r["big"]} weeks)' in text
+    assert text.count("<s></s>") >= 3 * 3 + 4 * 3 + len(rated)          # a coin-flip tick on every bar
+    assert '<meta property="og:image" content="' in text and "/og/evidence.png" in text
+    section = re.sub(r"<style.*?</style>|<[^>]+>", " ", text[wf:text.index("The S&amp;P 500 study")], flags=re.S)
+    assert not re.search(r"\b(will|predict\w*|should|buy|sell|recommend\w*)\b", section, re.I)
+
+
+def test_the_walk_forward_test_shows_even_before_the_weekly_study_publishes(client):
+    text = client.get("/evidence").text
+    assert "Tested on weeks the measurement never saw" in text and "has not been published yet" in text
+    assert 'content="noindex' in text            # still not advertised until the weekly study exists
