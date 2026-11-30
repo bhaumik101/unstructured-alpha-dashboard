@@ -27,7 +27,7 @@
 #   * Exits non-zero when it measured nothing at all, so Render marks a provider
 #     outage as a failed run instead of a quiet success.
 #   * Runs as PASSES, each a fresh process (see _supervise). One process stops
-#     on its memory guard after ~75 stocks in ~3 minutes; the deadline is 40.
+#     on its memory guard after ~75 stocks in ~3 minutes; the run has 16 passes and 75 minutes.
 #     Live on 2026-10-06 that meant 50 new stocks a week, and a stock measured
 #     once waited six weeks for its refresh behind every never-measured one.
 #
@@ -62,9 +62,11 @@ from utils.memory import release_memory  # noqa: E402
 CONSTITUENTS = Path(__file__).resolve().parent / "sp500.csv"
 # The S&P MidCap 400 (cron/sp400.csv, from Wikipedia's constituent list on
 # 2026-11-27; names also in the S&P 500 removed). Added so the library -- and
-# the public /exposure pages -- cover ~900 U.S. companies, not ~500. One run
-# measures ~900 (12 passes x ~75), so after the first week the two indexes fit;
-# that first week the 399 never-measured names go first, as any new name does.
+# the public /exposure pages -- cover ~900 U.S. companies, not ~500. With the
+# funds that is ~950 targets, more than 12 passes x ~75 stocks (~900) inside
+# 40 minutes could reach, so since 2026-11-30 a run gets 16 passes (~1,200) and
+# 75 minutes (16 x ~4 min, with room): every stock refreshed weekly, not some on
+# a two-week rotation. PASS_CAPACITY is the measured stocks-per-pass on Render.
 MIDCAPS = Path(__file__).resolve().parent / "sp400.csv"
 # Its own ceiling, not the scorer's 390MB. Live on 2026-10-04 the library
 # stopped on that guard after three batches (75 of 426 stocks) at 422MB --
@@ -230,7 +232,10 @@ def run(targets: List[Target], *, prices_batch, series, record, end, batch_size:
     return stats
 
 
-DEFAULT_PASSES = int(os.environ.get("MEASURE_PASSES", "12"))
+PASS_CAPACITY = 75          # stocks per pass before the memory guard, live on Render (2026-10)
+PASS_MINUTES = 4            # ~3 minutes measuring + a fresh interpreter's imports
+DEFAULT_PASSES = int(os.environ.get("MEASURE_PASSES", "16"))
+DEFAULT_DEADLINE_MIN = int(os.environ.get("MEASURE_DEADLINE_MIN", "75"))
 
 
 def _parse(argv: Optional[List[str]]) -> argparse.Namespace:
@@ -238,7 +243,7 @@ def _parse(argv: Optional[List[str]]) -> argparse.Namespace:
     ap.add_argument("--budget", type=int, default=600, help="most stocks to measure per pass")
     ap.add_argument("--batch-size", type=int, default=25)
     ap.add_argument("--fresh-days", type=int, default=6)
-    ap.add_argument("--deadline-min", type=int, default=40, help="for the whole run, every pass")
+    ap.add_argument("--deadline-min", type=int, default=DEFAULT_DEADLINE_MIN, help="for the whole run, every pass")
     ap.add_argument("--max-rss-mb", type=int, default=DEFAULT_MAX_RSS_MB)
     ap.add_argument("--passes", type=int, default=DEFAULT_PASSES,
                     help="fresh processes to run, each until its memory guard; 1 = in-process")
