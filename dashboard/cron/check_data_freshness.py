@@ -71,9 +71,9 @@ RETIRED_CHECKS: dict[str, str] = {
 # writes fresh rows. So also require most of the active library (stocks measured
 # at all in the last ACTIVE_DAYS, so a delisted ticker drops out instead of
 # dragging the share down forever) to have been measured within FRESH_DAYS.
-# Two weekly runs, not one: the job measures never-seen stocks first, then the
-# stalest, inside a 40-minute deadline, so once the library outgrows one run's
-# capacity (the ~400 midcaps added 2026-12) a two-week rotation is by design.
+# Two weekly runs, not one: a run is sized to refresh the whole library
+# (cron/measure_library.py: 16 passes, 75 minutes, ~1,200 stocks for ~950), so
+# 16 days tolerates one run that fell short or was skipped, and no more.
 LIBRARY_FRESH_DAYS = 16
 LIBRARY_ACTIVE_DAYS = 60
 LIBRARY_MIN_SHARE = 0.90

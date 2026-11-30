@@ -450,3 +450,15 @@ def test_main_supervises_unless_it_is_one_pass(monkeypatch):
     assert ml.main([]) == 41                                    # the group's call
     assert ml.main(["--passes", "1"]) == 42
     assert ml.main(["--status-file", "/tmp/x.json"]) == 42      # a pass never spawns passes
+
+
+def test_a_default_run_can_refresh_the_whole_library_every_week():
+    """S&P 500 + MidCap 400 + funds is ~950 stocks. 12 passes x ~75 in 40 minutes
+    fell short, leaving some pages two weeks stale; capacity must clear the target
+    count with room, and the deadline must cover every pass."""
+    from utils.funds import load_funds
+    targets = len({t for t, _ in ml.load_constituents() + ml.load_midcaps() + load_funds()})
+    args = ml._parse([])
+    assert args.passes * ml.PASS_CAPACITY >= 1.2 * targets, (args.passes, targets)
+    assert args.deadline_min >= args.passes * ml.PASS_MINUTES, args.deadline_min
+    assert args.deadline_min <= 120          # still a weekly job, not an all-night one
