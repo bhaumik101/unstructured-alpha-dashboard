@@ -462,3 +462,19 @@ def test_a_default_run_can_refresh_the_whole_library_every_week():
     assert args.passes * ml.PASS_CAPACITY >= 1.2 * targets, (args.passes, targets)
     assert args.deadline_min >= args.passes * ml.PASS_MINUTES, args.deadline_min
     assert args.deadline_min <= 120          # still a weekly job, not an all-night one
+
+
+def test_a_row_measured_before_this_weeks_data_landed_is_not_fresh():
+    """2026-12-01: AAPL, MSFT and 147 others had rows from Nov 25-30 (stored when
+    someone viewed them) on Nov 20 data; the Tuesday run skipped them as fresh."""
+    tue = datetime(2026, 12, 1, 3, 0, tzinfo=timezone.utc)
+    assert ml.data_week_start(tue) == datetime(2026, 11, 30, 21, 0, tzinfo=timezone.utc)
+    index = [("AAPL", "Apple"), ("NEW", "Just measured")]
+    library = [{"ticker": "AAPL", "measured_at": "2026-11-28T01:36:12+00:00", "name": "Apple"},
+               {"ticker": "NEW", "measured_at": "2026-12-01T02:59:00+00:00", "name": "Just measured"}]
+    plan = ml.plan_targets(index, library, tue, fresh_days=6)
+    assert [t for t, _ in plan] == ["AAPL"]                      # NEW was measured on this week's data
+    wed = datetime(2026, 12, 2, 9, 0, tzinfo=timezone.utc)      # a re-run later in the week
+    library[0]["measured_at"] = "2026-12-01T03:20:00+00:00"
+    assert ml.plan_targets(index, library, wed, fresh_days=6) == []
+    assert ml.data_week_start(datetime(2026, 11, 30, 20, 59, tzinfo=timezone.utc)).day == 23
