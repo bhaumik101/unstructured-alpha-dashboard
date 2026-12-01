@@ -907,13 +907,43 @@ _LIB_TTL = 24 * 3600     # the library changes weekly; a Tuesday run shows withi
 _EXPOSURE_TTL = _LIB_TTL
 _exposure_cache: dict = {}
 
+# ...and no later than this, without asking the database anything: a copy taken
+# before the weekly run (grow-universe, Tuesday 03:00 UTC; ~45 minutes measured
+# on 2026-12-01, 75 at most, then the smaller jobs) is dropped once this time
+# has passed. On 2026-12-01 the run had 941 stocks stored by 03:32 while every
+# public page, /proven and /exposure.csv still served 545 from the previous
+# day's copy. A late or failed run still falls back to _LIB_TTL.
+LIB_REFRESH_WEEKDAY, LIB_REFRESH_HOUR = 1, 5     # Tuesday 05:30 UTC
+LIB_REFRESH_MINUTE = 30
+
+
+def _last_refresh(now):
+    """The most recent weekly refresh boundary at or before `now` (aware UTC)."""
+    from datetime import timedelta
+    b = now.replace(hour=LIB_REFRESH_HOUR, minute=LIB_REFRESH_MINUTE, second=0, microsecond=0)
+    b -= timedelta(days=(now.weekday() - LIB_REFRESH_WEEKDAY) % 7)
+    return b if b <= now else b - timedelta(days=7)
+
+
+def _lib_fresh(stored_mono: float, ttl: float = _LIB_TTL, *, mono=None, now=None) -> bool:
+    """A library copy stored at monotonic time `stored_mono` is still good: younger
+    than ttl and not taken before the latest weekly refresh boundary."""
+    import time
+    from datetime import datetime, timedelta, timezone
+    mono = time.monotonic() if mono is None else mono
+    now = datetime.now(timezone.utc) if now is None else now
+    age = mono - stored_mono
+    if age >= ttl:
+        return False
+    return now - timedelta(seconds=age) >= _last_refresh(now)
+
 
 def _cached(key, fn, ttl: float = _LIB_TTL):
     """fn() through the shared cache. Empty answers are not kept: they may be an
     outage, and a stock measured a minute later must not stay hidden."""
     import time
     hit = _exposure_cache.get(key)
-    if hit and time.monotonic() - hit[0] < ttl:
+    if hit and (_lib_fresh(hit[0], ttl) if ttl >= _LIB_TTL else time.monotonic() - hit[0] < ttl):
         return hit[1]
     val = fn()
     if val:
@@ -987,7 +1017,7 @@ def _exposure_stocks() -> list[dict]:
     from utils import library_snapshot
 
     hit = _exposure_cache.get("__all__")
-    if hit and time.monotonic() - hit[0] < _EXPOSURE_TTL:
+    if hit and _lib_fresh(hit[0], _EXPOSURE_TTL):
         return hit[1]
     from utils import stock_library
     stocks = stock_library.latest(limit=5000)
