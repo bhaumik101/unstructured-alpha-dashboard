@@ -119,6 +119,19 @@ PRIORITY = (
 ).split()
 
 
+# A week's data is complete on Monday evening: the trade-weighted dollar
+# (DTWEXBGS) comes in the Fed's H.10 release, Mondays ~20:15 UTC. A row measured
+# before then holds the previous data week, however recent its measured_at.
+DATA_WEEK_WEEKDAY, DATA_WEEK_HOUR = 0, 21     # Monday 21:00 UTC
+
+
+def data_week_start(now: datetime) -> datetime:
+    """The most recent Monday 21:00 UTC at or before `now`."""
+    b = now.replace(hour=DATA_WEEK_HOUR, minute=0, second=0, microsecond=0)
+    b -= timedelta(days=(now.weekday() - DATA_WEEK_WEEKDAY) % 7)
+    return b if b <= now else b - timedelta(days=7)
+
+
 def plan_targets(constituents: Iterable[Target], library: Iterable[dict], now: datetime,
                  fresh_days: int, priority: Iterable[str] = PRIORITY) -> List[Target]:
     """What to measure this run, stalest first.
@@ -126,7 +139,12 @@ def plan_targets(constituents: Iterable[Target], library: Iterable[dict], now: d
     The index plus everything already in the library (a stock someone viewed
     deserves its weekly row too). Never-measured stocks come first -- the
     largest companies (PRIORITY) ahead of the rest -- then the oldest
-    measurement; anything measured within fresh_days is left out.
+    measurement; anything measured within fresh_days is left out -- but only
+    if it was measured after this week's data landed (data_week_start).
+
+    Live on 2026-12-01, 149 stocks, mostly the most-viewed (AAPL, MSFT, AMZN),
+    kept Nov 20 data: viewing a stock in the app stores a row, so each had one
+    from Nov 25-30, "fresh" by date, built on the week before.
     """
     last: Dict[str, str] = {}
     names: Dict[str, str] = {}
@@ -139,7 +157,7 @@ def plan_targets(constituents: Iterable[Target], library: Iterable[dict], now: d
     for ticker, name in names.items():
         wanted.setdefault(ticker, name)
 
-    cutoff = (now - timedelta(days=fresh_days)).isoformat()
+    cutoff = max(now - timedelta(days=fresh_days), data_week_start(now)).isoformat()
     due = [(t, n) for t, n in wanted.items() if not last.get(t) or last[t] < cutoff]
     rank = {t: i for i, t in enumerate(priority)}
     # An empty timestamp sorts before every real one: never-measured goes first,
