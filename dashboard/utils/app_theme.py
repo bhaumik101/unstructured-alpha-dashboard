@@ -889,7 +889,8 @@ html[data-ua-theme="light"] .stApp [data-testid="stAlertContainer"] p{{color:var
 # visitor reaches them from inside the product; until 2026-11-28 they kept the
 # pre-redesign look (floating nav, blue buttons, a left menu column).
 EXTRA_PRODUCT_PAGES = frozenset({"29_Upgrade.py",
-                                 "48_Data_Trust.py", "32_Profile.py", "37_Legal.py", "47_Account_Setup.py"})
+                                 "48_Data_Trust.py", "32_Profile.py", "37_Legal.py", "47_Account_Setup.py",
+                                 "38_Admin.py"})
 
 
 # Pages with an in-page section menu (Privacy & Terms, My Profile, Data Trust,

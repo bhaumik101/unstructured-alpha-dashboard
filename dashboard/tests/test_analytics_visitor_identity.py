@@ -99,5 +99,5 @@ def test_admin_uses_visitor_identity_not_sessions_for_uniques():
     admin_source = Path("pages/38_Admin.py").read_text(encoding="utf-8")
     assert "COUNT(DISTINCT session_id)" not in admin_source
     assert "SELECT visitor_id, session_id" in admin_source
-    assert "Identity Coverage (30d)" in admin_source
-    assert "Page Performance (30d)" in admin_source
+    # Uniques are distinct visitor ids of people only (utils/admin_kpis.people_only).
+    assert "ak.people_only(rows, admin_ids)" in admin_source
