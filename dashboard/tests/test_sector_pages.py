@@ -55,7 +55,7 @@ def test_the_hub_and_a_sector_page(energy):
     hub = sp.sectors_hub_html(energy, "https://www.x", "https://app.x")
     from utils.exposure_pages import fmt_pct
     want = fmt_pct((1.2 + 1.9) / 2)
-    assert f'<b>{want}</b><span class="shock">3↑ 0↓ held up, of 4</span>' in hub
+    assert f'<b>{want}</b><span class="shock" title="3 moved up and 0 down with it in a way that held up, of 4 measured">3↑ 0↓ <i>of 4</i></span>' in hub
     assert '1 measured' in hub and "noindex" not in hub
     page = sp.sector_page_html("Energy", energy, "https://www.x", "https://app.x")
     assert "4 of 4 companies on record" in page and 'href="/exposure/XOM"' in page
