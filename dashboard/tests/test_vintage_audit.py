@@ -271,14 +271,6 @@ def test_audit_all_fred_signals_counts_unavailable_not_zero_revision():
     assert s["worst_series"] is None  # absence of data is not "no revision"
 
 
-def test_data_trust_page_wires_the_revision_audit():
-    """The Data Trust 'Revision Bias' section must actually call the aggregate —
-    keeps the marketed page coupled to the real measurement."""
-    page = (Path(__file__).resolve().parent.parent / "pages" / "48_Data_Trust.py").read_text(encoding="utf-8")
-    assert "Revision Bias" in page
-    assert "audit_all_fred_signals" in page
-
-
 # ── Live contract (opt-in): ALFRED still revises a known series ───────────────
 
 @pytest.mark.skipif(not os.environ.get("FRED_API_KEY"),

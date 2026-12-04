@@ -144,7 +144,7 @@ def test_the_panel_labels_it_as_theirs_and_context_only():
 
 def test_it_is_context_never_a_signal():
     for path in (ROOT / "utils").glob("*.py"):
-        if path.name in ("gdpnow.py", "report_ui.py"):
+        if path.name in ("gdpnow.py", "report_ui.py", "data_trust.py"):   # data_trust only links its source
             continue
         assert "gdpnow" not in path.read_text(encoding="utf-8").lower(), path.name
     page = (ROOT / "pages" / "61_What_Changed.py").read_text(encoding="utf-8")
