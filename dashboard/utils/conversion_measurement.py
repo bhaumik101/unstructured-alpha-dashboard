@@ -91,12 +91,17 @@ def load_conversion_rows(
                     analytics_events.c.user_id,
                     analytics_events.c.properties,
                     analytics_events.c.created_at,
+                    analytics_events.c.device_type,
                 ).where(
                     analytics_events.c.event_name == "page_view",
                     analytics_events.c.created_at >= cutoff,
                 )
             ).mappings()
         ]
+        # People only, as on the Operations view: bots, internal visitors and
+        # automated bursts are left out with all their page views.
+        from utils.admin_kpis import admin_user_ids, people_only
+        page_rows, _ = people_only(page_rows, admin_user_ids(conn))
         signup_rows = [
             dict(row)
             for row in conn.execute(
@@ -538,8 +543,9 @@ def load_acquisition_rows(*, days: int = 30, now: datetime | None = None) -> lis
         current.date() - timedelta(days=days - 1), time.min, tzinfo=timezone.utc
     ).isoformat()
     names = [name for name, _ in ACQUISITION_STEPS]
+    from utils.admin_kpis import admin_user_ids, people_only
     with engine.connect() as conn:
-        return [
+        return people_only([
             dict(row)
             for row in conn.execute(
                 select(
@@ -547,9 +553,11 @@ def load_acquisition_rows(*, days: int = 30, now: datetime | None = None) -> lis
                     analytics_events.c.visitor_id,
                     analytics_events.c.user_id,
                     analytics_events.c.created_at,
+                    analytics_events.c.properties,
+                    analytics_events.c.device_type,
                 ).where(
                     analytics_events.c.event_name.in_(names),
                     analytics_events.c.created_at >= cutoff,
                 )
             ).mappings()
-        ]
+        ], admin_user_ids(conn))[0]

@@ -4,15 +4,13 @@
 # Gated to the admin email (ADMIN_EMAIL below). Anyone else sees a blank
 # "access denied" message — no information leakage, no error stack traces.
 #
-# Metrics shown:
-#   • Top-line KPIs: total users, verified, Pro, trial, free, digest opt-ins
-#   • Acquisition: signups today / 7d / 30d
-#   • Engagement: active users (login in last 7d / 30d)
-#   • Conversion funnel: signup → verified → pro
-#   • Daily signup chart (last 30 days)
-#   • Recent signups table (last 50)
-#   • Referral stats
-#   • Watchlist adoption
+# Operations view (numbers defined and tested in utils/admin_kpis.py):
+#   • Accounts: users (admins left out), paying Pro, trial, Advisor, comped, free
+#   • Revenue estimate: MRR as a range (plan not stored), Advisor at list price
+#   • Traffic, people only: bots, internal visitors and automated bursts are
+#     excluded with all their events, and the exclusions are shown
+#   • Engagement, acquisition funnel, recent signups, events
+# Conversion Measurement view: the redesign's pre/post evidence.
 
 import json
 
@@ -35,12 +33,10 @@ from utils.conversion_measurement import (
     load_acquisition_rows,
 )
 from utils.header import render_header, render_page_header, render_sidebar_base
-from utils.db import engine, users, referrals, watchlist
-from utils.theme import inject_premium_css, PLOTLY_CONFIG
+from utils.db import engine, users, referrals
 from utils.billing import is_admin
 
 render_header("Admin")
-inject_premium_css()
 
 # ── Access gate ───────────────────────────────────────────────────────────────
 # Uses the centralized is_admin() allowlist (utils/billing.py) — single source
@@ -61,7 +57,7 @@ render_page_header(
     (
         "Pre/post redesign conversion evidence — live from stored records."
         if _admin_section == "Conversion Measurement"
-        else "User metrics, acquisition funnel, and engagement — live from the DB."
+        else "Accounts, revenue, and traffic from people only — live from the database."
     ),
     icon="",
 )
@@ -77,288 +73,71 @@ def _iso(dt: datetime) -> str:
 
 
 @st.cache_data(ttl=60, max_entries=1, show_spinner=False)  # refresh every minute
-def load_metrics() -> dict:
-    """Pull all admin metrics in one DB trip bundle. Returns a flat dict."""
-    now = _now_utc()
-    d1  = _iso(now - timedelta(days=1))
-    d7  = _iso(now - timedelta(days=7))
-    d30 = _iso(now - timedelta(days=30))
+def load_accounts() -> dict:
+    """Accounts, revenue estimate, referrals and recent signups (utils/admin_kpis.accounts).
 
+    Admin accounts are left out of every user count; trial and comped Pro
+    accounts are not counted as paying."""
+    from utils import admin_kpis as ak
+    from utils.billing import ADMIN_EMAILS
+    from utils.db import portfolios
+
+    admins = [e.lower() for e in ADMIN_EMAILS]
     with engine.connect() as conn:
-        # ── Top-line counts ────────────────────────────────────────────────
-        total        = conn.execute(select(func.count()).select_from(users)).scalar() or 0
-        verified     = conn.execute(
-            select(func.count()).where(users.c.email_verified == True)  # noqa: E712
+        rows = [dict(r) for r in conn.execute(select(
+            users.c.email, users.c.subscription_tier, users.c.stripe_subscription_id, users.c.trial_end_at,
+            users.c.email_verified, users.c.digest_opted_in, users.c.created_at, users.c.last_login_at,
+        )).mappings()]
+        saved = conn.execute(
+            select(func.count(func.distinct(portfolios.c.user_id)))
+            .select_from(portfolios.join(users, users.c.id == portfolios.c.user_id))
+            .where(func.lower(users.c.email).notin_(admins))
         ).scalar() or 0
-        pro_count    = conn.execute(
-            select(func.count()).where(users.c.subscription_tier == "pro")
-        ).scalar() or 0
-        trial_count  = conn.execute(
-            select(func.count()).where(
-                (users.c.subscription_tier == "pro") &
-                (users.c.trial_end_at != None)  # noqa: E711
-            )
-        ).scalar() or 0
-        free_count   = conn.execute(
-            select(func.count()).where(users.c.subscription_tier == "free")
-        ).scalar() or 0
-        digest_count = conn.execute(
-            select(func.count()).where(users.c.digest_opted_in == True)  # noqa: E712
-        ).scalar() or 0
-
-        # ── Acquisition ───────────────────────────────────────────────────
-        new_today = conn.execute(
-            select(func.count()).where(users.c.created_at >= d1)
-        ).scalar() or 0
-        new_7d    = conn.execute(
-            select(func.count()).where(users.c.created_at >= d7)
-        ).scalar() or 0
-        new_30d   = conn.execute(
-            select(func.count()).where(users.c.created_at >= d30)
-        ).scalar() or 0
-
-        # ── Engagement ────────────────────────────────────────────────────
-        active_7d  = conn.execute(
-            select(func.count()).where(
-                (users.c.last_login_at != None) &  # noqa: E711
-                (users.c.last_login_at >= d7)
-            )
-        ).scalar() or 0
-        active_30d = conn.execute(
-            select(func.count()).where(
-                (users.c.last_login_at != None) &  # noqa: E711
-                (users.c.last_login_at >= d30)
-            )
-        ).scalar() or 0
-
-        # ── Daily signups (last 30 days) ──────────────────────────────────
-        # We can't use DATE() portably across SQLite/Postgres in SQLAlchemy
-        # Core easily, so pull the raw created_at strings and bucket in Python.
-        rows = conn.execute(
-            select(users.c.created_at).where(users.c.created_at >= d30)
-        ).fetchall()
-        daily_counts: dict[str, int] = {}
-        for (ts,) in rows:
-            day = ts[:10] if ts else None  # first 10 chars = YYYY-MM-DD
-            if day:
-                daily_counts[day] = daily_counts.get(day, 0) + 1
-
-        # ── Recent signups (last 50) ──────────────────────────────────────
-        recent = conn.execute(
-            select(
-                users.c.email,
-                users.c.created_at,
-                users.c.email_verified,
-                users.c.subscription_tier,
-                users.c.trial_end_at,
-                users.c.last_login_at,
-                users.c.digest_opted_in,
-            ).order_by(users.c.created_at.desc()).limit(50)
-        ).fetchall()
-
-        # ── Referrals ─────────────────────────────────────────────────────
         try:
-            ref_total     = conn.execute(select(func.count()).select_from(referrals)).scalar() or 0
+            ref_total = conn.execute(select(func.count()).select_from(referrals)).scalar() or 0
             ref_converted = conn.execute(
-                select(func.count()).where(referrals.c.status == "converted")
-            ).scalar() or 0
-            ref_rewarded  = conn.execute(
-                select(func.count()).where(referrals.c.status == "rewarded")
-            ).scalar() or 0
+                select(func.count()).where(referrals.c.status == "converted")).scalar() or 0
         except Exception:
-            ref_total = ref_converted = ref_rewarded = 0
-
-        # ── Watchlist adoption ────────────────────────────────────────────
-        users_with_watchlist = conn.execute(
-            select(func.count(func.distinct(watchlist.c.user_id)))
-        ).scalar() or 0
-
-    return {
-        "total": total,
-        "verified": verified,
-        "pro": pro_count,
-        "trial": trial_count,
-        "free": free_count,
-        "digest": digest_count,
-        "new_today": new_today,
-        "new_7d": new_7d,
-        "new_30d": new_30d,
-        "active_7d": active_7d,
-        "active_30d": active_30d,
-        "daily_counts": daily_counts,
-        "recent": recent,
-        "ref_total": ref_total,
-        "ref_converted": ref_converted,
-        "ref_rewarded": ref_rewarded,
-        "users_with_watchlist": users_with_watchlist,
-    }
+            ref_total = ref_converted = None
+    out = ak.accounts(rows, _now_utc(), ADMIN_EMAILS)
+    recent = sorted((r for r in rows if (r.get("email") or "").lower() not in admins),
+                    key=lambda r: str(r.get("created_at") or ""), reverse=True)[:50]
+    out.update(saved=saved, ref_total=ref_total, ref_converted=ref_converted, recent=recent)
+    return out
 
 
 @st.cache_data(ttl=60, max_entries=1, show_spinner=False)
 def load_traffic() -> dict:
-    """
-    Traffic + engagement from the analytics_events table (page_view events are
-    emitted by render_header on every navigation). All wrapped defensively so a
-    missing table or empty data never breaks the page.
-    """
+    """Page views of people only (utils/admin_kpis): bots, internal visitors and
+    automated bursts are excluded with all their events, and counted."""
+    from utils import admin_kpis as ak
+
     now = _now_utc()
-    d1  = _iso(now - timedelta(days=1))
-    d7  = _iso(now - timedelta(days=7))
-    d30 = _iso(now - timedelta(days=30))
-    out = {
-        "pv_today": 0, "pv_7d": 0, "pv_30d": 0,
-        "uniq_today": 0, "uniq_7d": 0, "uniq_30d": 0,
-        "sessions_7d": 0, "new_visitors_7d": 0, "returning_visitors_7d": 0,
-        "engaged_visitors_7d": 0, "identity_coverage_30d": 0.0,
-        "anon_7d": 0, "loggedin_7d": 0,
-        "top_pages": [], "daily_views": {}, "daily_visitors": {},
-        "device_breakdown": [], "event_breakdown": [], "total_events": 0,
-    }
-    try:
-        with engine.connect() as conn:
-            out["total_events"] = conn.execute(
-                text("SELECT COUNT(*) FROM analytics_events")
-            ).scalar() or 0
-
-            # One bounded query feeds all traffic, page, and device metrics.
-            pv_rows = conn.execute(
-                text(
-                    "SELECT visitor_id, session_id, user_id, properties, "
-                    "created_at, device_type FROM analytics_events "
-                    "WHERE event_name='page_view' AND created_at >= :d"
-                ),
-                {"d": d30},
-            ).fetchall()
-            page_stats: dict[str, dict] = {}
-            daily_views: dict[str, int] = {}
-            daily_visitor_sets: dict[str, set] = {}
-            device_stats: dict[str, dict] = {}
-            visitor_views_7d: dict[str, int] = {}
-            visitors_today: set[str] = set()
-            visitors_7d: set[str] = set()
-            visitors_30d: set[str] = set()
-            sessions_7d: set[str] = set()
-            identified_30d = 0
-
-            for visitor_id, session_id, user_id, props, ts, device_type in pv_rows:
-                ts = str(ts or "")
-                in_7d = ts >= d7
-                in_1d = ts >= d1
-                out["pv_30d"] += 1
-                if in_7d:
-                    out["pv_7d"] += 1
-                    if user_id is None:
-                        out["anon_7d"] += 1
-                    else:
-                        out["loggedin_7d"] += 1
-                    if session_id:
-                        sessions_7d.add(str(session_id))
-                if in_1d:
-                    out["pv_today"] += 1
-
-                if visitor_id:
-                    visitor_id = str(visitor_id)
-                    identified_30d += 1
-                    visitors_30d.add(visitor_id)
-                    if in_7d:
-                        visitors_7d.add(visitor_id)
-                        visitor_views_7d[visitor_id] = visitor_views_7d.get(visitor_id, 0) + 1
-                    if in_1d:
-                        visitors_today.add(visitor_id)
-
-                try:
-                    page = (json.loads(props) or {}).get("page", "?") if props else "?"
-                except Exception:
-                    page = "?"
-                page = str(page or "?")
-                stats = page_stats.setdefault(
-                    page, {"views": 0, "visitors": set(), "logged_in": 0}
-                )
-                stats["views"] += 1
-                if visitor_id:
-                    stats["visitors"].add(visitor_id)
-                if user_id is not None:
-                    stats["logged_in"] += 1
-
-                day = ts[:10] if ts else None
-                if day:
-                    daily_views[day] = daily_views.get(day, 0) + 1
-                    if visitor_id:
-                        daily_visitor_sets.setdefault(day, set()).add(visitor_id)
-
-                device = str(device_type or "unknown").title()
-                device_row = device_stats.setdefault(
-                    device, {"views": 0, "visitors": set()}
-                )
-                device_row["views"] += 1
-                if visitor_id:
-                    device_row["visitors"].add(visitor_id)
-
-            out["uniq_today"] = len(visitors_today)
-            out["uniq_7d"] = len(visitors_7d)
-            out["uniq_30d"] = len(visitors_30d)
-            out["sessions_7d"] = len(sessions_7d)
-            out["engaged_visitors_7d"] = sum(
-                count >= 2 for count in visitor_views_7d.values()
-            )
-            out["identity_coverage_30d"] = (
-                identified_30d / out["pv_30d"] * 100 if out["pv_30d"] else 0.0
-            )
-            out["daily_views"] = daily_views
-            out["daily_visitors"] = {
-                day: len(ids) for day, ids in daily_visitor_sets.items()
-            }
-
-            out["top_pages"] = [
-                {
-                    "Page": page,
-                    "Views": stats["views"],
-                    "Visitors": len(stats["visitors"]),
-                    "Views / Visitor": round(
-                        stats["views"] / len(stats["visitors"]), 1
-                    ) if stats["visitors"] else 0.0,
-                    "Traffic Share": f"{stats['views'] / out['pv_30d'] * 100:.1f}%",
-                    "Signed-in Share": f"{stats['logged_in'] / stats['views'] * 100:.1f}%",
-                }
-                for page, stats in sorted(
-                    page_stats.items(), key=lambda item: -item[1]["views"]
-                )[:15]
-            ]
-            out["device_breakdown"] = [
-                {
-                    "Device": device,
-                    "Visitors": len(stats["visitors"]),
-                    "Views": stats["views"],
-                    "Traffic Share": f"{stats['views'] / out['pv_30d'] * 100:.1f}%",
-                }
-                for device, stats in sorted(
-                    device_stats.items(), key=lambda item: -item[1]["views"]
-                )
-            ]
-
-            first_seen_rows = conn.execute(
-                text(
-                    "SELECT visitor_id, MIN(created_at) FROM analytics_events "
-                    "WHERE event_name='page_view' AND visitor_id IS NOT NULL "
-                    "GROUP BY visitor_id"
-                )
-            ).fetchall()
-            first_seen = {str(visitor_id): str(ts) for visitor_id, ts in first_seen_rows}
-            out["new_visitors_7d"] = sum(
-                first_seen.get(visitor_id, "") >= d7 for visitor_id in visitors_7d
-            )
-            out["returning_visitors_7d"] = (
-                out["uniq_7d"] - out["new_visitors_7d"]
-            )
-
-            # Event-type breakdown (last 30d) — what are users actually doing.
-            ev_rows = conn.execute(
-                text("SELECT event_name, COUNT(*) c FROM analytics_events "
-                     "WHERE created_at >= :d GROUP BY event_name ORDER BY c DESC"), {"d": d30}
-            ).fetchall()
-            out["event_breakdown"] = [(r[0], r[1]) for r in ev_rows][:15]
-    except Exception:
-        pass
+    with engine.connect() as conn:
+        rows = [dict(r) for r in conn.execute(
+            text(
+                "SELECT visitor_id, session_id, user_id, properties, "
+                "created_at, device_type FROM analytics_events "
+                "WHERE event_name='page_view' AND created_at >= :d"
+            ),
+            {"d": _iso(now - timedelta(days=30))},
+        ).mappings()]
+        first_seen = {
+            str(v): str(t) for v, t in conn.execute(text(
+                "SELECT visitor_id, MIN(created_at) FROM analytics_events "
+                "WHERE event_name='page_view' AND visitor_id IS NOT NULL GROUP BY visitor_id"
+            )).fetchall()
+        }
+        events = conn.execute(text(
+            "SELECT event_name, COUNT(*) c FROM analytics_events "
+            "WHERE created_at >= :d GROUP BY event_name ORDER BY c DESC"
+        ), {"d": _iso(now - timedelta(days=30))}).fetchall()
+        admin_ids = ak.admin_user_ids(conn)
+    kept, excluded = ak.people_only(rows, admin_ids)
+    out = ak.traffic(kept, first_seen, now)
+    out.update(excluded=excluded, raw_views=len(rows),
+               raw_visitors=len({str(r["visitor_id"]) for r in rows if r.get("visitor_id")}),
+               events=[(e[0], e[1]) for e in events][:12])
     return out
 
 
@@ -643,7 +422,186 @@ if _admin_section == "Conversion Measurement":
         )
     st.stop()
 
-# ── System health (rate-limiter backend; Operations view only) ────────────────
+# ── Operations ────────────────────────────────────────────────────────────────
+
+_ADMIN_CSS = """<style>
+.ak-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:4px 0 6px;}
+.ak{padding:12px 14px;border-radius:14px;border:1px solid rgba(148,180,210,.18);
+  background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.008)),rgba(16,24,36,.6);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.05);}
+.ak b{display:block;font-size:1.45rem;line-height:1.2;color:#e8edf5;font-variant-numeric:tabular-nums;}
+.ak span{display:block;font-size:.76rem;font-weight:650;letter-spacing:.04em;text-transform:uppercase;color:#8394ab;margin-top:2px;}
+.ak i{display:block;font-style:normal;font-size:.78rem;color:#b7c3d4;margin-top:4px;}
+.ak.hl{border-color:rgba(108,229,210,.45);}
+.ak-note{font-size:.8rem;color:#8394ab;margin:2px 0 14px;line-height:1.5;}
+html[data-ua-theme="light"] .ak{background:#fff;border-color:rgba(15,23,42,.1);box-shadow:0 10px 26px -22px rgba(15,23,42,.4);}
+html[data-ua-theme="light"] .ak b{color:#13213a;}html[data-ua-theme="light"] .ak span,html[data-ua-theme="light"] .ak-note{color:#526176;}
+html[data-ua-theme="light"] .ak i{color:#3d4a5f;}html[data-ua-theme="light"] .ak.hl{border-color:rgba(11,111,100,.45);}
+</style>"""
+
+
+def _tiles(items) -> str:
+    """items: (value, label, note, highlight). One glass grid of KPI tiles."""
+    from html import escape
+    cells = "".join(
+        f'<div class="ak{" hl" if hl else ""}"><b>{escape(str(v))}</b><span>{escape(lbl)}</span>'
+        + (f"<i>{escape(note)}</i>" if note else "") + "</div>"
+        for v, lbl, note, hl in items)
+    return f'<div class="ak-grid">{cells}</div>'
+
+
+def _money(low: int, high: int) -> str:
+    from utils.admin_kpis import money
+    return money(low, high)
+
+
+def _share(n, d) -> str:
+    return f"{100 * n / d:.0f}%" if d else "—"
+
+
+def _days_chart(series: dict, title: str, color: str) -> str:
+    today = _now_utc().date()
+    days = [(today - timedelta(days=i)).isoformat() for i in range(29, -1, -1)]
+    labels = [d[5:] if i % 5 == 0 or i == 29 else "" for i, d in enumerate(days)]
+    from utils.admin_kpis import nice_max
+    vals = [series.get(d, 0) for d in days]
+    return ua_charts.bar_v(labels, vals, max_v=nice_max(vals), color=color, y_title=title, H=210)
+
+
+st.markdown(_ADMIN_CSS, unsafe_allow_html=True)
+st.markdown(ua_charts.CHART_CSS, unsafe_allow_html=True)
+
+try:
+    with st.spinner("Loading metrics..."):
+        acc = load_accounts()
+        tr = load_traffic()
+except Exception as exc:
+    st.error(f"Admin metrics could not be read ({type(exc).__name__}). No values were substituted.")
+    st.stop()
+
+st.markdown("## Accounts")
+st.markdown(_tiles([
+    (f"{acc['total']:,}", "Users", f"{acc['admins']} admin account(s) left out", False),
+    (f"{acc['paying_pro']:,}", "Paying Pro", "Stripe subscription, past any trial", True),
+    (f"{acc['trial']:,}", "On trial", "trial still running", False),
+    (f"{acc['advisor']:,}", "Advisor pilot", "hand-sold", False),
+    (f"{acc['comped']:,}", "Comped Pro", "granted, no subscription", False),
+    (f"{acc['free']:,}", "Free", "", False),
+    (_share(acc["verified"], acc["total"]), "Email verified", f"{acc['verified']:,} of {acc['total']:,}", False),
+    (_share(acc["saved"], acc["total"]), "Saved a portfolio", f"{acc['saved']:,} users", False),
+]), unsafe_allow_html=True)
+
+st.markdown("## Revenue (estimate)")
+st.markdown(_tiles([
+    (_money(acc["mrr_low"], acc["mrr_high"]), "MRR", "paying Pro x $16-$20 + Advisor at $149 list", True),
+    (_money(acc["mrr_low"] * 12, acc["mrr_high"] * 12), "ARR", "MRR x 12", False),
+    ("—" if acc["paid_share"] is None else f"{100 * acc['paid_share']:.1f}%", "Paid share",
+     "paying Pro + Advisor, of users", False),
+    (f"{acc['trial']:,}", "Trials that could convert", "at $16-$20 each", False),
+]), unsafe_allow_html=True)
+st.markdown('<div class="ak-note">The plan (monthly $20 or annual $16 a month) is not stored, so MRR is a '
+            'range. Trial and comped accounts are not counted as revenue. Stripe is the record; this is an '
+            'estimate from the users table.</div>', unsafe_allow_html=True)
+
+st.markdown("## Traffic: people only")
+ex = tr["excluded"]
+st.markdown(_tiles([
+    (f"{tr['uniq_today']:,}", "Visitors (24h)", f"{tr['pv_today']:,} page views", False),
+    (f"{tr['uniq_7d']:,}", "Visitors (7d)", f"{tr['pv_7d']:,} page views", True),
+    (f"{tr['uniq_30d']:,}", "Visitors (30d)", f"{tr['pv_30d']:,} page views", False),
+    (f"{tr['new_7d']:,} / {tr['returning_7d']:,}", "New / returning (7d)", "", False),
+    (_share(tr["engaged_7d"], tr["uniq_7d"]), "Engaged (7d)", "2+ page views", False),
+    (f"{tr['sessions_7d']:,}", "Sessions (7d)", f"{_share(tr['signed_in_7d'], tr['pv_7d'])} of views signed in",
+     False),
+]), unsafe_allow_html=True)
+st.markdown(
+    f'<div class="ak-note"><b>Excluded from every figure above:</b> {ex["views"]:,} page views from '
+    f'{ex["visitors"]:,} visitor ids ({ex["bot"]:,} bots and headless browsers, {ex["internal"]:,} internal: '
+    f'your signed-in visits, your marked browsers and our checks, {ex["automated"]:,} automated bursts of 20+ views in 5 minutes). '
+    f'Before exclusions: {tr["raw_visitors"]:,} visitor ids over 30 days. A visitor is a salted hash of '
+    'network address and device type, with no cookie, so a phone that changes networks can count more than '
+    'once and people sharing one network can count once.</div>', unsafe_allow_html=True)
+
+if tr["pv_30d"]:
+    c1, c2 = st.columns(2)
+    with c1:
+        st.markdown("**Visitors per day (30 days)**")
+        st.markdown(_days_chart(tr["daily_visitors"], "Visitors", "#14a38b"), unsafe_allow_html=True)
+    with c2:
+        st.markdown("**Signups per day (30 days)**")
+        st.markdown(_days_chart(acc["daily_signups"], "Signups", "#c4932f"), unsafe_allow_html=True)
+    import pandas as pd
+    p1, p2 = st.columns([2, 1])
+    with p1:
+        st.markdown("**Pages (30d)**")
+        st.dataframe(pd.DataFrame([{"Page": r["page"], "Views": r["views"], "Visitors": r["visitors"],
+                                    "Share of views": _share(r["views"], tr["pv_30d"])} for r in tr["pages"]]),
+                     width="stretch", hide_index=True)
+    with p2:
+        st.markdown("**Devices (30d)**")
+        st.dataframe(pd.DataFrame([{"Device": r["device"], "Visitors": r["visitors"], "Views": r["views"]}
+                                   for r in tr["devices"]]), width="stretch", hide_index=True)
+else:
+    st.info("No page views from people in the last 30 days.")
+
+st.markdown("## Engagement")
+st.markdown(_tiles([
+    (f"{acc['active_7d']:,}", "Signed in (7d)", _share(acc["active_7d"], acc["total"]) + " of users", False),
+    (f"{acc['active_30d']:,}", "Signed in (30d)", _share(acc["active_30d"], acc["total"]) + " of users", False),
+    (f"{acc['new_1d']:,} / {acc['new_7d']:,} / {acc['new_30d']:,}", "Signups 24h / 7d / 30d", "", False),
+    (f"{acc['digest']:,}", "Weekly email opt-in", _share(acc["digest"], acc["total"]) + " of users", False),
+    ("—" if acc["ref_total"] is None else f"{acc['ref_converted']:,} of {acc['ref_total']:,}",
+     "Referrals converted", "", False),
+]), unsafe_allow_html=True)
+
+# ── Acquisition funnel ────────────────────────────────────────────────────────
+st.markdown("## Acquisition funnel")
+st.markdown('<div class="ak-note">Visitor to subscriber over the last 30 days: distinct people per step, '
+            'bots and internal visitors excluded.</div>', unsafe_allow_html=True)
+try:
+    _acq = build_acquisition_funnel(load_acquisition_rows())
+except Exception as _acq_exc:      # admin page must never die on one panel
+    _acq = None
+    st.warning(f"Acquisition funnel unavailable ({type(_acq_exc).__name__}). No values were substituted.")
+if _acq and not _acq["instrumented"]:
+    st.info("No funnel events recorded yet: earlier periods have no data rather than zero conversions.")
+elif _acq:
+    _steps = _acq["steps"]
+    _drop = _acq.get("biggest_drop")
+    _worst = _drop["event"] if _drop else None
+    st.markdown(ua_charts.bar_h(
+        [s["label"] for s in _steps], [s["count"] for s in _steps],
+        colors=["#c8505a" if s["event"] == _worst else "#14a38b" for s in _steps], H=40 + 34 * len(_steps)),
+        unsafe_allow_html=True)
+    if _drop:
+        st.caption(f"Biggest drop: **{_drop['label']}**, {_drop['lost']:,} people lost"
+                   + (f"; {_drop['pct_of_prev']:.0f}% of the previous step continue."
+                      if _drop["pct_of_prev"] is not None else "."))
+
+# ── Recent signups ────────────────────────────────────────────────────────────
+st.markdown("## Recent signups")
+if acc["recent"]:
+    import pandas as pd
+    _now = _now_utc().isoformat()
+    st.dataframe(pd.DataFrame([{
+        "Email": r["email"],
+        "Signed up": str(r.get("created_at") or "")[:16].replace("T", " ") or "—",
+        "Verified": "Yes" if r.get("email_verified") else "No",
+        "Plan": ((r.get("subscription_tier") or "free").title()
+                 + (" (trial)" if (r.get("subscription_tier") == "pro" and str(r.get("trial_end_at") or "") > _now)
+                    else " (comped)" if r.get("subscription_tier") == "pro" and not r.get("stripe_subscription_id")
+                    else "")),
+        "Last sign-in": str(r.get("last_login_at") or "")[:16].replace("T", " ") or "never",
+        "Weekly email": "Yes" if r.get("digest_opted_in") else "No",
+    } for r in acc["recent"]]), width="stretch", hide_index=True)
+else:
+    st.info("No users yet.")
+
+with st.expander("Events recorded (30d)", expanded=False):
+    import pandas as pd
+    st.dataframe(pd.DataFrame(tr["events"], columns=["Event", "Count"]), width="stretch", hide_index=True)
+
+# ── System health ─────────────────────────────────────────────────────────────
 try:
     from utils.ratelimit import backend as _rl_backend
     _rlb = _rl_backend()
@@ -705,344 +663,5 @@ with st.expander("Home render diagnostics", expanded=False):
             hide_index=True,
         )
 
-with st.spinner("Loading metrics..."):
-    m = load_metrics()
-    tr = load_traffic()
 
-# ── KPI cards ─────────────────────────────────────────────────────────────────
-
-st.markdown("##  Top-Line KPIs")
-
-c1, c2, c3, c4, c5, c6 = st.columns(6)
-c1.metric("Total Users", m["total"])
-c2.metric("Verified", m["verified"],
-          delta=f"{round(m['verified']/m['total']*100)}% of total" if m["total"] else None)
-c3.metric("Pro", m["pro"],
-          delta=f"{round(m['pro']/m['total']*100)}% of total" if m["total"] else None)
-c4.metric("On Trial", m["trial"])
-c5.metric("Free", m["free"])
-c6.metric("Digest Opt-in", m["digest"])
-
-st.markdown("---")
-
-# ── Revenue (estimated) ───────────────────────────────────────────────────────
-
-st.markdown("##  Revenue (estimated)")
-
-_PRO_MONTHLY = 20  # $/mo — Pro monthly list price (see billing.py)
-_mrr = m["pro"] * _PRO_MONTHLY
-_conv = (m["pro"] / m["total"] * 100) if m["total"] else 0
-rv1, rv2, rv3, rv4 = st.columns(4)
-rv1.metric("Est. MRR", f"${_mrr:,}", help="Pro subscribers × $20/mo. Annual plans pay ~$16/mo, so this is a slight over-estimate.")
-rv2.metric("Est. ARR", f"${_mrr * 12:,}")
-rv3.metric("Paid Conversion", f"{_conv:.1f}%", help="Pro ÷ total users")
-rv4.metric("Free → Pro headroom", f"{m['free']:,}", help="Free users not yet converted")
-
-st.markdown("---")
-
-# ── Traffic ───────────────────────────────────────────────────────────────────
-
-st.markdown("##  Traffic")
-st.caption(
-    "Unique visitors use a salted, one-way network + coarse-device identifier — "
-    "not Streamlit sessions. Raw IP addresses and full user-agent strings are never "
-    "stored. Corrected visitor identity applies to events collected after this deploy."
-)
-
-t1, t2, t3, t4 = st.columns(4)
-t1.metric("Page Views (24h)", f"{tr['pv_today']:,}")
-t2.metric("Page Views (7d)",  f"{tr['pv_7d']:,}")
-t3.metric("Page Views (30d)", f"{tr['pv_30d']:,}")
-t4.metric("Unique Visitors (24h)", f"{tr['uniq_today']:,}")
-
-t5, t6, t7, t8 = st.columns(4)
-_views_per_visitor = (tr["pv_7d"] / tr["uniq_7d"]) if tr["uniq_7d"] else 0
-t5.metric("Unique Visitors (7d)", f"{tr['uniq_7d']:,}")
-t6.metric("Unique Visitors (30d)", f"{tr['uniq_30d']:,}")
-t7.metric("Views / Visitor (7d)", f"{_views_per_visitor:.1f}")
-t8.metric(
-    "Sessions (7d)", f"{tr['sessions_7d']:,}",
-    help="Sessions remain an engagement metric, but no longer define unique visitors.",
-)
-
-t9, t10, t11, t12 = st.columns(4)
-_engaged_rate = (
-    tr["engaged_visitors_7d"] / tr["uniq_7d"] * 100 if tr["uniq_7d"] else 0
-)
-t9.metric("New Visitors (7d)", f"{tr['new_visitors_7d']:,}")
-t10.metric("Returning Visitors (7d)", f"{tr['returning_visitors_7d']:,}")
-t11.metric(
-    "Engaged Visitors (7d)", f"{_engaged_rate:.1f}%",
-    help="Identified visitors with two or more page views in the last 7 days.",
-)
-t12.metric(
-    "Identity Coverage (30d)", f"{tr['identity_coverage_30d']:.1f}%",
-    help="Share of page views carrying the new privacy-safe visitor ID.",
-)
-
-if tr["pv_30d"] == 0:
-    st.info("No page-view data yet. Traffic accrues from now that page-view "
-            "tracking is live — check back after users browse the app.")
-else:
-    # Daily page views (last 30 days)
-    import plotly.graph_objects as go
-    today = datetime.now(timezone.utc).date()
-    all_days = [(today - timedelta(days=i)).isoformat() for i in range(29, -1, -1)]
-    view_counts = [tr["daily_views"].get(d, 0) for d in all_days]
-    visitor_counts = [tr["daily_visitors"].get(d, 0) for d in all_days]
-    figv = go.Figure()
-    figv.add_bar(
-        x=all_days, y=view_counts, name="Page views", marker_color="#6470F5"
-    )
-    figv.add_scatter(
-        x=all_days, y=visitor_counts, name="Unique visitors",
-        mode="lines+markers", line={"color": "#8B7BF7", "width": 2},
-    )
-    figv.update_layout(
-        title="Daily Traffic (last 30 days)",
-        paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
-        xaxis={"showgrid": False},
-        yaxis={"showgrid": True, "gridcolor": "rgba(255,255,255,0.08)"},
-        margin={"t": 40, "b": 40, "l": 40, "r": 10}, height=280,
-        legend={"orientation": "h", "y": 1.12},
-    )
-    st.plotly_chart(figv, width="stretch", config=PLOTLY_CONFIG, theme=None)
-
-    tp_col, device_col = st.columns([2, 1])
-    with tp_col:
-        st.markdown("**Page Performance (30d)**")
-        if tr["top_pages"]:
-            import pandas as pd
-            st.dataframe(
-                pd.DataFrame(tr["top_pages"]),
-                width="stretch", hide_index=True,
-            )
-        else:
-            st.caption("No page data yet.")
-    with device_col:
-        st.markdown("**Devices (30d)**")
-        if tr["device_breakdown"]:
-            import pandas as pd
-            st.dataframe(
-                pd.DataFrame(tr["device_breakdown"]),
-                width="stretch", hide_index=True,
-            )
-        else:
-            st.caption("No device data yet.")
-
-    mix_col, ev_col = st.columns(2)
-    with mix_col:
-        st.markdown("**Audience Mix (7d)**")
-        import pandas as pd
-        st.dataframe(
-            pd.DataFrame([
-                {"Audience": "Logged-in page views", "Views": tr["loggedin_7d"]},
-                {"Audience": "Anonymous page views", "Views": tr["anon_7d"]},
-            ]),
-            width="stretch", hide_index=True,
-        )
-    with ev_col:
-        st.markdown("**Event Breakdown (30d)**")
-        if tr["event_breakdown"]:
-            import pandas as pd
-            st.dataframe(
-                pd.DataFrame(tr["event_breakdown"], columns=["Event", "Count"]),
-                width="stretch", hide_index=True,
-            )
-        else:
-            st.caption("No events yet.")
-
-st.markdown("---")
-
-# ── Acquisition ───────────────────────────────────────────────────────────────
-
-st.markdown("##  Acquisition")
-
-a1, a2, a3 = st.columns(3)
-a1.metric("New Today",    m["new_today"])
-a2.metric("New (7 days)", m["new_7d"])
-a3.metric("New (30 days)", m["new_30d"])
-
-# ── Engagement ────────────────────────────────────────────────────────────────
-
-st.markdown("##  Engagement")
-
-e1, e2, e3 = st.columns(3)
-e1.metric("Active (7d)",  m["active_7d"],
-          delta=f"{round(m['active_7d']/m['total']*100)}% of users" if m["total"] else None)
-e2.metric("Active (30d)", m["active_30d"],
-          delta=f"{round(m['active_30d']/m['total']*100)}% of users" if m["total"] else None)
-e3.metric("Have Watchlist", m["users_with_watchlist"],
-          delta=f"{round(m['users_with_watchlist']/m['total']*100)}% of users" if m["total"] else None)
-
-# ── Acquisition funnel ────────────────────────────────────────────────────────
-# The chart below this one starts at "Signed Up". This is the half before it.
-
-st.markdown("##  Acquisition Funnel")
-st.caption("Visitor to subscriber, over the last 30 days. Distinct people per step, not events.")
-
-try:
-    _acq = build_acquisition_funnel(load_acquisition_rows())
-except Exception as _acq_exc:      # admin page must never die on one panel
-    _acq = None
-    st.warning(f"Acquisition funnel unavailable: {_acq_exc}")
-
-if _acq and not _acq["instrumented"]:
-    # Not the same as "nobody signed up". Rendering zeros here would assert a
-    # measurement that was never taken.
-    st.info(
-        "No funnel events recorded yet. The steps between a visit and a "
-        "subscription began emitting when the funnel instrumentation shipped — "
-        "before that they were defined but never fired, so earlier periods have "
-        "no data rather than zero conversions."
-    )
-elif _acq:
-    # A funnel, not a table. The story here is the drop BETWEEN steps, and a
-    # dataframe makes the reader compute it. Each row is scaled to the top of
-    # the funnel so the shape is visible at a glance, and the step that loses
-    # the most is the one marked.
-    _steps = _acq["steps"]
-    _top = _steps[0]["count"] or 1
-    # People lost, not lowest percentage — see build_acquisition_funnel().
-    _drop = _acq.get("biggest_drop")
-    _worst_event = _drop["event"] if _drop else None
-
-    _rows_html = []
-    for _i, _s in enumerate(_steps):
-        _w = max(1.5, 100.0 * _s["count"] / _top)
-        _is_worst = _worst_event is not None and _s["event"] == _worst_event
-        # Colour carries meaning, not decoration: the accent walks from the top
-        # of the funnel to the paid step, and the worst drop is called out.
-        _fill = "var(--ua-red)" if _is_worst else (
-            "var(--ua-green)" if _i == len(_steps) - 1 else "var(--ua-royal-2,#8B7BF7)")
-        _keep = ("—" if _s["pct_of_prev"] is None
-                 else f"{_s['pct_of_prev']:.0f}% of previous")
-        _rows_html.append(
-            f'<div style="display:grid;grid-template-columns:170px 1fr 92px;'
-            f'gap:14px;align-items:center;padding:7px 0;">'
-            f'  <div style="font-size:0.82rem;color:var(--ua-ink);'
-            f'text-align:right;">{_s["label"]}</div>'
-            f'  <div style="position:relative;height:26px;background:var(--ua-hair-3);'
-            f'border-radius:5px;overflow:hidden;">'
-            f'    <div style="width:{_w:.1f}%;height:100%;background:{_fill};'
-            f'border-radius:5px;"></div>'
-            f'    <div style="position:absolute;inset:0;display:flex;align-items:center;'
-            f'padding-left:10px;font-size:0.78rem;font-weight:700;color:var(--ua-ink);">'
-            f'{_s["count"]:,}</div>'
-            f'  </div>'
-            f'  <div style="font-size:0.72rem;color:{"var(--ua-red)" if _is_worst else "var(--ua-ink-mut)"};'
-            f'font-weight:{"700" if _is_worst else "400"};">{_keep}</div>'
-            f'</div>'
-        )
-
-    st.html(
-        '<div style="background:var(--ua-bg-card);border:1px solid var(--ua-hair-2);'
-        'border-radius:12px;padding:18px 20px;">' + "".join(_rows_html) + '</div>'
-    )
-    if _drop:
-        st.caption(
-            f"Biggest drop: **{_drop['label']}** — "
-            f"{_drop['lost']:,} people lost here"
-            + (f", {_drop['pct_of_prev']:.0f}% of the previous step continue."
-               if _drop["pct_of_prev"] is not None else ".")
-        )
-    else:
-        st.caption("No drop-off recorded yet.")
-
-# ── Conversion funnel ─────────────────────────────────────────────────────────
-
-st.markdown("##  Conversion Funnel")
-
-if m["total"] > 0:
-    import plotly.graph_objects as go
-
-    fig = go.Figure(go.Funnel(
-        y=["Signed Up", "Email Verified", "Has Watchlist", "Pro Subscriber"],
-        x=[m["total"], m["verified"], m["users_with_watchlist"], m["pro"]],
-        textinfo="value+percent initial",
-        marker={"color": ["#4A9EFF", "#3DD68C", "#F5A623", "#A855F7"]},
-    ))
-    fig.update_layout(
-        paper_bgcolor="rgba(0,0,0,0)",
-        plot_bgcolor="rgba(0,0,0,0)",
-        font_color="#E2E8F0",
-        margin={"t": 20, "b": 20, "l": 0, "r": 0},
-        height=280,
-    )
-    st.plotly_chart(fig, width="stretch", config=PLOTLY_CONFIG, theme=None)
-else:
-    st.info("No users yet — funnel will appear once signups arrive.")
-
-# ── Daily signups chart ───────────────────────────────────────────────────────
-
-st.markdown("##  Daily Signups (last 30 days)")
-
-if m["daily_counts"]:
-    import plotly.graph_objects as go
-    from datetime import date
-
-    # Fill in zeros for days with no signups
-    today = datetime.now(timezone.utc).date()
-    all_days = [(today - timedelta(days=i)).isoformat() for i in range(29, -1, -1)]
-    counts   = [m["daily_counts"].get(d, 0) for d in all_days]
-
-    fig2 = go.Figure(go.Bar(
-        x=all_days,
-        y=counts,
-        marker_color="#4A9EFF",
-    ))
-    fig2.update_layout(
-        paper_bgcolor="rgba(0,0,0,0)",
-        plot_bgcolor="rgba(0,0,0,0)",
-        font_color="#E2E8F0",
-        xaxis={"showgrid": False},
-        yaxis={"showgrid": True, "gridcolor": "rgba(255,255,255,0.08)"},
-        margin={"t": 10, "b": 40, "l": 40, "r": 10},
-        height=240,
-    )
-    st.plotly_chart(fig2, width="stretch", config=PLOTLY_CONFIG, theme=None)
-else:
-    st.info("No signups in the last 30 days.")
-
-# ── Referral stats ────────────────────────────────────────────────────────────
-
-st.markdown("##  Referral Program")
-
-r1, r2, r3 = st.columns(3)
-r1.metric("Total Referrals",  m["ref_total"])
-r2.metric("Converted",        m["ref_converted"],
-          delta=f"{round(m['ref_converted']/m['ref_total']*100)}%" if m["ref_total"] else None)
-r3.metric("Rewarded",         m["ref_rewarded"])
-
-# ── Recent signups table ──────────────────────────────────────────────────────
-
-st.markdown("##  Recent Signups (last 50)")
-
-if m["recent"]:
-    import pandas as pd
-
-    rows = []
-    for email, created_at, verified, tier, trial_end, last_login, digest in m["recent"]:
-        rows.append({
-            "Email":       email,
-            "Signed Up":   created_at[:16].replace("T", " ") if created_at else "—",
-            "Verified":    "" if verified else "",
-            "Tier":        tier or "free",
-            "Trial Ends":  trial_end[:10] if trial_end else "—",
-            "Last Login":  last_login[:16].replace("T", " ") if last_login else "never",
-            "Digest":      "" if digest else "—",
-        })
-
-    df = pd.DataFrame(rows)
-    st.dataframe(df, width="stretch", hide_index=True)
-else:
-    st.info("No users yet.")
-
-# ── Refresh note ──────────────────────────────────────────────────────────────
-
-st.markdown(
-    "<p style='color:#64748B;font-size:0.8rem;text-align:right;margin-top:1rem'>"
-    f"Data refreshes every 60 seconds · Last loaded {datetime.now(timezone.utc).strftime('%H:%M:%S UTC')}"
-    "</p>",
-    unsafe_allow_html=True,
-)
+st.caption(f"Data refreshes every 60 seconds · last loaded {_now_utc().strftime('%H:%M:%S UTC')}")
