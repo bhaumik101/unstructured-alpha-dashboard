@@ -96,7 +96,7 @@ def tools_page_html(stocks: Iterable[dict], base_url: str, app_url: str) -> str:
                   f'<span class="td">{escape(d)}</span></a></li>' for h, t, d, g2 in _TOOLS if g2 == g)
         + '</ul></section>' for g, gl, gd in GROUPS)
     body = (
-        '<style>.tools{list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:12px;margin:8px 0 0;padding:0}'
+        '<style>.tools{list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:12px;margin:8px 0 0;padding:0}'
         '.tools a{display:grid;grid-template-columns:40px 1fr;grid-template-rows:40px auto;gap:8px 12px;align-items:center;height:100%;padding:16px;border:1px solid var(--line);'
         'border-radius:12px;background:var(--surface);color:var(--ink);text-decoration:none;transition:border-color .15s,transform .15s}'
         '.tools a:hover{border-color:var(--accent);transform:translateY(-1px)}'

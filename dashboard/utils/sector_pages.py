@@ -113,7 +113,8 @@ def _cell_html(c: dict, scale: float = 0.0, link: str = "") -> str:
     if c["median"] is None:
         return f'<td class="v-weak">{c["n"]} measured</td>' if c["n"] else '<td class="v-weak">—</td>'
     inner = (f'<b>{fmt_pct(c["median"])}</b>'
-             f'<span class="shock">{c["up"]}↑ {c["down"]}↓ held up, of {c["n"]}</span>')
+             f'<span class="shock" title="{c["up"]} moved up and {c["down"]} down with it in a way that held up, '
+             f'of {c["n"]} measured">{c["up"]}↑ {c["down"]}↓ <i>of {c["n"]}</i></span>')
     if link:
         inner = f'<a class="hm-a" href="{escape(link)}">{inner}</a>'
     shade = ""
@@ -132,6 +133,7 @@ td.hm-down{background:rgba(181,101,29,calc(.06 + var(--a) * .32))}
 @media (prefers-color-scheme:dark){td.hm-up{background:rgba(90,143,212,calc(.06 + var(--a) * .34))}
   td.hm-down{background:rgba(201,130,47,calc(.06 + var(--a) * .34))}}
 td.hm .shock{color:var(--ink2)}
+td .shock{white-space:nowrap}td .shock i{font-style:normal;opacity:.8}
 a.hm-a{display:block;color:var(--ink);text-decoration:none;border-radius:6px;margin:-4px;padding:4px}
 a.hm-a:hover,a.hm-a:focus-visible{outline:2px solid var(--accent);outline-offset:0}
 a.hm-a[aria-current]{outline:2px solid var(--accent);background:var(--surface)}
@@ -235,7 +237,7 @@ def _hm_script(grid) -> str:
 
 _FOOT = ('Each figure is the median typical weekly move of the sector&#39;s stocks on record when that '
          'force moved by its standard amount, after the stock market&#39;s own move. Beneath it: how '
-         'many of those stocks moved up (↑) or down (↓) with the force in a way that held up. The '
+         'many of those stocks moved up (↑) or down (↓) with the force in a way that held up, of how many on record. The '
          'median includes readings that could not be told apart from zero; the counts say how many '
          'did not. Fewer than three stocks on record shows the count, not a median.')
 
