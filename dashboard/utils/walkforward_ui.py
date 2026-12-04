@@ -105,9 +105,12 @@ def forces_html() -> str:
 
 
 def section_html() -> str:
-    return ('<div class="wf">' + tiers_html() + forces_html() + '</div>'
+    # Inside .uar, which defines the --uar-ink colours for each theme; outside it
+    # the fallbacks are the dark theme's, so in light mode (the default) the
+    # labels and percentages were pale grey on white.
+    return ('<div class="uar"><div class="wf">' + tiers_html() + forces_html() + '</div>'
             '<div class="wf-foot">From the walk-forward test on the <a href="/track-record" target="_self">Track record</a>. It describes how past readings '
-            'held up; it is not a forecast.</div>')
+            'held up; it is not a forecast.</div></div>')
 
 
 WF_CSS = """<style>
