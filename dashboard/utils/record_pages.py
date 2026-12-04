@@ -270,7 +270,8 @@ html[data-ua-theme="light"] .rp-hero span,html[data-ua-theme="light"] .rp-table 
 html[data-ua-theme="light"] .rp-changes p,html[data-ua-theme="light"] .rv-card dd,html[data-ua-theme="light"] .rp-legend{color:#3d4a5f;}
 html[data-ua-theme="light"] .rp-row,html[data-ua-theme="light"] .rp-table thead th,html[data-ua-theme="light"] .rp-table small,
 html[data-ua-theme="light"] .rv-card dt,html[data-ua-theme="light"] .rp-foot,html[data-ua-theme="light"] .rp-tag{color:#526176;}
-html[data-ua-theme="light"] .rp-changes time{color:#0b6f64;}html[data-ua-theme="light"] .rp-coin{background:#526176;}
+html[data-ua-theme="light"] .rp-changes time{color:#0b6f64;}
+.rp-foot a{color:var(--ux-teal,#6ce5d2);}html[data-ua-theme="light"] .rp-foot a{color:#0b6f64;}html[data-ua-theme="light"] .rp-coin{background:#526176;}
 @media (max-width:640px){.rp-mini{width:54px;}.rp-row{grid-template-columns:90px 40px 1fr 36px;}.rv-card dl{grid-template-columns:1fr;}}
 </style>"""
 

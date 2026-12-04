@@ -65,14 +65,22 @@ if section == "Coverage Overview":
 
     st.markdown(
         """
-        <div style="background:#0F141C;border:1px solid rgba(var(--ua-cyan-rgb),.18);border-radius:9px;
-                    padding:16px 18px;margin:14px 0 22px;font-family:Inter,sans-serif;">
-          <div style="font-size:.68rem;color:#8ECAD3;text-transform:uppercase;letter-spacing:.10em;
-                      font-weight:750;">Integrity standard</div>
-          <div style="font-size:.86rem;color:#D9E0EC;line-height:1.6;margin-top:6px;">
+        <style>
+        .ua-integ{background:#0F141C;border:1px solid rgba(var(--ua-cyan-rgb),.18);border-radius:9px;
+          padding:16px 18px;margin:14px 0 22px;font-family:Inter,sans-serif;}
+        .ua-integ .k{font-size:.68rem;color:#8ECAD3;text-transform:uppercase;letter-spacing:.10em;font-weight:750;}
+        .ua-integ .t{font-size:.86rem;color:#D9E0EC;line-height:1.6;margin-top:6px;}
+        .ua-integ strong{color:#B7DCE2;}
+        html[data-ua-theme="light"] .ua-integ{background:#eef4fb;border-color:rgba(11,111,100,.22);}
+        html[data-ua-theme="light"] .ua-integ .k{color:#0b6f64;}
+        html[data-ua-theme="light"] .ua-integ .t,html[data-ua-theme="light"] .ua-integ strong{color:#152033;}
+        </style>
+        <div class="ua-integ">
+          <div class="k">Integrity standard</div>
+          <div class="t">
             Unstructured Alpha never fills a missing observation with a fabricated value. A live-source
             failure is excluded, or—when this service has already fetched a genuine result—the last
-            successful observation may remain visible as <strong style="color:#B7DCE2;">cached live</strong>
+            successful observation may remain visible as <strong>cached live</strong>
             with its age disclosed.
           </div>
         </div>

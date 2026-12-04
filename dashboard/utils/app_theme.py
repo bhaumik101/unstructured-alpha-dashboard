@@ -355,7 +355,7 @@ html[data-ua-theme="light"] .stApp .st-key-uar_explore [data-testid="stTab"][ari
   margin:1.5rem 0 .35rem!important;padding:0!important;}
 @@ .stApp [data-testid="stMainBlockContainer"] h2::after{content:"";flex:1;height:1px;min-width:40px;
   background:linear-gradient(90deg,rgba(108,229,210,.55),rgba(108,229,210,.08) 40%,transparent);}
-@@ .stApp .uar-card,
+@@ .stApp .uar-card:not(.uar-tier-feature),
 @@ .stApp .uac-panel,
 @@ .stApp .ult-card{background-image:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.008))!important;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 18px 40px -30px rgba(0,0,0,.75)!important;
@@ -363,7 +363,7 @@ html[data-ua-theme="light"] .stApp .st-key-uar_explore [data-testid="stTab"][ari
 @@ .stApp .uar-card:hover,
 @@ .stApp .uac-panel:hover,
 @@ .stApp .ult-card:hover{border-color:rgba(108,229,210,.35)!important;}
-html[data-ua-theme="light"] .stApp .uar-card,
+html[data-ua-theme="light"] .stApp .uar-card:not(.uar-tier-feature),
 html[data-ua-theme="light"] .stApp .uac-panel,
 html[data-ua-theme="light"] .stApp .ult-card{background-image:linear-gradient(180deg,#fff,rgba(255,255,255,.7))!important;
   box-shadow:0 14px 34px -28px rgba(21,32,51,.45)!important;}
@@ -846,10 +846,26 @@ html:not([data-ua-theme="light"]) .stApp [data-testid="stFileUploaderFile"] div{
 .stApp [data-testid="stExpander"] details{{background:var(--p-surface)!important;
   border:1px solid var(--p-line)!important;border-radius:var(--p-r)!important;}}
 .stApp [data-testid="stExpander"] summary{{color:var(--p-ink)!important;font-weight:600!important;}}
+/* The base Streamlit theme is dark, so an expander's header row kept its
+   #0f1118 fill in light mode: near-black bars on /scenarios ("Move the forces"). */
+html[data-ua-theme="light"] .stApp [data-testid="stExpander"] summary{{background:var(--p-surface)!important;}}
+html[data-ua-theme="light"] .stApp [data-testid="stExpander"] summary:hover{{background:var(--p-subtle)!important;}}
 .stApp [data-testid="stCode"],.stApp pre{{background:var(--p-subtle)!important;
   border:1px solid var(--p-line)!important;border-radius:var(--p-r)!important;}}
 .stApp [data-testid="stAlertContainer"]{{border-radius:var(--p-r)!important;
   border:1px solid var(--p-line)!important;}}
+/* Light mode: the base Streamlit theme is dark (.streamlit/config.toml), so it
+   tints every st.info/warning/error/success box navy (#1e2a3d) with the light
+   theme's dark text on top: unreadable, live on /alerts and /my-profile. */
+html[data-ua-theme="light"] .stApp [data-testid="stAlertContainer"]{{background:#eef4fb!important;
+  border-color:rgba(47,111,208,.24)!important;}}
+html[data-ua-theme="light"] .stApp [data-testid="stAlertContainer"]:has([data-testid="stAlertContentWarning"]){{
+  background:#fdf4e1!important;border-color:rgba(185,119,14,.32)!important;}}
+html[data-ua-theme="light"] .stApp [data-testid="stAlertContainer"]:has([data-testid="stAlertContentError"]){{
+  background:#fdeef0!important;border-color:rgba(179,50,61,.3)!important;}}
+html[data-ua-theme="light"] .stApp [data-testid="stAlertContainer"]:has([data-testid="stAlertContentSuccess"]){{
+  background:#e8f6ef!important;border-color:rgba(11,122,85,.3)!important;}}
+html[data-ua-theme="light"] .stApp [data-testid="stAlertContainer"] p{{color:var(--p-ink)!important;}}
 .stApp [data-testid="stCheckbox"] label p{{color:var(--p-ink2)!important;font-size:var(--p-t-base)!important;}}
 
 /* Below 1180px the theme toggle keeps its icon and drops its word, so the
