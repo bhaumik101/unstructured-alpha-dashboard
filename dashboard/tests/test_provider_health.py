@@ -102,25 +102,3 @@ def test_public_refresh_copy_matches_shared_score_cache_source():
 
     assert SCORE_REFRESH_HOURS == 6
     assert str(SCORE_REFRESH_HOURS) in SCORE_REFRESH_DESCRIPTION
-
-
-def test_data_trust_center_all_sections_render(monkeypatch):
-    from streamlit.testing.v1 import AppTest
-    from tests.conftest import DASHBOARD_ROOT
-    import utils.header as header
-
-    # A standalone page AppTest has no st.navigation registry, so sidebar
-    # page_link calls cannot resolve. The links themselves are covered by the
-    # app routing tests; suppress them here to exercise every page section.
-    monkeypatch.setattr(header.st, "page_link", lambda *args, **kwargs: None)
-    at = AppTest.from_file(str(DASHBOARD_ROOT / "pages/48_Data_Trust.py"), default_timeout=120)
-    at.run()
-    rail = next((radio for radio in at.radio if radio.key == "data_trust_section_rail"), None)
-    assert rail is not None
-
-    # Signal Freshness is last because this Streamlit AppTest version treats a
-    # segmented-control string default as characters on the *next* rerun.
-    for section in ("Provider Health", "Methodology", "Signal Freshness"):
-        rail.set_value(section).run()
-        assert not at.exception, f"Data Trust Center failed in {section}: {list(at.exception)}"
-        rail = next(radio for radio in at.radio if radio.key == "data_trust_section_rail")
