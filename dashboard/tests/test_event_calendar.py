@@ -131,3 +131,14 @@ def test_the_refresh_runs_in_the_weekly_job_and_fails_loudly():
     assert '"cron.refresh_event_calendar"' in src
     cron = (Path(__file__).resolve().parent.parent / "cron" / "refresh_event_calendar.py").read_text(encoding="utf-8")
     assert "return 1 if failed else 0" in cron and "cross_check" in cron
+
+
+def test_meetings_spanning_two_months_take_the_second_months_day():
+    """The 2017-2019 history writes these 'Jan/Feb 31-1'; missing them dropped a decision a year."""
+    html = ('<h5 class="x">Jan/Feb 31-1 Meeting - 2017</h5> <a href="/newsevents/pressreleases/monetary20170201a.htm">'
+            '<h5 class="x">April/May 30-1 Meeting - 2019</h5>'
+            '<h5 class="x">October 4 (unscheduled) - 2019</h5>')
+    got = [r["date"] for r in ec.fomc_from_historical(html, 2017)]
+    assert got[0] == "2017-02-01"
+    later = html[html.index('<h5 class="x">April'):]
+    assert [r["date"] for r in ec.fomc_from_historical(later, 2019)] == ["2019-05-01"]   # the call is not a decision

@@ -84,7 +84,7 @@ BY_KEY = {e.key: e for e in EVENT_TYPES}
 Getter = Callable[[str], str]
 
 
-def http_get(url: str, *, timeout: float = 60.0, attempts: int = 4) -> str:
+def http_get(url: str, *, timeout: float = 30.0, attempts: int = 4) -> str:
     """GET with retries on a server error or dropped connection. ALFRED, under load,
     answers an occasional 502 and even a 404 for a request that succeeds when
     repeated, so for ALFRED those are retried too; other client errors are raised."""
@@ -228,14 +228,17 @@ def fomc_from_historical(html: str, year: int) -> List[dict]:
     for part in parts[1:]:
         head, _, body = part.partition("</h5>")
         head = unescape(head).strip()
-        m = re.match(r"([A-Za-z]+) (\d+)(?:-(?:([A-Za-z]+) )?(\d+))? ?(\([^)]*\))? ?Meeting", head)
+        # "March 14-15 Meeting", "Jan/Feb 31-1 Meeting", "April/May 30-1 Meeting",
+        # "March 2 (unscheduled) Meeting". Sessions the Fed does not title a
+        # meeting -- notation votes, and calls such as "October 4 (unscheduled)"
+        # 2019 on the balance sheet, with no rate decision -- are not events.
+        m = re.match(r"([A-Za-z]+(?:/[A-Za-z]+)?) (\d+)(?:-(?:([A-Za-z]+) )?(\d+))? ?(\([^)]*\))? ?Meeting", head)
         if not m:
             continue
         note = (m.group(5) or "").lower()
         if "cancelled" in note or "notation" in note:
             continue
-        month = m.group(3) or m.group(1)
-        meet = date(year, _MONTHS[month.lower()], int(m.group(4) or m.group(2)))
+        meet = _last_day(year, m.group(3) or m.group(1), m.group(4) or m.group(2))
         st = _STATEMENT.search(body)
         day = date(int(st.group(1)), int(st.group(2)), int(st.group(3))) if st else meet
         if abs((day - meet).days) > 2:
