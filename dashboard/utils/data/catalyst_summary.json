@@ -1,0 +1,189 @@
+{
+ "calibration": {
+  "fake_max": 0.0124,
+  "fake_mean": 0.0055,
+  "implied_false_share": 0.156,
+  "oos_median_test": 1.168,
+  "oos_pairs": 419,
+  "oos_test_above_1": 0.709,
+  "real": 0.0351
+ },
+ "events": {
+  "cpi": {
+   "fake_rate": 0.0142,
+   "false_share": 1.41,
+   "market": {
+    "hi": 1.292,
+    "lo": 0.955,
+    "n_events": 125,
+    "n_ordinary": 2213,
+    "p": 0.0794,
+    "ratio": 1.127
+   },
+   "out_of_sample": {
+    "held_up": 0.75,
+    "median_test": 1.349,
+    "pairs": 40,
+    "windows": 4
+   },
+   "real_rate": 0.0101,
+   "status": "not_shown"
+  },
+  "eia_crude": {
+   "fake_rate": 0.0035,
+   "false_share": 0.7,
+   "market": {
+    "hi": 1.085,
+    "lo": 0.9,
+    "n_events": 427,
+    "n_ordinary": 1786,
+    "p": 0.6025,
+    "ratio": 0.993
+   },
+   "out_of_sample": {
+    "held_up": 0.65,
+    "median_test": 1.081,
+    "pairs": 80,
+    "windows": 5
+   },
+   "real_rate": 0.0051,
+   "status": "not_shown"
+  },
+  "fomc": {
+   "fake_rate": 0.0015,
+   "false_share": 0.03,
+   "market": {
+    "hi": 1.506,
+    "lo": 0.998,
+    "n_events": 72,
+    "n_ordinary": 2213,
+    "p": 0.0396,
+    "ratio": 1.236
+   },
+   "out_of_sample": {
+    "held_up": 0.698,
+    "median_test": 1.344,
+    "pairs": 63,
+    "windows": 4
+   },
+   "real_rate": 0.0513,
+   "status": "validated"
+  },
+  "gdp": {
+   "fake_rate": 0.0,
+   "false_share": 0.0,
+   "market": {
+    "hi": 1.306,
+    "lo": 0.836,
+    "n_events": 39,
+    "n_ordinary": 2213,
+    "p": 0.3561,
+    "ratio": 1.065
+   },
+   "out_of_sample": {
+    "held_up": 0.804,
+    "median_test": 1.552,
+    "pairs": 92,
+    "windows": 1
+   },
+   "real_rate": 0.1351,
+   "status": "provisional"
+  },
+  "jobs": {
+   "fake_rate": 0.002,
+   "false_share": 0.03,
+   "market": {
+    "hi": 1.383,
+    "lo": 1.082,
+    "n_events": 141,
+    "n_ordinary": 2213,
+    "p": 0.0084,
+    "ratio": 1.229
+   },
+   "out_of_sample": {
+    "held_up": 0.772,
+    "median_test": 1.279,
+    "pairs": 136,
+    "windows": 5
+   },
+   "real_rate": 0.0707,
+   "status": "validated"
+  },
+  "pce": {
+   "fake_rate": 0.0036,
+   "false_share": 0.36,
+   "market": {
+    "hi": 1.265,
+    "lo": 0.963,
+    "n_events": 136,
+    "n_ordinary": 2213,
+    "p": 0.1254,
+    "ratio": 1.11
+   },
+   "out_of_sample": {
+    "held_up": 0.614,
+    "median_test": 1.104,
+    "pairs": 70,
+    "windows": 5
+   },
+   "real_rate": 0.0101,
+   "status": "not_shown"
+  },
+  "ppi": {
+   "fake_rate": 0.0107,
+   "false_share": null,
+   "market": {
+    "hi": 1.263,
+    "lo": 0.924,
+    "n_events": 110,
+    "n_ordinary": 2213,
+    "p": 0.1756,
+    "ratio": 1.09
+   },
+   "out_of_sample": {
+    "held_up": 0.684,
+    "median_test": 1.114,
+    "pairs": 19,
+    "windows": 5
+   },
+   "real_rate": 0.0,
+   "status": "not_shown"
+  },
+  "retail": {
+   "fake_rate": 0.0051,
+   "false_share": 1.01,
+   "market": {
+    "hi": 1.237,
+    "lo": 0.883,
+    "n_events": 95,
+    "n_ordinary": 2213,
+    "p": 0.2655,
+    "ratio": 1.057
+   },
+   "out_of_sample": {
+    "held_up": 0.909,
+    "median_test": 1.153,
+    "pairs": 11,
+    "windows": 5
+   },
+   "real_rate": 0.0051,
+   "status": "not_shown"
+  }
+ },
+ "generated": "2026-12-06",
+ "holm_only": {
+  "fake_max": 0.0409,
+  "fake_mean": 0.019,
+  "implied_false_share": 0.275,
+  "oos_median_test": 1.106,
+  "oos_pairs": 1147,
+  "oos_test_above_1": 0.636,
+  "real": 0.0689
+ },
+ "rule": {
+  "holm_alpha": 0.05,
+  "lo_min": 1.05,
+  "min_events": 24,
+  "p_max": 0.002
+ }
+}
