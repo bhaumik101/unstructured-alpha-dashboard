@@ -39,8 +39,12 @@ measures. Unscheduled news cannot be ranked in advance; the page says so.
    `utils/data/event_calendar.json.gz` (built by `scripts/build_event_calendar.py`),
    the `event_dates` table and `cron/refresh_event_calendar.py`. Checked by
    `tests/test_event_calendar.py`, including the Fed target-rate cross-check.
-2. **Measurement and validation**: the event-reaction engine on daily prices
-   and a walk-forward study, run as research before anything is shown.
+2. **Measurement and validation** (done 2026-12-06): `utils/event_study.py`,
+   `scripts/study_catalysts.py`, results in `docs/RESEARCH_CATALYSTS.md` and
+   `utils/data/catalyst_summary.json`. Jobs reports and FOMC decisions are
+   validated single-stock catalysts; GDP is provisional; CPI, PCE, PPI, retail
+   sales and EIA are not distinguishable from noise at the single-stock level
+   and are shown only as the market's own reaction.
 3. **Ranking and search**: in the app, and public catalyst pages for stocks
    and sectors (next catalyst free, the full ranked list in Pro).
 4. **Earnings**, once the date source is validated.
