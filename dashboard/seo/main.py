@@ -770,9 +770,28 @@ def pipeline_status() -> JSONResponse:
             "universe": study.get("universe"),
             "stopped": study.get("stopped"),
         } if study else {"published": False}),
+        "calendar": _calendar_status(),
         "commit": (os.getenv("RENDER_GIT_COMMIT", "") or "unknown")[:12],
     }
     return JSONResponse(body, headers={"Cache-Control": "no-store"})
+
+
+def _calendar_status() -> dict:
+    """Per catalyst event type: how many past dates, the latest and the next (utils/event_calendar)."""
+    try:
+        from datetime import date as _date
+
+        from utils import event_calendar as ec
+        today = _date.today()
+        cal = _cached(("status_calendar",), lambda: ec.calendar(today), ttl=300)
+        out = {}
+        for key, rows in cal.items():
+            past = [r["date"] for r in rows if r["kind"] == "released"]
+            nxt = [r["date"] for r in rows if r["kind"] == "scheduled" and r["date"] >= today.isoformat()]
+            out[key] = {"past": len(past), "last": max(past) if past else None, "next": min(nxt) if nxt else None}
+        return out
+    except Exception as exc:
+        return {"error": type(exc).__name__}
 
 
 @app.get("/robots.txt", response_class=PlainTextResponse)
