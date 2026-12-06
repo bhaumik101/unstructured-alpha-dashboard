@@ -1,5 +1,5 @@
 [theme]
-primaryColor = "#6470F5"
+primaryColor = "#0b7d6d"        # teal: sliders, radio, checkbox, toggles, focus (was the retired violet #6470F5)
 backgroundColor = "#0B0D12"
 secondaryBackgroundColor = "#12151E"
 textColor = "#E8EEFF"
