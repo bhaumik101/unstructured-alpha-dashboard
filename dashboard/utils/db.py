@@ -966,6 +966,23 @@ acm_daily = Table(
 )
 
 
+# ── Catalyst calendar: dated scheduled events, from official sources ───────
+# Rows the weekly cron (cron/refresh_event_calendar.py) stores; utils/
+# event_calendar.calendar() merges them over the bundled history. kind is
+# "released" (it happened: an ALFRED first print, a Fed statement, an EIA
+# report) or "scheduled" (an official future date). Public; safe to truncate.
+event_dates = Table(
+    "event_dates", metadata,
+    Column("event_key",  String(24), primary_key=True),   # utils.event_calendar.EVENT_TYPES key
+    Column("event_date", String(10), primary_key=True),
+    Column("kind",       String(12), nullable=False),
+    Column("source",     String(64), nullable=False),
+    Column("period",     String(10)),                     # the data period first printed, if any
+    Column("unscheduled", Boolean, nullable=False, server_default="false"),
+    Column("updated_at", String(32), nullable=False),
+)
+
+
 # ── Fama-French weekly factors (an independent check of the market adjustment) ─
 # Rows the weekly cron (cron/refresh_famafrench.py) stores from Kenneth
 # French's data library; utils/famafrench.py merges them over the bundled

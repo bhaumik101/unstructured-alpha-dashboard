@@ -54,6 +54,9 @@ GROUPS = {
         # Kenneth French's weekly factors (~40 KB): the independent check of
         # the report's market adjustment and style tilts.
         "cron.refresh_famafrench",
+        # The catalyst calendar: ALFRED first prints, Fed and EIA pages, and
+        # FRED's release schedule (a few dozen small requests).
+        "cron.refresh_event_calendar",
         # Monthly in practice: it skips itself if a result from the last 28
         # days exists. Last, so it never holds the library's memory headroom.
         "cron.track_record",
