@@ -78,6 +78,23 @@ EVENT_TYPES: Tuple[EventType, ...] = (
               publisher="Federal Reserve"),
     EventType("eia_crude", "EIA crude inventories", "eia", "", ("oil",), (50, 54), weekday=2,
               publisher="Energy Information Administration"),
+    # Added 2026-12-07 as candidates for step 2's tests; shown only if they pass them.
+    EventType("claims", "Jobless claims", "alfred", "ICSA", ("rates",), (50, 54), weekday=3,
+              publisher="Department of Labor"),
+    EventType("jolts", "Job openings (JOLTS)", "alfred", "JTSJOL", ("rates",), (10, 13),
+              publisher="Bureau of Labor Statistics"),
+    EventType("durables", "Durable goods orders", "alfred", "DGORDER", ("rates",), (10, 13),
+              publisher="Census Bureau"),
+    EventType("housing", "Housing starts", "alfred", "HOUST", ("rates",), (10, 13), publisher="Census Bureau"),
+    EventType("indpro", "Industrial production", "alfred", "INDPRO", ("rates",), (10, 13),
+              publisher="Federal Reserve"),
+    EventType("newhome", "New-home sales", "alfred", "HSN1F", ("rates",), (10, 13), publisher="Census Bureau"),
+    EventType("fomc_minutes", "Fed meeting minutes", "fomc_minutes", "", ("rates",), (7, 10),
+              publisher="Federal Reserve"),
+    EventType("opex", "Monthly options expiration", "rule", "", (), (8, 8), weekday=4,
+              publisher="Options Clearing Corporation rule: third Friday"),
+    EventType("quad_witching", "Quarterly options and futures expiration", "rule", "", (), (4, 4), weekday=4,
+              publisher="Options Clearing Corporation rule: third Friday of Mar, Jun, Sep, Dec"),
 )
 BY_KEY = {e.key: e for e in EVENT_TYPES}
 
@@ -247,6 +264,60 @@ def fomc_from_historical(html: str, year: int) -> List[dict]:
     return out
 
 
+_RELEASED = re.compile(r"Released ([A-Z][a-z]+) (\d{1,2}), (\d{4})")
+
+
+def fomc_minutes(html: str) -> List[dict]:
+    """Minutes release dates ('Minutes ... (Released February 18, 2026)') on the Fed's
+    calendar or historical pages. Released at 2pm New York time, so the day itself."""
+    text = re.sub(r"\s+", " ", html or "")
+    days = {date(int(y), _MONTHS[m.lower()], int(d)) for m, d, y in _RELEASED.findall(text) if m.lower() in _MONTHS}
+    return [_event(d, "released", "Federal Reserve") for d in sorted(days)]
+
+
+# ── options expiration: a published rule, not a release ───────────────────
+
+def _good_friday(year: int) -> date:
+    a, b, c = year % 19, year // 100, year % 100
+    d, e = b // 4, b % 4
+    f = (b + 8) // 25
+    g = (b - f + 1) // 3
+    h = (19 * a + b - d - g + 15) % 30
+    i, k = c // 4, c % 4
+    l_ = (32 + 2 * e + 2 * i - h - k) % 7
+    m = (a + 11 * h + 22 * l_) // 451
+    month = (h + l_ - 7 * m + 114) // 31
+    day = (h + l_ - 7 * m + 114) % 31 + 1
+    return date(year, month, day) - timedelta(days=2)
+
+
+def _exchange_holiday(d: date) -> bool:
+    """The two exchange holidays that can fall on a third Friday: Good Friday and Juneteenth (since 2022)."""
+    return d == _good_friday(d.year) or (d.year >= 2022 and (d.month, d.day) == (6, 19))
+
+
+def opex_dates(start: date, end: date, quarterly: bool) -> List[date]:
+    """Third Fridays (quarterly: March, June, September, December only; monthly: the
+    other eight), moved to the Thursday before when the exchange is closed."""
+    out = []
+    y, m = start.year, start.month
+    while date(y, m, 1) <= end:
+        if (m % 3 == 0) == quarterly:
+            first = date(y, m, 1)
+            d = first + timedelta(days=(4 - first.weekday()) % 7 + 14)
+            if _exchange_holiday(d):
+                d -= timedelta(days=1)
+            if start <= d <= end:
+                out.append(d)
+        y, m = (y + 1, 1) if m == 12 else (y, m + 1)
+    return out
+
+
+def opex_events(start: date, end: date, today: date, quarterly: bool) -> List[dict]:
+    src = "OCC expiration rule"
+    return [_event(d, "released" if d < today else "scheduled", src) for d in opex_dates(start, end, quarterly)]
+
+
 # ── EIA crude inventories ─────────────────────────────────────────────────
 
 def eia_from_archive(html: str) -> List[dict]:
@@ -394,4 +465,4 @@ def check(events: Dict[str, List[dict]], today: date) -> List[str]:
 
 # Releases the 2025 federal shutdown cancelled or delayed past the year, by event type.
 # Filled from what ALFRED actually shows, never assumed.
-_SHUTDOWN_YEARS: Dict[str, set] = {}
+_SHUTDOWN_YEARS: Dict[str, set] = {"housing": {2025}, "newhome": {2025}, "claims": {2025}}

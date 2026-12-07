@@ -983,6 +983,27 @@ event_dates = Table(
 )
 
 
+# ── Catalyst reactions: how much each stock has moved on each event type ───
+# Rows the weekly cron (cron/measure_catalysts.py) stores, one per stock and
+# event type, replaced each week; utils/catalysts.load_reactions() reads them
+# (and the bundled research measurement before the first run). Derived from
+# public prices and the calendar; safe to truncate. Brand-new: create_all().
+catalyst_reactions = Table(
+    "catalyst_reactions", metadata,
+    Column("ticker",      String(16), primary_key=True),
+    Column("event_key",   String(24), primary_key=True),
+    Column("ratio",       Float, nullable=False),    # mean capped |move| beyond the market, event / ordinary days
+    Column("lo",          Float, nullable=False),    # bootstrap 5th percentile
+    Column("hi",          Float, nullable=False),    # bootstrap 95th percentile
+    Column("p",           Float, nullable=False),    # placebo p-value, one-sided
+    Column("n_events",    Integer, nullable=False),
+    Column("n_ordinary",  Integer, nullable=False),
+    Column("holm",        Boolean, nullable=False),  # survives Holm across the event types
+    Column("catalyst",    Boolean, nullable=False),  # clears event_study.is_catalyst
+    Column("measured_on", String(10), nullable=False),
+)
+
+
 # ── Fama-French weekly factors (an independent check of the market adjustment) ─
 # Rows the weekly cron (cron/refresh_famafrench.py) stores from Kenneth
 # French's data library; utils/famafrench.py merges them over the bundled

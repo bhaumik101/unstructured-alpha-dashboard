@@ -138,7 +138,7 @@ def test_sitemap_lists_the_hub_and_each_stock_with_its_own_date():
     assert "<loc>https://www.x/exposure</loc><lastmod>2026-09-11</lastmod>" in joined
     assert "<loc>https://www.x/exposure/KO</loc><lastmod>2026-09-04</lastmod>" in joined
     assert "bad" not in joined
-    assert len(urls) == 4                  # the hub, /proven, and one per stock
+    assert len(urls) == 5                  # the hub, /proven, /catalysts, and one per stock
 
 
 # ── the routes ──────────────────────────────────────────────────────────────

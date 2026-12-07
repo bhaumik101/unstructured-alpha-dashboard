@@ -754,8 +754,10 @@ def stock_page_html(symbol: str, rec: dict, history: List[dict], related: List[d
                     base_url: str, app_url: str, held: Optional[dict] = None,
                     similar: Optional[List[dict]] = None,
                     peers: Optional[dict] = None, library_week: str = "",
-                    universe: Optional[List[dict]] = None) -> str:
+                    universe: Optional[List[dict]] = None, catalyst: str = "") -> str:
     """The page for one measured stock. `rec` is its newest stored week.
+
+    catalyst: utils.catalyst_ui.public_line_html, its soonest measured catalyst.
 
     library_week: the week the rest of the library is through; a reading well
     behind it gets a notice that it is no longer being updated.
@@ -908,7 +910,7 @@ def stock_page_html(symbol: str, rec: dict, history: List[dict], related: List[d
         f'<a href="/exposure">Stock exposures</a> › {escape(symbol)}</nav>'
         f'{stock_header_html(symbol, rec, who, sector, peers, save_button_html(symbol))}{remember_script(symbol, rec)}'
         f'{stale_notice_html(rec.get("as_of") or "", library_week)}'
-        f'<p class="lead">{escape(summary)}</p>'
+        f'<p class="lead">{escape(summary)}</p>{catalyst}'
         f'<div class="st-top">{jump}</div>'
         f'<h2 id="exposure">Exposure to each economic force</h2>{range_chart_html(exps, keys, peers)}'
         + more_html("numbers", "See the exact numbers",
@@ -1194,7 +1196,10 @@ def sitemap_urls(stocks: Iterable[dict], base_url: str) -> List[str]:
             + "<changefreq>weekly</changefreq><priority>0.8</priority></url>",
             f"  <url><loc>{base_url}/proven</loc>"
             + (f"<lastmod>{newest}</lastmod>" if newest else "")
-            + "<changefreq>weekly</changefreq><priority>0.8</priority></url>"]
+            + "<changefreq>weekly</changefreq><priority>0.8</priority></url>",
+            f"  <url><loc>{base_url}/catalysts</loc>"
+            + (f"<lastmod>{newest}</lastmod>" if newest else "")
+            + "<changefreq>weekly</changefreq><priority>0.7</priority></url>"]
     for s in sorted(stocks, key=lambda s: s["ticker"]):
         if not SYMBOL_RE.match(s["ticker"]):
             continue

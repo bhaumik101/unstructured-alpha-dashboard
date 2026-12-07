@@ -129,6 +129,18 @@ lib.record(report, name)
 record_once("stock_page_viewed", dedupe_key=f"stock_page_viewed:{ticker}", ticker=ticker)
 
 st.markdown(sui.stock_header_html(ticker, name, report), unsafe_allow_html=True)
+# Its soonest measured catalyst, free (utils/catalysts; the ranked list is /catalysts).
+try:
+    from datetime import date as _date
+
+    from utils import catalyst_ui as _cui
+    from utils import catalysts as _cat
+    _cat_rows, _ = _cat.for_ticker(ticker)
+    _cat_line = _cui.stock_line_html(ticker, _cat_rows, _date.today())
+    if _cat_line:
+        st.markdown(_cui.CAT_CSS + _cat_line, unsafe_allow_html=True)
+except Exception:
+    pass
 # The answer first, in plain English and dollars, with whether each reading
 # held up on weeks it had never seen (utils/evidence.py) -- as on the report.
 from utils import evidence as _ev  # noqa: E402

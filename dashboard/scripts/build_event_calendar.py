@@ -31,6 +31,14 @@ def build(today: date) -> dict:
     events["fomc"] = ec.merge(hist, ec.fomc_from_calendar(ec.http_get(ec.FED_CALENDAR)))
     events["eia_crude"] = ec.merge(ec.eia_from_archive(ec.http_get(ec.EIA_ARCHIVE)),
                                    ec.eia_upcoming(ec.http_get(ec.EIA_SCHEDULE), today))
+    minutes = []
+    for y in range(ec.START.year, 2021):
+        minutes += ec.fomc_minutes(ec.http_get(ec.FED_HISTORICAL.format(year=y)))
+    events["fomc_minutes"] = [r for r in ec.merge(minutes, ec.fomc_minutes(ec.http_get(ec.FED_CALENDAR)))
+                              if r["date"] >= ec.START.isoformat()]
+    end = date(today.year + 1, 12, 31)
+    events["opex"] = ec.opex_events(ec.START, end, today, quarterly=False)
+    events["quad_witching"] = ec.opex_events(ec.START, end, today, quarterly=True)
     alfred = [e for e in ec.EVENT_TYPES if e.source == "alfred"]
     done_dir = Path("/tmp/event_calendar_build")       # finished series survive a rerun
     done_dir.mkdir(exist_ok=True)

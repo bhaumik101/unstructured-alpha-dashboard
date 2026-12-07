@@ -37,6 +37,7 @@ const nextConfig: NextConfig = {
       { source: "/exposure", destination: `${SEO_ORIGIN}/exposure` },
       { source: "/exposure/:symbol", destination: `${SEO_ORIGIN}/exposure/:symbol` },
       { source: "/proven", destination: `${SEO_ORIGIN}/proven` },
+      { source: "/catalysts", destination: `${SEO_ORIGIN}/catalysts` },
       { source: "/evidence", destination: `${SEO_ORIGIN}/evidence` },
       { source: "/explore", destination: `${SEO_ORIGIN}/explore` },
       { source: "/map", destination: `${SEO_ORIGIN}/map` },
