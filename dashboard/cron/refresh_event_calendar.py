@@ -4,6 +4,7 @@ Stores, into event_dates, what each official source shows now:
   * the last 120 days of ALFRED first prints for each data release;
   * FOMC decisions and scheduled meetings from the Federal Reserve's calendar;
   * EIA's report archive and its schedule of the coming weeks;
+  * Fed minutes release dates; options expirations from the OCC's third-Friday rule;
   * upcoming data-release dates from FRED's release calendar (FRED_API_KEY),
     each cross-checked against ALFRED's first prints for the past year.
 utils/event_calendar.calendar() merges these over the bundled history. A
@@ -50,6 +51,11 @@ def main() -> int:
                 got[e.key] = ec.first_prints(e.series_id, today - timedelta(days=120), today)
             elif e.source == "fomc":
                 got[e.key] = ec.fomc_from_calendar(ec.http_get(ec.FED_CALENDAR))
+            elif e.source == "fomc_minutes":
+                got[e.key] = ec.fomc_minutes(ec.http_get(ec.FED_CALENDAR))
+            elif e.source == "rule":
+                got[e.key] = ec.opex_events(today - timedelta(days=60), today + timedelta(days=200), today,
+                                            quarterly=e.key == "quad_witching")
             elif e.source == "eia":
                 got[e.key] = ec.merge(ec.eia_from_archive(ec.http_get(ec.EIA_ARCHIVE)),
                                       ec.eia_upcoming(ec.http_get(ec.EIA_SCHEDULE), today))

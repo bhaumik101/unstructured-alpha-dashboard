@@ -147,7 +147,10 @@ def test_the_published_summary_matches_its_own_rule_and_the_research():
         o = e["out_of_sample"]
         assert e["status"] == es.event_status(e["false_share"], o["held_up"], o["pairs"], o["windows"]), k
     shown = {k for k, e in s["events"].items() if e["status"] != "not_shown"}
-    assert shown == {"jobs", "fomc", "gdp"} and s["events"]["gdp"]["status"] == "provisional"
+    # Since 2026-12-07 (earnings days excluded, 17 event types): only a company's own
+    # earnings pass per stock; every macro release is shown as the market's reaction only.
+    assert shown == {"earnings"} and s["events"]["earnings"]["status"] == "validated"
+    assert s["events"]["jobs"]["status"] == "not_shown"
     assert s["calibration"]["fake_mean"] < s["holm_only"]["fake_mean"]          # the stricter rule is stricter
     doc = (root / "docs" / "RESEARCH_CATALYSTS.md").read_text(encoding="utf-8")
     for k in shown:

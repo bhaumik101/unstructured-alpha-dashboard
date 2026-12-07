@@ -1191,8 +1191,41 @@ def exposure_page(symbol: str):
         peers = None
     from utils.exposure_pages import data_week
     week = data_week(s.get("as_of") for s in _exposure_stocks())
+    try:
+        from datetime import date as _date
+
+        from utils import catalyst_ui as _cui
+        from utils import catalysts as _cat
+        from utils.exposure_pages import app_link
+        _rows, _ = _cached(f"catalysts:{symbol}", lambda: _cat.for_ticker(symbol), ttl=3600)
+        catalyst = _cui.public_line_html(symbol, _rows, _date.today(),
+                                         app_link(APP_URL, "/catalysts", f"{BASE_URL}/exposure/{symbol}", t=symbol))
+    except Exception:
+        catalyst = ""
     return HTMLResponse(stock_page_html(symbol, rec, history, related, BASE_URL, APP_URL, held, alike,
-                                        peers, library_week=week, universe=_exposure_stocks()))
+                                        peers, library_week=week, universe=_exposure_stocks(), catalyst=catalyst))
+
+
+@app.get("/catalysts", response_class=HTMLResponse)
+def catalysts_page():
+    """Scheduled catalysts: coming events with the market's own reaction, and what passed the tests."""
+    from datetime import date as _date
+
+    from utils import catalyst_ui as _cui
+    from utils import catalysts as _cat
+    from utils import event_calendar as _ec
+    from utils.exposure_pages import _shell, app_link
+
+    today = _date.today()
+    canonical = f"{BASE_URL}/catalysts"
+    rows = _cat.market_rows(_cat.load_summary(), _cat.next_dates(_cached("catalysts:calendar",
+                                                                         lambda: _ec.calendar(today), ttl=3600), today))
+    body = _cui.public_hub_body(rows, today, app_link(APP_URL, "/catalysts", canonical))
+    title = "Scheduled catalysts, measured — Unstructured Alpha"
+    desc = ("Which scheduled events (jobs reports, Fed decisions, earnings) have measurably moved individual stocks "
+            "beyond the market since 2015, how much, and when each happens next.")
+    ld = {"@context": "https://schema.org", "@type": "WebPage", "name": title, "description": desc, "url": canonical}
+    return HTMLResponse(_shell(title, desc, canonical, ld, body, APP_URL))
 
 
 @app.get("/embed/{symbol}", response_class=HTMLResponse)

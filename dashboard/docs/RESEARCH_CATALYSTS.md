@@ -1,115 +1,149 @@
-# Catalysts, step 2: which scheduled events measurably move individual stocks
+# Catalysts: which scheduled events measurably move individual stocks
 
-Research run 2026-12-06 (`scripts/study_catalysts.py`; engine `utils/event_study.py`;
-dates from the step 1 calendar). Results are published whatever they show; the
-app reads only `utils/data/catalyst_summary.json`, built from these runs.
+Research rerun 2026-12-07 (`scripts/study_catalysts.py`; engine `utils/event_study.py`,
+`utils/catalysts.measure_ticker`; dates from `utils/event_calendar.py` and, for
+earnings, `utils/earnings_dates.py`). It replaces the 2026-12-06 run, whose
+headline did not survive the check described in section 1. Results are published
+whatever they show; the app reads only `utils/data/catalyst_summary.json`.
 
-## Question
+## Result in one paragraph
 
-On the days a scheduled event happens, does a stock move more **beyond the
-market** than on ordinary days, and does that hold up on years the measurement
-did not see? "Which way the event will turn out" is never asked.
+With each company's own earnings days kept out, **no scheduled economic release
+is a reliable single-stock catalyst** by our rule: not the jobs report, not Fed
+decisions, not CPI, nor any of the nine candidates added in this run. The one
+catalyst that passes for individual stocks is **the company's own earnings**:
+97% of stocks react measurably, only 0.2% of fake earnings calendars pass, and
+the reaction held up in each of five later years (98% of 3,235 stock-years,
+median 3.7x an ordinary day). The market as a whole reacts clearly to one
+release: the jobs report (S&P 500 1.22x an ordinary day, range 1.08-1.39x).
 
-## Method (and what had to change on the way)
+## 1. What changed, and why the 2026-12-06 result was withdrawn
+
+Building the ranking (step 3), the stocks flagged for GDP, FOMC and jobs days
+looked wrong: META, NOW and ALGN report after Wednesday's close, so their
+reaction lands on Thursday, which in earnings season is GDP day; ADP reports on
+Wednesdays, like the Fed; DOCU, BILL and MSI report after Thursday's close into
+jobs-report Fridays. Companies report in the same week every quarter, so the
+year-ahead check repeated the overlap and called it "held up".
+
+| | 2026-12-06 (earnings days in) | 2026-12-07 (earnings days out) |
+|---|---|---|
+| Passing pairs that held up the next year | 71%, median 1.17x | 58%, median 1.06x |
+| Jobs report | validated (77% held up) | not shown (60%, false share 11%) |
+| FOMC | validated (70%) | not shown (false share 63%) |
+| GDP | provisional (80%, 1 window) | not shown (4 pairs) |
+
+The 71% headline was mostly earnings recurring in the same weeks.
+
+## 2. Earnings dates
+
+Source: each company's Form 8-K Item 2.02 ("Results of Operations") on EDGAR,
+with EDGAR's acceptance timestamp. The reaction day is the filing day if it was
+accepted before the 4pm New York close, otherwise the next trading day; the
+exclusion window is the filing day and the next, because some companies file
+the 8-K an hour or more after their press release.
+
+Check on 42,824 filings, the stock's move beyond the market over its median day:
+
+| Filed | Named day | Other day of the window |
+|---|---|---|
+| Before the close (22,228) | 3.45x | 1.58x (the next day carries follow-through) |
+| After the close (20,596) | 3.50x | 1.12x (the day before the release) |
+
+Coverage rule (`earnings_dates.coverage_ok`): filings for at least 80% of the
+quarters traded and at least two in every full year, measured from the first
+filing under the current SEC registrant (a new holding company starts a new
+record: Alphabet 2015, Broadcom 2018, Disney 2019). 30 stocks fail (foreign
+issuers filing 6-Ks, companies announcing results under another item such as
+Exxon, recent listings) and are left unranked rather than measured with their
+earnings days in.
+
+## 3. Method
 
 | Choice | Why |
 |---|---|
 | Event day = first trading day on or after the release | every release lands before the 4pm close |
-| Move = daily return less alpha + beta x S&P 500, fitted on ordinary days only | the events measured cannot shape the adjustment |
-| Statistic = mean \|move\| on event days / on ordinary days, moves capped at the 99th percentile | **started as a median**, which the force check exposed: rates and spreads move in 0.01-point steps, so medians snapped to 1.00/1.33/2.00. The cap keeps a rare earnings-sized day from driving the mean |
-| p-value from 5,000 placebo sets of ordinary days, same size and weekdays | no normality assumption; jobs reports are Fridays and volatility differs by weekday |
-| Days where two major releases coincide are dropped | one event's effect is not credited to another |
-| For the seven major releases, EIA Wednesdays count as ordinary | **first version** counted no Wednesday as ordinary, so FOMC (Wednesdays) and Wednesday CPI could not be weekday-matched; FOMC "reactions" fell from 205 stocks to 65 once fixed. EIA's own reaction cannot be separated from a Wednesday effect |
-| Holm across the 8 event types per stock | many tests per stock |
+| Move = daily return less alpha + beta x S&P 500, fitted on days with no monthly release and no earnings | the events measured cannot shape the adjustment |
+| Statistic = mean \|move\| on event days / on ordinary days, capped at the 99th percentile (earnings uncapped) | rates move in 0.01-point steps, so medians snapped to a few values |
+| p-value from 5,000 placebo sets of ordinary days, same size and weekdays | no normality assumption |
+| The original seven releases drop days they share with each other; each candidate drops any day it shares with any release | a candidate never borrows another event's move, and mid-month candidates (housing, industrial production) do not cut retail sales' and GDP's samples (a first version of this run did, leaving retail with a third of its days) |
+| The company's earnings window is left out of every macro figure | section 1 |
+| Holm across all 17 macro types per stock | the stricter family: candidates cost the original releases power |
+| Rule: Holm + p <= 0.002 + range low end > 1.05x | calibrated on fake calendars (section 5) |
+| Training windows by frequency: monthly 4 years; eight a year (FOMC, minutes, monthly options expiration, earnings) 6 years; four a year (GDP, quad witching) 8 years with 2-year tests | each type needs 24 occurrences to be measured at all; set by frequency, not by results |
 
-## 1. Sanity check: do events move the forces they should?
+## 4. Sanity check: do releases move the forces they should?
 
-Daily changes of the core forces, event days vs ordinary days (* p < 0.01):
+Daily changes, event days vs ordinary days (* survives Holm across the 17 types):
 
-| | CPI | Jobs | FOMC | EIA | GDP | PCE | PPI | Retail |
-|---|---|---|---|---|---|---|---|---|
-| 10-year yield | 1.24* | 1.47* | 1.17 | 1.00 | 1.11 | 0.95 | 1.02 | 1.17 |
-| Inflation expectations | 1.21* | 1.08 | 1.08 | 0.96 | 1.03 | 1.01 | 0.94 | 1.06 |
-| Dollar | 1.26* | 1.31* | 0.74 | 1.06 | 1.15 | 0.98 | 0.98 | 1.19 |
-| Credit spreads | 1.28* | 1.18 | 1.27 | 1.00 | 1.10 | 0.96 | 1.00 | 1.06 |
+| | CPI | Jobs | FOMC | GDP | PCE | PPI | Retail | Claims | Minutes | Quad witching |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 10-year yield | 1.22* | 1.45* | 1.16 | 1.10 | 0.94 | 1.01 | 1.15 | 0.98 | 0.98 | 1.07 |
+| Dollar | 1.24* | 1.28* | 0.73 | 1.14 | 0.96 | 0.96 | 1.17 | 1.04 | 0.94 | 0.88 |
+| Credit spreads | 1.29* | 1.19 | 1.28* | 1.11 | 0.97 | 1.01 | 1.07 | 1.13 | 1.16 | 1.31 |
 
-CPI and jobs move rates and the dollar, as expected. The dollar series is a noon
-fixing, so a 2pm FOMC decision shows up the next day there (stocks close at 4pm
-and are aligned correctly). The calendar and engine find the known effects.
+CPI and jobs move rates and the dollar, the Fed moves credit spreads: the
+calendar and engine find the known effects. (The dollar series is a noon
+fixing, so a 2pm FOMC decision lands the next day there.)
 
-## 2. Is a "reaction" just noise? The null test
+## 5. The null test and the rule
 
-The whole pipeline was rerun on 10 fake calendars: the same number of dates per
-year and weekday, drawn only from days with no real event, shared by every
-stock, with real event days kept out of the baseline.
+The whole pipeline on 10 fake calendars (same count per year and weekday, drawn
+from days with no real event, shared by every stock; fake earnings dates per
+stock), macro types only:
 
-**First version was wrong**: fake dates were real dates shifted 5-25 days, and
-with seven monthly releases plus a weekly report about a third of trading days
-carry a real event, so shifted dates often landed on real FOMC or jobs days.
-
-| Rule | Fake calendars (mean / worst) | Real calendar | Implied false share | Held up next year |
+| Rule | Fake (mean / worst) | Real | Implied false share | Held up next year |
 |---|---|---|---|---|
-| Holm 5% alone | 1.9% / 4.1% | 6.9% | 28% | 64% |
-| Holm + p <= 0.002 | 0.7% / 1.7% | 4.4% | 17% | 68% |
-| **Holm + p <= 0.002 + range low end > 1.05x** | **0.55% / 1.2%** | **3.5%** | **16%** | **71% (median 1.17x)** |
+| Holm 5% alone | 1.42% / 2.91% | 2.02% | 70% | 50% |
+| **Holm + p <= 0.002 + low end > 1.05x** | **0.54% / 1.37%** | **1.09%** | **49%** | **58% (median 1.06x)** |
 
-Holm alone is not strict enough: stocks share dates, so a sector-wide move on
-one fake date flags a whole sector and per-stock p-values understate the error.
-The third rule is the one used (`event_study.P_MAX`, `LO_MIN`, `is_catalyst`).
+Even under the strict rule, about half the macro reactions found would be
+found on meaningless dates. That is why per-type status matters.
 
-## 3. Does it hold up? Walk-forward
-
-Measured on the four years before each test year (2021-2025), with the market
-adjustment and the cap from those years only; checked on the test year.
-Pairs passing the rule held up (test-year ratio above 1x) **71%** of the time,
-median 1.17x; pairs that did not pass, 48% (median 0.99x).
-
-## 4. By event type
+## 6. By event type
 
 | Event | Real pairs passing | Fake | False share | Out of sample | Status |
 |---|---|---|---|---|---|
-| Jobs report | 7.1% | 0.20% | 3% | 77% of 136, median 1.28x, 5 windows | **validated** |
-| FOMC | 5.1% | 0.15% | 3% | 70% of 63, median 1.34x, 4 windows | **validated** |
-| GDP (first estimate) | 13.5% | 0.0% | ~0% | 80% of 92, median 1.55x, **1 window** | provisional |
-| PCE | 1.0% | 0.36% | 36% | 61% of 70 | not shown |
-| CPI | 1.0% | 1.42% | >100% | 75% of 40 | not shown |
-| EIA crude | 0.5% | 0.35% | 70% | 65% of 80 | not shown |
-| PPI | 0.0% | 1.07% | - | - | not shown |
-| Retail sales | 0.5% | 0.51% | ~100% | - | not shown |
+| **Earnings (its own)** | 97.2% | 0.17% | ~0% | 98% of 3,235, median 3.71x, 5 windows | **validated** |
+| Jobs report | 4.1% | 0.46% | 11% | 60% of 50, 3 windows | not shown |
+| Quad witching | 5.3% | 0.0% | ~0% | none: 19 clean days in 8 years | not shown |
+| CPI | 4.1% | 0.77% | 19% | 79% of 62 | not shown |
+| FOMC | 1.6% | 0.97% | 63% | 79% of 24 | not shown |
+| GDP | 1.3% | 0.0% | ~0% | 4 pairs, 1 window | not shown |
+| Monthly options expiration | 1.0% | 0.0% | ~0% | 45% of 11 | not shown |
+| PPI, PCE, retail, EIA, claims, JOLTS, durables, housing, industrial production, new-home sales, Fed minutes | 0-0.5% | 0-1.2% | high or undefined | at or below a coin flip | not shown |
 
-Status rule (`event_study.event_status`): validated needs a false share of 10% or
-less, at least 50 out-of-sample pairs over at least 3 test windows, and 65% held
-up; with fewer windows it is provisional. GDP has four releases a year, so it
-needed 8-year training and 2-year test windows; the 2025-26 window had too few
-usable releases after the shutdown bunched them with others.
+Status rule (`event_study.event_status`), unchanged from 2026-12-06: false share
+10% or less, at least 50 out-of-sample pairs over at least 3 windows, 65% held
+up; fewer windows, provisional. Jobs misses on two counts by small margins; the
+bar is not moved after seeing the result.
 
-**CPI is not a single-stock catalyst by this measure, though it plainly moves
-rates and the dollar**: it moves the whole market, and the market adjustment
-removes a shared move. That is what the market row is for.
+**Worth more work**: quad witching passes 5.3% of stocks against 0% on fake
+calendars, the strongest macro-side signal, but third Fridays of quarter-end
+months often share the day with housing starts or industrial production, leaving
+too few clean days to test on later years.
 
-## 5. The market's own reaction (S&P 500)
+## 7. The market's own reaction (S&P 500)
 
-| | Jobs | FOMC | CPI | PCE | PPI | GDP | Retail | EIA |
+| | Jobs | FOMC | CPI | PCE | PPI | GDP | Retail | Quad witching |
 |---|---|---|---|---|---|---|---|---|
-| Ratio | 1.23 | 1.24 | 1.13 | 1.11 | 1.09 | 1.07 | 1.06 | 0.99 |
-| 90% range | 1.08-1.38 | 1.00-1.51 | 0.96-1.29 | 0.96-1.27 | 0.92-1.26 | 0.84-1.31 | 0.88-1.24 | 0.90-1.09 |
-| p | 0.008 | 0.04 | 0.08 | 0.13 | 0.18 | 0.36 | 0.27 | 0.60 |
+| Ratio | 1.22 | 1.23 | 1.12 | 1.10 | 1.08 | 1.06 | 1.05 | 1.20 |
+| 90% range | 1.08-1.39 | 0.99-1.49 | 0.95-1.31 | 0.94-1.27 | 0.93-1.26 | 0.84-1.31 | 0.89-1.23 | 0.87-1.53 |
+| p | 0.002 | 0.016 | 0.06 | 0.09 | 0.15 | 0.34 | 0.26 | 0.13 |
 
-Over 2015-2026 only jobs days clear 5% for the index, and none clears a Holm
-correction across eight types: the index-level effects are modest, and are shown
-as such.
+Only the jobs report's range clears 1x.
 
-## What step 3 may show
+## What the app shows (step 3)
 
-Per stock: reactions passing the rule for **validated** event types (jobs, FOMC),
-GDP marked provisional, each with its ratio, 90% range and next date; per event
-type, the S&P 500's own reaction with its range. Nothing for CPI, PCE, PPI,
-retail sales or EIA at the single-stock level. Never which way an event will
-turn out.
+Per stock: its earnings reaction with its range, how it compares with every
+other stock measured, and its last report date (no official source publishes
+future earnings dates yet). Per sector: how many stocks react, the median, and
+the number expected by chance. For every release: the S&P 500's own reaction and
+the next official date, marked "market only". Never which way.
 
 ## Limits
 
-* Earnings days are not yet excluded (step 4); the cap limits their influence.
-* EIA's reaction cannot be separated from a Wednesday effect.
+* Future earnings dates are not shown until a company-published source is validated.
+* EIA's reaction cannot be separated from a Wednesday effect, nor claims' from a Thursday one.
 * 2015-2026 includes 2020 and 2022, unusual years for rates.
-* A stock with fewer than 24 usable event days gets no figure.
+* A stock with fewer than 24 usable event days gets no figure for that type.

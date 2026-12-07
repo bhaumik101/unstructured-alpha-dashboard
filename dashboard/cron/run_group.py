@@ -57,6 +57,10 @@ GROUPS = {
         # The catalyst calendar: ALFRED first prints, Fed and EIA pages, and
         # FRED's release schedule (a few dozen small requests).
         "cron.refresh_event_calendar",
+        # Each stock's reaction to each event type (catalysts step 3): prices
+        # since 2015 in batches of 50, ~0.25s of arithmetic per stock, ~5 minutes.
+        # After the calendar, so last week's releases are in it.
+        "cron.measure_catalysts",
         # Monthly in practice: it skips itself if a result from the last 28
         # days exists. Last, so it never holds the library's memory headroom.
         "cron.track_record",

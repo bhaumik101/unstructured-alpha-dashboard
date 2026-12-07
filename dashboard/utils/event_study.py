@@ -25,6 +25,10 @@
 #   * Range: a bootstrap over event days and ordinary days, 5th to 95th percentile.
 #   * Days on which two major events coincide are left out of both, so one
 #     event's effect is not credited to another.
+#   * A company's own earnings days (utils/earnings_dates: the 8-K's acceptance
+#     day and the next) are left out of every macro estimate for that stock.
+#     Until 2026-12-07 they were not, and companies that report in the same week
+#     every quarter lent their earnings moves to GDP, FOMC and jobs days.
 #
 # Pure functions of arrays; nothing here fetches.
 
@@ -41,7 +45,17 @@ N_BOOT = 1000
 MIN_EVENTS = 24          # fewer past occurrences than this and no figure is shown
 CAP_PCT = 99             # |moves| capped at this percentile of all days before averaging
 ALPHA = 0.05
-MAJOR = ("cpi", "jobs", "pce", "gdp", "retail", "ppi", "fomc")   # EIA is weekly: handled on its own
+# Monthly-or-rarer events: a day on which two coincide is dropped from both.
+# The weekly ones (EIA crude, jobless claims) are handled on their own.
+# Since 2026-12-07 the family includes the candidates added to the calendar.
+MAJOR = ("cpi", "jobs", "pce", "gdp", "retail", "ppi", "fomc",
+         "jolts", "durables", "housing", "indpro", "newhome", "fomc_minutes", "opex", "quad_witching")
+# The original releases (step 2) only clash with each other: the candidates added
+# later must not cut their samples (retail sales and housing starts share mid-month
+# days, and dropping every shared day left retail with a third of its history). A
+# candidate's day is dropped if it shares the day with ANY other release, so a
+# candidate never borrows another event's move.
+TIER1 = ("cpi", "jobs", "pce", "gdp", "retail", "ppi", "fomc")
 
 # The rule a stock's reaction must pass to be shown as a catalyst, calibrated in
 # docs/RESEARCH_CATALYSTS.md against fake calendars and a walk-forward test:
@@ -114,13 +128,19 @@ def event_sets(calendar: Dict[str, List[dict]], index: pd.DatetimeIndex,
             d = d[d <= end]
         sets[key] = d
     counts = pd.Series(0, index=index)
+    tier1 = pd.Series(0, index=index)
     for key in MAJOR:
         if key in sets:
             counts.loc[sets[key]] += 1
+            if key in TIER1:
+                tier1.loc[sets[key]] += 1
     clash = set(counts.index[counts > 1])
+    clash1 = set(tier1.index[tier1 > 1])
     out = {}
     for key, d in sets.items():
-        if key in MAJOR:
+        if key in TIER1:
+            out[key] = pd.DatetimeIndex([x for x in d if x not in clash1])
+        elif key in MAJOR:
             out[key] = pd.DatetimeIndex([x for x in d if x not in clash])
         else:   # a weekly event: leave out its days that carry a major event
             out[key] = pd.DatetimeIndex([x for x in d if counts.get(x, 0) == 0])
@@ -158,10 +178,14 @@ def beyond_market(stock: pd.Series, market: pd.Series, ordinary: pd.DatetimeInde
 
 
 def reaction(moves: pd.Series, events: pd.DatetimeIndex, ordinary: pd.DatetimeIndex,
-             rng: np.random.Generator, n_perm: int = N_PERM, n_boot: int = N_BOOT) -> Optional[Reaction]:
-    """How much larger |moves| were on event days than on ordinary days, with a placebo p-value and a range."""
+             rng: np.random.Generator, n_perm: int = N_PERM, n_boot: int = N_BOOT,
+             cap_pct: Optional[float] = CAP_PCT) -> Optional[Reaction]:
+    """How much larger |moves| were on event days than on ordinary days, with a placebo p-value and a range.
+
+    cap_pct None: no cap (earnings, whose days ARE the largest moves)."""
     s = moves.dropna().abs()
-    s = s.clip(upper=float(np.percentile(s.to_numpy(), CAP_PCT))) if len(s) else s
+    if len(s) and cap_pct is not None:
+        s = s.clip(upper=float(np.percentile(s.to_numpy(), cap_pct)))
     ev = s.reindex(events).dropna()
     od = s.reindex(ordinary).dropna()
     if len(ev) < MIN_EVENTS or len(od) < 2 * len(ev):

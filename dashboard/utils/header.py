@@ -3395,6 +3395,7 @@ html[data-ua-theme="light"] .ua-tnav-pro:not(.ua-tnav-admin) {
     <a class="ua-tnav-item" href="/compare">Compare</a>
     <a class="ua-tnav-item" href="/scenarios">Scenarios</a>
     <a class="ua-tnav-item" href="/stock">Stocks</a>
+    <a class="ua-tnav-item" href="/catalysts">Catalysts</a>
     <a class="ua-tnav-item" href="/what-changed">What changed</a>
 
     <div class="ua-tnav-group">

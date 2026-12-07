@@ -49,10 +49,9 @@ def forces() -> dict:
         ch = s.diff() if f.transform == "diff" else s.pct_change()
         ch = ch.dropna()
         sets = es.event_sets(cal, ch.index)
-        row = {}
-        for key in cal:
-            r = es.reaction(ch, sets[key], sets["__ordinary__"], rng)
-            row[key] = r.as_dict() if r else None
+        rows = {key: es.reaction(ch, sets[key], es.baseline(sets, key), rng) for key in cal}
+        passed = es.holm({k: r.p for k, r in rows.items() if r})
+        row = {k: ({**r.as_dict(), "holm": bool(passed.get(k))} if r else None) for k, r in rows.items()}
         out[f.key] = row
         print(f"{f.key:10} " + "  ".join(f"{k}:{(v['ratio'] if v else float('nan')):.2f}{'*' if v and v['p'] < 0.01 else ' '}"
                                          for k, v in row.items()), flush=True)
@@ -84,25 +83,68 @@ def _returns(tickers):
     return have.sort_index().pct_change(fill_method=None)
 
 
-def measure(rets, cal, tickers, start=None, end=None, seed=11, n_perm=es.N_PERM, n_boot=es.N_BOOT, exclude=()):
-    """Per ticker and event type: the reaction, and whether it survives Holm across the event types."""
+def _earnings():
+    from utils import earnings_dates as ed
+    return ed.load_snapshot()
+
+
+def _inputs(t, rets, earn, start=None, end=None):
+    """(the stock's returns from its first measurable day, earnings windows inside [start, end])
+    via catalysts.earnings_inputs, or None when the stock is left unranked."""
+    from utils import catalysts as cat
+    from utils.funds import is_fund
+    own = rets[t].dropna()
+    got = cat.earnings_inputs(earn.get(t), own.index, is_fund(t))
+    if got is None:
+        return None
+    first, w = got
+    stock = rets[t][rets[t].index >= first]
+    if w is not None:
+        react, excl = w
+        if start is not None:
+            react = react[react >= start]
+        if end is not None:
+            react = react[react <= end]
+        w = (react, excl)
+    return stock, w
+
+
+def _fake_earnings(w, sets, rng):
+    """Placebo earnings days for one stock: the same number per year, drawn from its days with
+    no monthly release and no real earnings window (the real windows stay excluded)."""
+    react, excl = w
+    pool = sets["__ordinary_major__"].difference(excl)
+    picked = []
+    for y, n in pd.Series(1, index=react.year).groupby(level=0).sum().items():
+        cand = pool[pool.year == y]
+        if len(cand):
+            picked += list(rng.choice(cand, size=min(int(n), len(cand)), replace=False))
+    return pd.DatetimeIndex(sorted(picked)), excl
+
+
+def measure(rets, cal, tickers, start=None, end=None, seed=11, n_perm=es.N_PERM, n_boot=es.N_BOOT, exclude=(),
+            fake_earnings=False, keys=None):
+    """Per ticker: every event type's reaction (catalysts.measure_ticker), earnings days excluded
+    from the macro estimates and measured on their own."""
+    from utils import catalysts as cat
     rng = np.random.default_rng(seed)
     idx = rets["SPY"].dropna().index
     sets = es.event_sets(cal, idx, start, end, exclude=exclude)
-    keys = [k for k in cal]
+    keys = keys or [k for k in cal]
+    earn = _earnings()
     out = {}
     for t in tickers:
         if t not in rets or t == "SPY":
             continue
-        moves = es.beyond_market(rets[t], rets["SPY"], sets["__ordinary__"])
-        if moves.empty:
+        inp = _inputs(t, rets, earn, start, end)
+        if inp is None:
             continue
-        rows = {k: es.reaction(moves, sets[k], es.baseline(sets, k), rng, n_perm, n_boot) for k in keys}
-        rows = {k: r for k, r in rows.items() if r}
-        if not rows:
-            continue
-        passed = es.holm({k: r.p for k, r in rows.items()})
-        out[t] = {k: {**r.as_dict(), "holm": bool(passed[k])} for k, r in rows.items()}
+        stock, w = inp
+        if w is not None and fake_earnings:
+            w = _fake_earnings(w, sets, rng)
+        got = cat.measure_ticker(stock, rets["SPY"], sets, rng, n_perm, n_boot, keys=keys, earnings=w)
+        if got:
+            out[t] = got
     return out
 
 
@@ -140,7 +182,7 @@ def null(n=200, fakes=10) -> dict:
     real_days = es.real_event_days(cal, idx)
     for i in range(fakes):
         fake = measure(rets, es.placebo_calendar(cal, idx, rng), tickers, seed=100 + i, n_perm=1000, n_boot=50,
-                       exclude=real_days)
+                       exclude=real_days, fake_earnings=True)
         pairs = [r for rs in fake.values() for r in rs.values()]
         rate = sum(r["holm"] and r["ratio"] > 1 for r in pairs) / max(1, len(pairs))
         rates.append(rate)
@@ -161,7 +203,7 @@ def walkforward(n=None, years=range(2021, 2026), train_years=4, keys=None, tag="
     keys: event types to keep (GDP, quarterly, needs train_years=6 to reach 24 releases)."""
     cal, tickers = _cal(), _universe(n)
     if keys:
-        cal = {k: v for k, v in cal.items() if k in keys or k in es.MAJOR}   # all majors still define clashes
+        pass   # the whole calendar stays: every type defines clashes and the Holm family
     rets = _returns(tickers)
     idx = rets["SPY"].dropna().index
     folds, pairs = [], []
@@ -170,13 +212,24 @@ def walkforward(n=None, years=range(2021, 2026), train_years=4, keys=None, tag="
         te0, te1 = pd.Timestamp(f"{y}-01-01"), pd.Timestamp(f"{y + test_years - 1}-12-31")
         train = measure(rets, cal, tickers, tr0, tr1, seed=y, n_perm=1000, n_boot=50)
         tr_sets, te_sets = es.event_sets(cal, idx, tr0, tr1), es.event_sets(cal, idx, te0, te1)
+        earn = _earnings()
         for t, rs in train.items():
-            moves = es.beyond_market(rets[t], rets["SPY"], tr_sets["__ordinary__"])   # fit on training days only
-            cap = float(np.percentile(moves.loc[tr0:tr1].dropna().abs(), es.CAP_PCT))
+            stock, wtr = _inputs(t, rets, earn, tr0, tr1)
+            wte = _inputs(t, rets, earn, te0, te1)[1]
+            excl = wtr[1] if wtr else pd.DatetimeIndex([])
+            moves = es.beyond_market(stock, rets["SPY"], tr_sets["__ordinary_major__"].difference(excl))   # training days only
+            macro = moves.copy()
+            macro.loc[macro.index.intersection(excl)] = np.nan
+            cap = float(np.percentile(macro.loc[tr0:tr1].dropna().abs(), es.CAP_PCT))
             for k, r in rs.items():
                 if keys and k not in keys:
                     continue
-                test = es.raw_ratio(moves.loc[te0:te1], te_sets[k], es.baseline(te_sets, k), cap)
+                if k == "earnings":
+                    if not wte:
+                        continue
+                    test = es.raw_ratio(moves.loc[te0:te1], wte[0], te_sets["__ordinary_major__"].difference(excl))
+                else:
+                    test = es.raw_ratio(macro.loc[te0:te1], te_sets[k], es.baseline(te_sets, k), cap)
                 if test is not None:
                     pairs.append({"year": y, "t": t, "k": k, "train": r["ratio"], "sig": r["holm"] and r["ratio"] > 1,
                                   "p": r["p"], "lo": r["lo"], "holm": r["holm"], "test": test})
@@ -215,14 +268,67 @@ def market() -> dict:
     return out
 
 
+# Training windows by how often a type occurs, so every type has at least MIN_EVENTS (24)
+# occurrences to be measured on: monthly or more often, 4 years (walkforward); eight a year,
+# 6 years (walkforward_mid); four a year, 8 years with 2-year tests (walkforward_long).
+# Earnings are four a year but every stock has its own, and 6 years holds 24: they use MID,
+# for five test windows rather than two.
+MID = ("fomc", "fomc_minutes", "opex", "earnings")
+LONG = ("gdp", "quad_witching")
+
+
+def bundle() -> None:
+    """utils/data/catalyst_reactions.json.gz from the full-universe run (stocks.json): what the
+    app reads until the weekly job (cron/measure_catalysts.py) has run once."""
+    from utils import catalysts as cat
+    cat.write_bundle(json.loads((OUT / "stocks.json").read_text()), END)
+    print("bundle written", flush=True)
+
+
+def earnings_check() -> dict:
+    """Is the 8-K timestamp's reaction day the right one? For each filing, the stock's move
+    beyond the market on the day the timestamp names and on the other day of its window, each
+    over the stock's median day: the named day should stand out, the other should not."""
+    from utils import earnings_dates as ed
+    earn = _earnings()
+    rets = _returns(list(earn))
+    idx = rets["SPY"].dropna().index
+    rows = {"before_close": ([], []), "after_close": ([], [])}
+    for t, filings in earn.items():
+        if t not in rets:
+            continue
+        moves = (rets[t] - rets["SPY"]).abs()
+        med = float(moves.median())
+        if not med:
+            continue
+        for f in filings:
+            day = ed.reaction_day(f["accepted"], idx)
+            other = [d for d in ed.exclusion([f], idx) if d != day]
+            if day is None or not other or pd.isna(moves.get(day)) or pd.isna(moves.get(other[0])):
+                continue
+            k = "after_close" if ed.ny_time(f["accepted"]).hour >= 16 else "before_close"
+            rows[k][0].append(moves[day] / med)
+            rows[k][1].append(moves[other[0]] / med)
+    out = {k: {"filings": len(a), "named_day_median": round(float(np.median(a)), 2),
+               "other_day_median": round(float(np.median(o)), 2),
+               "named_day_larger": round(float(np.mean(np.array(a) > np.array(o))), 3)}
+           for k, (a, o) in rows.items() if a}
+    (OUT / "earnings_check.json").write_text(json.dumps(out, indent=1))
+    print(out, flush=True)
+    return out
+
+
 def summarize() -> dict:
     """utils/data/catalyst_summary.json from the result files: the rule, each event type's
     validation status, and the S&P 500's own reaction. The app reads this; it never reruns the study."""
     import datetime as _dt
     null = json.loads((OUT / "null_pairs.json").read_text())
     wf = json.loads((OUT / "walkforward_pairs.json").read_text())
-    gdp = json.loads((OUT / "walkforward_gdp_pairs.json").read_text())
+    long_ = json.loads((OUT / "walkforward_long_pairs.json").read_text())
+    mid = json.loads((OUT / "walkforward_mid_pairs.json").read_text())
     mkt = json.loads((OUT / "market.json").read_text())
+    frc = json.loads((OUT / "forces.json").read_text())
+    acc = json.loads((OUT / "earnings_check.json").read_text()) if (OUT / "earnings_check.json").exists() else None
     cal = json.loads((OUT / "calibration.json").read_text())
     rule = lambda r: r["holm"] and r["p"] <= es.P_MAX and r["lo"] > es.LO_MIN  # noqa: E731
 
@@ -236,12 +342,16 @@ def summarize() -> dict:
         real = [r for r in null["real"] if r["k"] == k]
         fakes = [sum(rule(r) for r in f if r["k"] == k) / max(1, sum(r["k"] == k for r in f)) for f in null["fakes"]]
         real_rate = sum(rule(r) for r in real) / max(1, len(real))
-        oos = held([p for p in (gdp if k == "gdp" else wf) if p["k"] == k and rule(p)])
+        oos = held([p for p in (long_ if k in LONG else mid if k in MID else wf) if p["k"] == k and rule(p)])
         false_share = float(np.mean(fakes)) / real_rate if real_rate else None
         status = es.event_status(false_share, oos["held_up"], oos["pairs"], oos["windows"])
         events[k] = {"status": status, "real_rate": round(real_rate, 4), "fake_rate": round(float(np.mean(fakes)), 4),
                      "false_share": round(false_share, 2) if false_share is not None else None,
-                     "out_of_sample": oos, "market": mkt.get(k)}
+                     "out_of_sample": oos, "market": mkt.get(k),
+                     "forces": [{"force": f, "ratio": row[k]["ratio"], "p": row[k]["p"]} for f, row in frc.items()
+                                if row.get(k) and row[k].get("holm") and row[k]["ratio"] > 1]}
+    if "earnings" in events and acc:
+        events["earnings"]["date_check"] = acc
     out = {"generated": str(_dt.date.today()), "rule": {"holm_alpha": es.ALPHA, "p_max": es.P_MAX, "lo_min": es.LO_MIN,
                                                         "min_events": es.MIN_EVENTS},
            "calibration": cal["holm_p<=.002_lo>1.05"], "holm_only": cal["holm_5pct"], "events": events}
@@ -256,6 +366,9 @@ def calibrate() -> dict:
     passing, the implied false share, and how often passing pairs held up in the next year."""
     null = json.loads((OUT / "null_pairs.json").read_text())
     wf = json.loads((OUT / "walkforward_pairs.json").read_text())
+    null = {"real": [r for r in null["real"] if r["k"] != "earnings"],
+            "fakes": [[r for r in f if r["k"] != "earnings"] for f in null["fakes"]]}
+    wf = [p for p in wf if p["k"] != "earnings"]
     rules = {
         "holm_5pct": lambda r: r["holm"] and r["ratio"] > 1,
         "holm_p<=.01": lambda r: r["holm"] and r["p"] <= 0.01 and r["ratio"] > 1,
@@ -285,5 +398,7 @@ if __name__ == "__main__":
     arg = int(sys.argv[2]) if len(sys.argv) > 2 else None
     {"forces": lambda: forces(), "stocks": lambda: stocks(arg), "null": lambda: null(arg or 200),
      "walkforward": lambda: walkforward(arg), "calibrate": lambda: calibrate(), "market": lambda: market(), "summarize": lambda: summarize(),
-     "walkforward_gdp": lambda: walkforward(arg, years=(2023, 2025), train_years=8, keys=("gdp",), tag="_gdp",
-                                            test_years=2)}[stage]()
+     "walkforward_mid": lambda: walkforward(arg, train_years=6, keys=MID, tag="_mid"),
+     "walkforward_long": lambda: walkforward(arg, years=(2023, 2025), train_years=8, keys=LONG, tag="_long",
+                                             test_years=2),
+     "earnings_check": lambda: earnings_check(), "bundle": lambda: bundle()}[stage]()
