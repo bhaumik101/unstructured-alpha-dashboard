@@ -1220,7 +1220,9 @@ def catalysts_page():
     canonical = f"{BASE_URL}/catalysts"
     rows = _cat.market_rows(_cat.load_summary(), _cat.next_dates(_cached("catalysts:calendar",
                                                                          lambda: _ec.calendar(today), ttl=3600), today))
-    body = _cui.public_hub_body(rows, today, app_link(APP_URL, "/catalysts", canonical))
+    summary = _cat.load_summary()
+    body = _cui.public_hub_body(rows, today, app_link(APP_URL, "/catalysts", canonical),
+                                [_cat.label(k) for k in _cat.shown_types(summary)])
     title = "Scheduled catalysts, measured — Unstructured Alpha"
     desc = ("Which scheduled events (jobs reports, Fed decisions, earnings) have measurably moved individual stocks "
             "beyond the market since 2015, how much, and when each happens next.")

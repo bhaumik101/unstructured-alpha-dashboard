@@ -266,3 +266,13 @@ def test_a_fund_with_nothing_ranked_says_why():
 def test_bar_scale_fits_large_reactions():
     html = cui._bar(4.07, 3.45, 4.75, scale=5.2)
     assert 'left:78.3%' in html and 'left:100.0%' not in html
+
+
+def test_public_hub_names_types_ranked_per_stock_even_without_a_market_row():
+    summ = {"events": {**SUMMARY["events"], "earnings": {"status": "validated"}}}
+    for k in ("jobs", "fomc", "gdp"):
+        summ["events"][k] = {**summ["events"][k], "status": "not_shown"}
+    rows = cat.market_rows(summ, {"jobs": "2026-12-11"})
+    html = cui.public_hub_body(rows, date(2026, 12, 7), "x", [cat.label(k) for k in cat.shown_types(summ)])
+    assert "Ranked for individual stocks: Its own earnings report" in html
+    assert "none yet" not in html and "Jobs report" in html
