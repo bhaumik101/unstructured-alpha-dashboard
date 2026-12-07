@@ -229,8 +229,9 @@ def public_line_html(symbol: str, rows: List[dict], today: date, app_href: str) 
             f'How much, not which way.{more} <a href="{escape(app_href)}">See every catalyst</a></div>')
 
 
-def public_hub_body(rows: List[dict], today: date, app_href: str) -> str:
-    """The public /catalysts page: coming events with the market's own reaction, and the method."""
+def public_hub_body(rows: List[dict], today: date, app_href: str, shown_labels: Iterable[str] = ()) -> str:
+    """The public /catalysts page: coming events with the market's own reaction, and the method.
+    shown_labels: the types ranked per stock (catalysts.shown_types), which may have no market row."""
     ups = []
     for r in rows:
         if not r.get("next"):
@@ -239,7 +240,7 @@ def public_hub_body(rows: List[dict], today: date, app_href: str) -> str:
                if r["clear"] else '<small>S&amp;P 500: not clearly more than an ordinary day</small>')
         ups.append(f'<div class="pcat-up"><time>{escape(cat.nice_date(r["next"], today))}</time>'
                    f'<b>{escape(r["label"])}</b>{mkt}<br><span class="pcat-tag">{STATUS_TAG.get(r["status"], "")}</span></div>')
-    shown = [r for r in rows if r["status"] in cat.SHOWN]
+    shown = list(shown_labels) or [r["label"] for r in rows if r["status"] in cat.SHOWN]
     failed = [r for r in rows if r["status"] not in cat.SHOWN]
     return (
         f'{PUBLIC_CSS}<nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a> › Catalysts</nav>'
@@ -251,7 +252,7 @@ def public_hub_body(rows: List[dict], today: date, app_href: str) -> str:
         + (f'<div class="pcat-ups">{"".join(ups)}</div>' if ups else
            '<p>No official dates for the coming weeks have been published yet.</p>')
         + '<h2>What passed, and what did not</h2>'
-        f'<p>Ranked for individual stocks: {escape(", ".join(r["label"] for r in shown) or "none yet")}. '
+        f'<p>Ranked for individual stocks: {escape(", ".join(shown) or "none yet")}. '
         f'Not distinguishable from fake calendars at the single-stock level, so shown only as the market\'s own '
         f'reaction: {escape(", ".join(r["label"] for r in failed) or "none")}. A company\'s own earnings days are '
         'kept out of every macro figure, so a company that reports in the same week each quarter does not lend '
