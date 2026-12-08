@@ -246,6 +246,23 @@ def test_stored_rows_win_over_the_bundle(monkeypatch):
     assert on == "2026-12-08" and got["AAA"]["jobs"]["ratio"] == 2.0
 
 
+def test_stocks_the_weekly_job_has_not_reached_keep_the_bundled_figures(monkeypatch, tmp_path):
+    path = tmp_path / "b.json.gz"
+    cat.write_bundle({"AAA": {"jobs": _r(1.4)}, "BBB": {"jobs": _r(1.1)}}, "2026-12-05", path)
+    monkeypatch.setattr(cat, "BUNDLE", path)
+    monkeypatch.setattr(cat, "_stored", lambda tickers=None: (
+        {"AAA": {"jobs": {**_r(2.0), "measured_on": "2026-12-08"}}}, "2026-12-08"))
+    got, on = cat.load_reactions()
+    assert got["AAA"]["jobs"]["ratio"] == 2.0 and got["BBB"]["jobs"]["ratio"] == 1.1
+    assert cat.measured_on(got["AAA"]) == "2026-12-08" and cat.measured_on(got["BBB"]) == "2026-12-05"
+
+
+def test_weekly_job_starts_with_the_stalest_stocks():
+    from cron import measure_catalysts as mc
+    last = {"A": "2026-12-08", "B": "2026-11-30", "C": "2026-12-01"}
+    assert mc.plan(["A", "B", "C", "D", "E"], last, date(2026, 12, 9)) == ["D", "E", "B", "C"]
+
+
 def test_earnings_row_shows_its_last_date_and_where_it_ranks_among_peers():
     by = {f"S{i}": {"earnings": _r(1 + i / 10)} for i in range(40)}
     assert cat.peer_share(by, "S30") == (77, 40)            # larger than 30 of the other 39
