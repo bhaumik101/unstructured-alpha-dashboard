@@ -99,7 +99,7 @@ elif target:
         name = universe.get(sym, ("", ""))[0]
         rows = cat.ranked(by_ticker[sym], summary, nexts, {cat.EARNINGS: cat.last_earnings(sym)})
         st.markdown(cui.stock_html(sym, name, rows, cat.unmoved(by_ticker[sym], summary), pro=pro,
-                                   measured_on=measured_on, today=today, peers=cat.peer_share(by_ticker, sym)),
+                                   measured_on=cat.measured_on(by_ticker[sym]), today=today, peers=cat.peer_share(by_ticker, sym)),
                     unsafe_allow_html=True)
         record_once("catalysts_stock_viewed", dedupe_key=f"catalysts_stock_viewed:{sym}", ticker=sym, ranked=len(rows))
         if not pro and len(rows) > 1:

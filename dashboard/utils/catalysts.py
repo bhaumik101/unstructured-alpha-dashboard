@@ -175,22 +175,32 @@ def _stored(tickers: Optional[Iterable[str]] = None) -> Tuple[Dict[str, Dict[str
     out: Dict[str, Dict[str, dict]] = {}
     newest = None
     for r in got:
-        out.setdefault(r["ticker"], {})[r["event_key"]] = {f: r[f] for f in _FIELDS}
+        out.setdefault(r["ticker"], {})[r["event_key"]] = {**{f: r[f] for f in _FIELDS}, "measured_on": r["measured_on"]}
         newest = max(newest or "", r["measured_on"])
     return out, newest
 
 
 def load_reactions(tickers: Optional[Iterable[str]] = None) -> Tuple[Dict[str, Dict[str, dict]], Optional[str]]:
-    """({ticker: {event: reaction}}, the date measured): the weekly job's rows, or,
-    before its first run, the bundled measurement from the research run."""
+    """({ticker: {event: reaction}}, the newest date measured).
+
+    The weekly job's rows, over the bundled research measurement for any stock the
+    job has not reached yet (its first run, on 2026-12-08, stopped on its deadline
+    after 584 stocks, and the rest showed nothing). Every reaction carries its own
+    measured_on, so a page can say which date a stock's figures come from."""
     stored, on = _stored(tickers)
-    if stored:
-        return stored, on
-    bundle, on = read_bundle()
+    bundle, bon = read_bundle()
     if tickers is not None:
         want = {x.upper() for x in tickers}
         bundle = {t: v for t, v in bundle.items() if t in want}
-    return bundle, on
+    merged = {t: {k: {**r, "measured_on": r.get("measured_on") or bon} for k, r in v.items()}
+              for t, v in bundle.items()}
+    merged.update(stored)
+    return merged, (on or bon)
+
+
+def measured_on(reactions: Dict[str, dict]) -> Optional[str]:
+    """The date one stock's figures were measured."""
+    return max((r.get("measured_on") or "" for r in reactions.values()), default="") or None
 
 
 # ── dates ──────────────────────────────────────────────────────────────────

@@ -39,7 +39,7 @@ if str(_here) not in sys.path:
     sys.path.insert(0, str(_here))
 
 BATCH = 50
-DEADLINE_MIN = 25
+DEADLINE_MIN = 45     # the first run (2026-12-08) reached 584 stocks in 25 minutes, ~2.6s each
 FRESH_DAYS = 6
 
 
@@ -59,16 +59,25 @@ def rows_for(ticker: str, reactions: Dict[str, dict], measured_on: str) -> List[
             for k, r in reactions.items()]
 
 
-def _recent(today: date) -> set:
-    from sqlalchemy import select
+def _last_measured() -> Dict[str, str]:
+    """{ticker: the date its stored rows were measured}."""
+    from sqlalchemy import func, select
     from utils import db
-    cut = (today - timedelta(days=FRESH_DAYS)).isoformat()
     t = db.catalyst_reactions
     try:
         with db.engine.begin() as conn:
-            return {r[0] for r in conn.execute(select(t.c.ticker).where(t.c.measured_on >= cut).distinct())}
+            return {r[0]: r[1] for r in conn.execute(select(t.c.ticker, func.max(t.c.measured_on)).group_by(t.c.ticker))}
     except Exception:
-        return set()
+        return {}
+
+
+def plan(universe_: List[str], last: Dict[str, str], today: date) -> List[str]:
+    """Stalest first: never measured, then the oldest; anything measured in the last
+    FRESH_DAYS left alone. A run that stops on its deadline is picked up where it
+    stopped next week, instead of redoing the same head of the list."""
+    cut = (today - timedelta(days=FRESH_DAYS)).isoformat()
+    todo = [t for t in universe_ if last.get(t.upper(), "") < cut]
+    return sorted(todo, key=lambda t: last.get(t.upper(), ""))     # stable: list order breaks ties
 
 
 def store(rows: List[dict]) -> int:
@@ -156,8 +165,9 @@ def main(argv: Optional[List[str]] = None) -> int:
     if not keys:
         print("[catalysts] no catalyst_summary.json: nothing to measure", file=sys.stderr, flush=True)
         return 1
-    done = _recent(today)
-    tickers = [t for t in universe() if t.upper() not in done]
+    last = _last_measured()
+    tickers = plan(universe(), last, today)
+    done = [t for t in universe() if t.upper() in last and t not in tickers]
     if args.limit:
         tickers = tickers[:args.limit]
     print(f"[catalysts] {len(tickers)} to measure ({len(done)} already this week), event types {keys}", flush=True)
