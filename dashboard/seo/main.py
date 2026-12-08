@@ -771,6 +771,7 @@ def pipeline_status() -> JSONResponse:
             "stopped": study.get("stopped"),
         } if study else {"published": False}),
         "calendar": _calendar_status(),
+        "catalysts": _catalyst_status(),
         "commit": (os.getenv("RENDER_GIT_COMMIT", "") or "unknown")[:12],
     }
     return JSONResponse(body, headers={"Cache-Control": "no-store"})
@@ -790,6 +791,29 @@ def _calendar_status() -> dict:
             nxt = [r["date"] for r in rows if r["kind"] == "scheduled" and r["date"] >= today.isoformat()]
             out[key] = {"past": len(past), "last": max(past) if past else None, "next": min(nxt) if nxt else None}
         return out
+    except Exception as exc:
+        return {"error": type(exc).__name__}
+
+
+def _catalyst_status() -> dict:
+    """What the weekly catalyst jobs last stored: the calendar refresh's newest write
+    (cron/refresh_event_calendar.py) and the reactions (cron/measure_catalysts.py).
+    None where a job has not stored anything yet, so a run that silently did nothing shows."""
+    try:
+        from sqlalchemy import func, select
+
+        from utils import db
+
+        def q():
+            with db.engine.begin() as conn:
+                cal = conn.execute(select(func.max(db.event_dates.c.updated_at))).scalar()
+                t = db.catalyst_reactions
+                rows, stocks, hits, on = conn.execute(select(
+                    func.count(), func.count(func.distinct(t.c.ticker)),
+                    func.sum(func.cast(t.c.catalyst, db.Integer)), func.max(t.c.measured_on))).one()
+            return {"calendar_refreshed_at": cal, "reactions_rows": int(rows or 0), "reactions_stocks": int(stocks or 0),
+                    "catalysts": int(hits or 0), "reactions_measured_on": on}
+        return _cached(("status_catalysts",), q, ttl=300)
     except Exception as exc:
         return {"error": type(exc).__name__}
 

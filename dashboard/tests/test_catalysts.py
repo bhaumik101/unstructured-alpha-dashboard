@@ -276,3 +276,29 @@ def test_public_hub_names_types_ranked_per_stock_even_without_a_market_row():
     html = cui.public_hub_body(rows, date(2026, 12, 7), "x", [cat.label(k) for k in cat.shown_types(summ)])
     assert "Ranked for individual stocks: Its own earnings report" in html
     assert "none yet" not in html and "Jobs report" in html
+
+
+def test_status_reports_what_the_catalyst_jobs_stored():
+    from sqlalchemy import delete
+
+    from seo import main as seo
+    from utils import db
+    db.metadata.create_all(db.engine, tables=[db.catalyst_reactions, db.event_dates])
+    seo._exposure_cache.pop(("status_catalysts",), None)
+    with db.engine.begin() as conn:
+        conn.execute(delete(db.catalyst_reactions))
+        conn.execute(delete(db.event_dates).where(db.event_dates.c.event_key == "zz_test"))
+        conn.execute(db.catalyst_reactions.insert(), [
+            {"ticker": t, "event_key": "earnings", "ratio": 3.0, "lo": 2.5, "hi": 3.5, "p": 0.001, "n_events": 40,
+             "n_ordinary": 900, "holm": True, "catalyst": t != "B", "measured_on": "2026-12-08"} for t in ("A", "B")])
+        conn.execute(db.event_dates.insert(), [{"event_key": "zz_test", "event_date": "2026-12-11", "kind": "scheduled",
+                                                "source": "x", "updated_at": "2099-01-01T00:00:00"}])
+    try:
+        got = seo._catalyst_status()
+        assert got["reactions_stocks"] == 2 and got["catalysts"] == 1 and got["reactions_measured_on"] == "2026-12-08"
+        assert got["calendar_refreshed_at"] == "2099-01-01T00:00:00"
+    finally:
+        seo._exposure_cache.pop(("status_catalysts",), None)
+        with db.engine.begin() as conn:
+            conn.execute(delete(db.catalyst_reactions))
+            conn.execute(delete(db.event_dates).where(db.event_dates.c.event_key == "zz_test"))
