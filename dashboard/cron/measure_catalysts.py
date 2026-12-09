@@ -43,6 +43,7 @@ if str(_here) not in sys.path:
     sys.path.insert(0, str(_here))
 
 BATCH = 20           # a batch's download is the memory peak (~120MB at 50 tickers, live)
+MARKET_RETRY_WAITS = (30, 90, 0)   # seconds before each retry of the S&P 500 download
 HEADROOM_MB = 90     # room a batch needs: one is started only if the container is this far under the guard
 DEADLINE_MIN = 45     # the first run (2026-12-08) reached 584 stocks in 25 minutes, ~2.6s each
 FRESH_DAYS = 27      # each stock every four weeks: 12 years of data barely move in a month, and a weekly
@@ -102,7 +103,7 @@ def store(rows: List[dict]) -> int:
 
 def measure_all(tickers: List[str], *, prices, calendar: dict, keys: List[str], today: date,
                 deadline: float, store_fn=store, clock=time.monotonic, earnings=None,
-                over_memory=lambda: False) -> dict:
+                over_memory=lambda: False, sleep=time.sleep) -> dict:
     """prices(tickers_tuple, start, end) -> {ticker: close Series}. earnings(ticker) -> that
     company's Item 2.02 filings (or a dict of them). Returns counts."""
     import numpy as np
@@ -113,7 +114,12 @@ def measure_all(tickers: List[str], *, prices, calendar: dict, keys: List[str], 
     from utils.funds import is_fund
 
     end = (today + timedelta(days=1)).isoformat()
-    spy = prices(("SPY",), cat.STUDY_START, end).get("SPY")
+    spy = None
+    for wait in MARKET_RETRY_WAITS:         # Yahoo throttles back-to-back runs (live, 2026-12-09)
+        spy = prices(("SPY",), cat.STUDY_START, end).get("SPY")
+        if spy is not None and len(spy) >= 500:
+            break
+        sleep(wait)
     if spy is None or len(spy) < 500:
         return {"measured": 0, "skipped": len(tickers), "rows": 0, "error": "no market series"}
     spy = pd.Series(spy).astype(float)

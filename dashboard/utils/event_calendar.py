@@ -461,6 +461,18 @@ def cross_check(ours: Iterable[dict], official: Iterable[dict], today: date, day
     return {"official": len(b), "matched": len(a & b), "only_alfred": sorted(a - b), "only_official": sorted(b - a)}
 
 
+SCHEDULE_MATCH_MIN = 0.9
+
+
+def schedule_trusted(agree: dict) -> bool:
+    """Whether an official release calendar is THIS event's: over the past year, at least 90%
+    of its dates were first prints, and none of our first prints is missing from it. Live on
+    2026-12-09 FRED's GDP calendar matched 5 of 13 (it lists the second and third estimates
+    too), durable goods 13 of 26, housing starts 11 of 21; CPI, jobs, PPI, claims 100%."""
+    off = agree.get("official", 0)
+    return bool(off) and agree.get("matched", 0) / off >= SCHEDULE_MATCH_MIN and not agree.get("only_alfred")
+
+
 def check(events: Dict[str, List[dict]], today: date) -> List[str]:
     """Problems with a calendar, against each event type's own expectations. Empty = passes."""
     problems = []

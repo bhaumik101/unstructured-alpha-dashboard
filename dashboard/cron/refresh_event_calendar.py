@@ -42,6 +42,16 @@ def _store(rows_by_key: dict) -> int:
     return len(rows)
 
 
+def _drop_future_scheduled(key: str, today: date) -> int:
+    from sqlalchemy import delete
+    from utils import db
+    t = db.event_dates
+    with db.engine.begin() as conn:
+        return conn.execute(delete(t).where(t.c.event_key == key, t.c.kind == "scheduled",
+                                            t.c.event_date >= today.isoformat(),
+                                            t.c.source == "FRED release calendar")).rowcount or 0
+
+
 def main() -> int:
     today = date.today()
     got, failed = {}, []
@@ -71,6 +81,13 @@ def main() -> int:
                 official = ec.fred_release_dates(e.series_id, key, start=today - timedelta(days=400))
                 agree = ec.cross_check(ec.calendar(today).get(e.key, []), official, today)
                 print(f"[calendar] {e.key}: FRED schedule vs ALFRED first prints, past year: {agree}", flush=True)
+                if not ec.schedule_trusted(agree):
+                    # FRED's release also carries later estimates (GDP's second and third,
+                    # durable goods' full report, ...): its dates are not this event's.
+                    dropped = _drop_future_scheduled(e.key, today)
+                    print(f"[calendar] {e.key}: FRED schedule is not first prints only; no upcoming "
+                          f"dates kept ({dropped} removed)", flush=True)
+                    continue
                 got.setdefault(e.key, [])
                 got[e.key] = ec.merge(got[e.key], [{"date": r["date"], "kind": "scheduled",
                                                     "source": "FRED release calendar"}

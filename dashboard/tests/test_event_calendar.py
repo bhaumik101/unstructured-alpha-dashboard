@@ -161,3 +161,12 @@ def test_first_prints_from_fred_api_in_one_request():
     got = ec.first_prints_fred("CPIAUCSL", date(2026, 9, 8), date(2026, 12, 8), "k", get)
     assert [(r["date"], r["period"]) for r in got] == [("2026-10-15", "2026-09-01"), ("2026-11-13", "2026-10-01")]
     assert len(urls) == 1 and "realtime_start=2026-07-10" in urls[0] and "series_id=CPIAUCSL" in urls[0]
+
+
+def test_an_official_calendar_is_trusted_only_if_it_is_this_events_first_prints():
+    assert ec.schedule_trusted({"official": 12, "matched": 12, "only_alfred": []})          # CPI
+    assert ec.schedule_trusted({"official": 13, "matched": 12, "only_alfred": []})          # PCE, one shutdown date
+    assert not ec.schedule_trusted({"official": 13, "matched": 5, "only_alfred": []})       # GDP's later estimates
+    assert not ec.schedule_trusted({"official": 26, "matched": 13, "only_alfred": []})      # durable goods
+    assert not ec.schedule_trusted({"official": 12, "matched": 12, "only_alfred": ["2026-05-01"]})
+    assert not ec.schedule_trusted({"official": 0, "matched": 0})
