@@ -23,7 +23,7 @@ def test_docs_tests_and_the_vercel_landing_never_trigger_a_render_build():
 
 def test_retired_jobs_are_not_rebuilt():
     text = BLUEPRINT.read_text(encoding="utf-8")
-    retired = [s for s in _services() if f"name: {s['name']}   # RETIRED" in text]
-    assert len(retired) == 8
-    assert all(s.get("autoDeployTrigger") == "off" for s in retired)
-    assert all(s.get("autoDeployTrigger") != "off" for s in _services() if s not in retired)
+    # The retired jobs were deleted on 2026-12-09; none may come back, and every
+    # remaining service deploys on commit.
+    assert "# RETIRED" not in text
+    assert all(s.get("autoDeployTrigger") != "off" for s in _services())

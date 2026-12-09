@@ -38,7 +38,7 @@ _SERVICES = [s for s in _SPEC.get("services", []) if "buildCommand" in s]
 
 
 def test_services_are_parsed():
-    assert len(_SERVICES) >= 15, f"only {len(_SERVICES)} build commands found"
+    assert len(_SERVICES) >= 8, f"only {len(_SERVICES)} build commands found"   # 10 since 2026-12-09
 
 
 def test_every_build_retries_without_the_cache():

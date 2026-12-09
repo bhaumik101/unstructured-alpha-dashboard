@@ -39,8 +39,6 @@ _RENDER = yaml.safe_load((_ROOT / "render.yaml").read_text(encoding="utf-8"))
 # service in the file and the test would get deleted.
 _SERVICES_NEEDING_APP_BASE_URL = {
     "unstructured-alpha",                    # in-app referral links
-    "unstructured-alpha-weekly-brief",       # referral link in the Pro brief
-    "unstructured-alpha-signal-flip-alerts", # alert email CTA
     "unstructured-alpha-digest",             # already had it; keeps it
 }
 
