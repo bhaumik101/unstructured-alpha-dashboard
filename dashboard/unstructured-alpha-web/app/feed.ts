@@ -8,7 +8,10 @@ export type Force = {
   key: string; label: string; lower?: string; phrase: string; step: number; unit: string;
   measured: number; none: number; held_up: number; held_down: number; up: Row[]; down: Row[];
 };
-export type Feed = { as_of: string; stocks: number; forces_measured?: number; forces: Force[] };
+export type Feed = {
+  as_of: string; stocks: number; forces_measured?: number; forces: Force[];
+  record?: { clear_held_up: number; test_years: number };
+};
 
 let pending: Promise<Feed | null> | null = null;
 

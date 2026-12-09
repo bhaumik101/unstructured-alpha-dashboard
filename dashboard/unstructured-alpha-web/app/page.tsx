@@ -414,6 +414,25 @@ const FREE_TOOLS: { href: string; title: string; blurb: string; icon: React.Reac
     icon: <><rect x="3" y="4" width="10" height="7" rx="1" /><rect x="15" y="4" width="6" height="7" rx="1" /><rect x="3" y="13" width="6" height="7" rx="1" /><rect x="11" y="13" width="10" height="7" rx="1" /></> },
 ];
 
+// How the categories of portfolio tool differ. Described by what each answers, not by brand,
+// and with no competitor prices: listings disagree, and a wrong number would be ours.
+const COMPARE: { name: string; question: string; points: string[]; who: string; ours?: boolean }[] = [
+  { name: "Holdings X-ray tools", question: "What do I own?",
+    points: ["Asset mix, sectors and regions", "Fees and fund overlap", "No link to rates, oil or the dollar"],
+    who: "Self-directed investors" },
+  { name: "Academic factor tools", question: "How do I load on value, size and momentum?",
+    points: ["Style factors from academic data sets", "You read the regression yourself", "Little on economic forces"],
+    who: "Quant-minded investors" },
+  { name: "Advisor stress-test suites", question: "What if a recession hits?",
+    points: ["Scenario libraries for client meetings", "Priced for firms, often per seat", "Scenario shocks chosen in advance"],
+    who: "Advisory firms" },
+  { name: "Unstructured Alpha", question: "Which forces move this portfolio, through which holdings, and how sure is it?",
+    points: ["Rates, inflation, the dollar, oil and credit, from your holdings' own prices",
+             "Every number with a 90% range and an evidence label",
+             "A published out-of-sample record, failures included"],
+    who: "Advisers and self-directed investors, free to start", ours: true },
+];
+
 export default function Home() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const toggleTheme = () => {
@@ -748,6 +767,32 @@ export default function Home() {
         </section>
 
         {/* ── Pricing ───────────────────────────────────────────────────── */}
+        {/* ── How it compares: by category, honestly (docs/MARKET_SWOT.md, 2026-12-09) ── */}
+        <section className="lp-section lp-tone" aria-labelledby="cmp-title">
+          <div className="lp-wrap">
+            <p className="lp-kicker">How it compares</p>
+            <h2 id="cmp-title" className="lp-h2">Built for a question the usual tools don&rsquo;t ask.</h2>
+            <p className="lp-body lp-narrow">
+              Most portfolio tools answer what you own, or how you load on academic style factors. Firms pay
+              for scenario suites. None of these is built to trace your holdings to the economic forces that
+              move them, with a confidence label on every number.
+            </p>
+            <div className="lp-cmp" role="table" aria-label="How portfolio tools compare">
+              {COMPARE.map((c) => (
+                <div key={c.name} className={`lp-cmp-col${c.ours ? " lp-cmp-ours" : ""}`} role="row">
+                  <div className="lp-cmp-name" role="rowheader">{c.name}</div>
+                  <div className="lp-cmp-q" role="cell">&ldquo;{c.question}&rdquo;</div>
+                  <ul role="cell">{c.points.map((p) => <li key={p}>{p}</li>)}</ul>
+                  <div className="lp-cmp-who" role="cell">{c.who}</div>
+                </div>
+              ))}
+            </div>
+            <p className="lp-small lp-cmp-note">
+              Categories, not products: compare any tool you use against the question it answers.
+            </p>
+          </div>
+        </section>
+
         <section id="pricing" className="lp-section">
           <div className="lp-wrap">
             <p className="lp-kicker">Pricing</p>

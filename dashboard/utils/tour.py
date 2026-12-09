@@ -37,9 +37,6 @@ STEPS: tuple[tuple[str, str, str, str, str], ...] = (
     ("strip", ".udb-tiles", "The record, at a glance",
      "How many stocks are kept on record week by week, the five forces measured, and the latest "
      "week of data everything here is computed from.", "next"),
-    ("forces", ".st-key-uar_forces", "What the forces did",
-     "The five economic series themselves over the latest measured window, from FRED. "
-     "Each report asks how a portfolio moved when these did.", "next"),
     ("build", ".st-key-uar_build", "Your portfolio goes here",
      "Search by name or ticker, upload a statement, or paste a list. Nothing is saved unless "
      "you choose to save it.", "next"),

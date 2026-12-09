@@ -43,4 +43,15 @@ def landing_data(stocks: Iterable[dict]) -> dict:
     # How many forces (of every group) have at least one reading: the landing's
     # stats strip states it from here, never as a number written into copy.
     measured = sum(1 for f in ALL_FORCES if any(f.key in (s.get("exposures") or {}) for s in stocks))
-    return {"as_of": newest, "stocks": len(stocks), "forces_measured": measured, "forces": forces}
+    out = {"as_of": newest, "stocks": len(stocks), "forces_measured": measured, "forces": forces}
+    # The out-of-sample record for the landing's proof strip (2026-12-09), from the one summary
+    # file every page quotes (utils/record_pages), never typed into copy. Left out if unreadable.
+    try:
+        from utils import record_pages as rp
+        s = rp.load_summary()
+        clear = rp.pooled(s, "clear")
+        if clear is not None:
+            out["record"] = {"clear_held_up": clear, "test_years": len(s.get("test_years") or [])}
+    except Exception:
+        pass
+    return out

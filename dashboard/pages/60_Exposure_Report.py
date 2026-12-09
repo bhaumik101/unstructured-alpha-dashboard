@@ -129,12 +129,8 @@ if first_visit:
     _paths = charts.factor_paths_html(_recent, [f.key for f in ex.FACTORS]) if _recent else ""
     # There is no portfolio on this page yet.
     _paths = _paths.replace("not what this portfolio did", "not what any one holding did")
-    with st.container(key="uar_forces"):
-        st.markdown("### What the forces themselves did")
-        st.markdown(_paths or dash.forces_empty_html(), unsafe_allow_html=True)
-    # Relaunches the walkthrough (utils/tour.py runs in the served page).
-    st.markdown('<p class="uar-tour-link"><a href="#tour" data-ua-tour-start>Take the one-minute tour</a></p>',
-                unsafe_allow_html=True)
+    # The forces' own paths now sit under the builder (2026-12-09): measuring a portfolio is
+    # the page's one job, and on a laptop the builder was below the fold.
 
 # ── onboarding / edit ───────────────────────────────────────────────────────
 # One primary job on this page: measure a portfolio. The builder comes first,
@@ -275,6 +271,12 @@ if editing:
                 st.caption(" · ".join(f"{h['weight_pct']:g}% {h['ticker']}" for h in ex.SAMPLE_PORTFOLIOS[name]))
 
     if first_visit:
+        with st.container(key="uar_forces"):
+            st.markdown("### What the forces themselves did")
+            st.markdown(_paths or dash.forces_empty_html(), unsafe_allow_html=True)
+        # Relaunches the walkthrough (utils/tour.py runs in the served page).
+        st.markdown('<p class="uar-tour-link"><a href="#tour" data-ua-tour-start>Take the one-minute tour</a></p>',
+                    unsafe_allow_html=True)
         with st.container(key="uar_explore"):
             st.markdown("## Explore the record")
             _t_rank, _t_one = st.tabs(["Most exposed stocks", "Single companies"])
