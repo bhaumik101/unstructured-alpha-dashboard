@@ -16,6 +16,15 @@
 # Run manually (from the dashboard/ directory):
 #   python -m cron.grow_universe
 
+# RETIRED 2026-12-09: it seeds the macro-signal product's dynamic universe and pre-warms
+# Confluence Scores, which nothing current reads. Live on 2026-12-09 it also flooded
+# Render's log (thousands of scipy warnings a minute, so the later jobs' lines were
+# dropped), hit Google Trends' rate limit, and left run_group's process too large for the
+# catalyst job's memory guard to start.
+if __name__ == "__main__":   # retired: exit before importing anything (utils/retired_jobs.py)
+    from utils.retired_jobs import exit_if_retired
+    exit_if_retired("grow_universe")
+
 import sys
 import time
 from datetime import datetime, timezone
