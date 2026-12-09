@@ -199,3 +199,36 @@ in advance: does it move beyond the market on the day its sector's largest compa
 The big-bank report day is the strongest new lead. It is a claim about a sector, which the
 per-stock status rule was not built for; showing it needs a sector-level rule fixed first
 (many more fake calendars than 10, and its own test-year bar).
+
+## Addendum 2026-12-09 (later): the sector-level rule, and the bellwether result under it
+
+The bellwether lead above is a claim about a sector, so a sector-level rule was fixed
+in `utils/event_study.py` (`sector_passes`, `sector_status`) before running it, and
+applied to all 11 sectors (`scripts/study_sectors.py`, 2005-2026):
+
+* figure: median across the sector's stocks (each with at least 12 report days) of each
+  stock's ratio on the bellwether's report days, earnings windows and the original seven
+  releases' days left out;
+* p from 1,000 fake calendars per sector, shared by its stocks; range from resampling stocks;
+* shown only if Holm across sectors at 5%, p <= 0.002 and range low end > 1.05x, and on
+  rolling 10-year windows the rule passed at least 5 times with the next year's median above
+  1x in at least 65% of them.
+
+| Sector, bellwether | Median | 90% range | p | Holm | Test-year median (2015-25) | Status |
+|---|---|---|---|---|---|---|
+| Financials, JPM | 1.067 | 1.03-1.13 | 0.005 | yes | 1.116 | not shown |
+| Consumer Discretionary, AMZN | 1.118 | 1.09-1.16 | 0.004 | yes | - | not shown |
+| Industrials, CAT | 1.074 | 1.04-1.14 | 0.010 | no | 0.942 | not shown |
+| Health Care, LLY | 1.058 | 1.02-1.13 | 0.038 | no | 1.054 | not shown |
+| Utilities, NEE | 1.073 | 1.05-1.15 | 0.25 | no | 1.057 | not shown |
+| Consumer Staples, WMT | 1.053 | 1.02-1.12 | 0.25 | no | 1.173 | not shown |
+| Communication Services, GOOGL | 1.041 | 0.91-1.17 | 0.21 | no | - | not shown |
+| Information Technology, NVDA | 0.984 | 0.96-1.01 | 0.41 | no | 0.964 | not shown |
+| Real Estate, PLD | 0.970 | 0.94-1.00 | 0.68 | no | 0.799 | not shown |
+
+Energy (XOM) and Materials (LIN) fail the earnings-coverage rule. Nothing passes. Counting
+every financial stock with 12+ report days rather than only those with 24+ (as the first
+look did) shrinks JPM's figure from 1.107x to 1.067x; it misses both p and the range bar,
+and no 10-year training window cleared the bar first, though the following years' median
+stayed above 1x (1.116). AMZN misses only on p (0.004). The bar is not moved after seeing
+this; neither is shown.

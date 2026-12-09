@@ -274,3 +274,28 @@ def real_event_days(calendar: Dict[str, List[dict]], index: pd.DatetimeIndex) ->
     {"all": any event, "major": a major release}. Pass as event_sets(exclude=...)."""
     s = event_sets(calendar, index)
     return {"all": index.difference(s["__ordinary__"]), "major": index.difference(s["__ordinary_major__"])}
+
+
+# ── sector-level claims (2026-12-09) ───────────────────────────────────────
+# "On the bellwether's report day, this SECTOR's stocks move more" is one claim per sector,
+# tested on dates shared by all its stocks. Fixed before running it (docs/RESEARCH_CATALYSTS.md):
+#   figure  = median across the sector's stocks of each stock's ratio on the report days;
+#   p       = share of SECTOR_FAKES fake calendars (same count per year and weekday, from
+#             ordinary days, shared by the sector) whose median reaches the real one;
+#   range   = 5th-95th percentile of the median, resampling the sector's stocks;
+#   shown   = Holm across the sectors tested at ALPHA, p <= P_MAX, range low end > LO_MIN
+#             (the per-stock thresholds), AND held up on later years: the rule passed in at
+#             least SECTOR_WINDOWS_MIN training windows (10 years each) and the next year's
+#             sector median stayed above 1x in at least STATUS_HELD_MIN of them.
+SECTOR_FAKES = 1000
+SECTOR_WINDOWS_MIN = 5
+
+
+def sector_passes(p: float, lo: float, holm_passed: bool) -> bool:
+    return bool(holm_passed and p <= P_MAX and lo > LO_MIN)
+
+
+def sector_status(full_sample_passes: bool, windows_passed: int, held_up: Optional[float]) -> str:
+    if not full_sample_passes or held_up is None or windows_passed < SECTOR_WINDOWS_MIN or held_up < STATUS_HELD_MIN:
+        return "not_shown"
+    return "validated"
