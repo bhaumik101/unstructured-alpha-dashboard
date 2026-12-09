@@ -22,6 +22,9 @@ export default function LiveStats() {
     [feed.stocks.toLocaleString('en-US'), 'Stocks and ETFs measured'],
   ];
   if (feed.forces_measured) stats.push([String(feed.forces_measured), 'Economic forces']);
+  // The out-of-sample record, from the published walk-forward summary: the strongest proof
+  // there is, and the one claim a competitor's marketing cannot copy.
+  if (feed.record) stats.push([`${feed.record.clear_held_up}%`, `Clear readings that held up the next year, ${feed.record.test_years} test years`]);
   stats.push(['Weekly', 'Refreshed, three years of returns']);
   stats.push([date(feed.as_of), 'Data through']);
   return (

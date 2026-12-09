@@ -91,3 +91,14 @@ def test_the_stats_strip_does_not_call_the_funds_stocks():
     # feed.stocks counts every measured ticker, the 46 ETFs included (PR #349).
     assert "'U.S. stocks measured'" not in STATS and "Stocks and ETFs measured" in STATS
     assert 'href: "/etfs"' in (WEB / "app" / "page.tsx").read_text(encoding="utf-8")
+
+
+def test_the_feed_carries_the_out_of_sample_record_from_the_summary_file():
+    from utils import record_pages as rp
+    from utils.landing_data import landing_data
+    d = landing_data([])
+    s = rp.load_summary()
+    assert d["record"] == {"clear_held_up": rp.pooled(s, "clear"), "test_years": len(s["test_years"])}
+    from pathlib import Path
+    page = (Path(__file__).resolve().parent.parent / "unstructured-alpha-web" / "app" / "LiveStats.tsx").read_text(encoding="utf-8")
+    assert "feed.record.clear_held_up" in page and "72" not in page          # read, never typed in
