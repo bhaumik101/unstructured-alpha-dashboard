@@ -13,13 +13,9 @@ import { pct } from './LiveMovers';
 
 const APP_URL = "https://app.unstructuredalpha.com";
 // Same starter mixes as /xray (utils/xray_page.py PRESETS; a test keeps them in step).
-export const PRESETS: [string, string[]][] = [
-  ["Big tech", ["AAPL", "MSFT", "NVDA", "GOOGL", "AMZN", "META"]],
-  ["Dividend income", ["SCHD", "VYM", "KO", "PG", "JNJ", "XLU"]],
-  ["Classic 60/40", ["VTI", "AGG"]],
-  ["Real assets", ["XLE", "GLD", "VNQ", "TIP"]],
-  ["Banks and rates", ["JPM", "BAC", "KRE", "TLT"]],
-];
+// In ./presets so the server page can render the hero with their readings.
+export { PRESETS } from './presets';
+import { PRESETS } from './presets';
 const MAX = 12;
 
 // The first time a visitor uses the hero (a mix, an add, a remove), once per
@@ -43,8 +39,10 @@ function lower(label: string): string {
   return label.startsWith("U.S.") ? label : label.charAt(0).toLowerCase() + label.slice(1);
 }
 
-export default function HeroXray({ fallback }: { fallback: ReactNode }) {
-  const [feed, setFeed] = useState<XrayFeed | null>(null);
+export default function HeroXray({ fallback, initial = null }: { fallback: ReactNode; initial?: XrayFeed | null }) {
+  // `initial`: the starter mixes' readings, rendered on the server; the full feed (every
+  // ticker a visitor might add) follows in the background.
+  const [feed, setFeed] = useState<XrayFeed | null>(initial);
   const [held, setHeld] = useState<string[]>(PRESETS[0][1]);
   const [preset, setPreset] = useState<string>(PRESETS[0][0]);
   const [entry, setEntry] = useState("");
@@ -54,7 +52,9 @@ export default function HeroXray({ fallback }: { fallback: ReactNode }) {
     let live = true;
     fetch('/xray.json')
       .then((r) => (r.ok ? r.json() : null))
-      .then((d: XrayFeed | null) => { if (live && d && d.s && Object.keys(d.s).length) setFeed(d); })
+      .then((d: XrayFeed | null) => {
+        if (live && d && d.s && Object.keys(d.s).length) setFeed((cur) => (cur ? { ...d, s: { ...cur.s, ...d.s } } : d));
+      })
       .catch(() => { /* the static example stays */ });
     return () => { live = false; };
   }, []);

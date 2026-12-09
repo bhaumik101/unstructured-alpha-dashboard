@@ -9,7 +9,7 @@ WORKFLOW = DASHBOARD.parent / ".github" / "workflows" / "quality-gate.yml"
 
 
 def test_public_landing_has_persistent_dark_and_light_themes():
-    page = (WEB / "app" / "page.tsx").read_text(encoding="utf-8")
+    page = (WEB / "app" / "Landing.tsx").read_text(encoding="utf-8")
     layout = (WEB / "app" / "layout.tsx").read_text(encoding="utf-8")
     css = (WEB / "app" / "globals.css").read_text(encoding="utf-8")
 
@@ -22,7 +22,7 @@ def test_public_landing_has_persistent_dark_and_light_themes():
 
 
 def test_public_landing_uses_current_brand_and_product_facts():
-    page = (WEB / "app" / "page.tsx").read_text(encoding="utf-8")
+    page = (WEB / "app" / "Landing.tsx").read_text(encoding="utf-8")
     layout = (WEB / "app" / "layout.tsx").read_text(encoding="utf-8")
     logo = (WEB / "public" / "logo.svg").read_text(encoding="utf-8")
 

@@ -36,21 +36,24 @@ def test_the_feed_is_served_cached_and_proxied(client):  # noqa: F811
 
 
 def test_the_starter_mixes_are_the_xray_pages():
-    hero = re.findall(r'\["([^"]+)", \[([^\]]+)\]\]', HERO)
+    presets = (WEB / "app" / "presets.ts").read_text(encoding="utf-8")
+    hero = re.findall(r'\["([^"]+)", \[([^\]]+)\]\]', presets)
     assert [(n, " ".join(re.findall(r'"([A-Z]+)"', ts))) for n, ts in hero] == list(xp.PRESETS)
 
 
-def test_the_hero_is_a_dated_sample_and_the_live_xray_never_invents_numbers():
-    """The hero shows a real stored report, dated on screen (2026-11 redesign);
-    the live X-ray sits below it, and without its feed it offers a link, not
-    figures."""
-    assert "if (!feed) return <>{fallback}</>;" in HERO
-    page = (WEB / "app" / "page.tsx").read_text(encoding="utf-8")
+def test_the_hero_is_the_live_xray_rendered_on_the_server_with_the_dated_sample_as_fallback():
+    """2026-12-09: the first screen is the product. The live X-ray is the hero, with the
+    starter mixes' readings rendered on the server (page.tsx, hourly) so they are in the
+    first HTML; the dated static sample shows only if the feed cannot be read."""
+    assert "if (!feed) return <>{fallback}</>;" in HERO and "useState<XrayFeed | null>(initial)" in HERO
+    page = (WEB / "app" / "Landing.tsx").read_text(encoding="utf-8")
     hero = page[page.index('<header className="lp-wrap lp-hero">'):page.index("<LiveStats />")]
-    assert "<SamplePanel />" in hero
+    assert "<HeroXray initial={xray} fallback={<SamplePanel />} />" in hero
     assert "Sample report · data through {SAMPLE.asOf}" in page and 'asOf: "' in page
-    fallback = page[page.index("<HeroXray fallback={"):page.index("/>", page.index("<HeroXray fallback={"))]
-    assert 'href="/xray"' in fallback and "%" not in fallback
+    assert page.count("<HeroXray") == 1                       # the duplicate "Try it now" section is gone
+    route = (WEB / "app" / "page.tsx").read_text(encoding="utf-8")
+    assert "export const revalidate = 3600;" in route and "'use client'" not in route
+    assert "PRESETS.flatMap" in route and "return null;" in route       # only the starter mixes; null on failure
 
 
 FEED = {"f": [["rates", "Interest rates", "r"], ["oil", "Oil and energy", "o"]],

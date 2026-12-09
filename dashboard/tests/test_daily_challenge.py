@@ -58,7 +58,7 @@ def test_the_landing_streak_matches_the_tool_pages(tmp_path):
 
 
 def test_the_landing_renders_it_after_the_live_movers():
-    page = (WEB / "app" / "page.tsx").read_text()
+    page = (WEB / "app" / "Landing.tsx").read_text()
     assert "import DailyChallenge from './DailyChallenge';" in page
     assert page.index("<LiveMovers />") < page.index("<DailyChallenge />")
     comp = (WEB / "app" / "DailyChallenge.tsx").read_text()

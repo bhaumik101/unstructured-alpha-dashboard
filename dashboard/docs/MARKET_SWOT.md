@@ -72,6 +72,10 @@ the dollar, oil and credit found research commentary and one patent, not a produ
   out-of-sample record in the proof strip under the hero, read from the live feed.
 * Landing: section padding 104 -> 84px desktop, 72 -> 56px phone.
 * App: the builder above the forces row on the first screen; the tour one step shorter.
+* Next-step 1 done: the landing's first screen is the live X-ray, server-rendered with the
+  starter mixes' readings (ISR, hourly), so real numbers are in the first HTML (22KB gzipped;
+  hero readable at ~0.4s on a phone, ~0.8s desktop, local build); the duplicate "Try it now"
+  section is gone.
 
 ## Next, in order of expected effect
 1. Make the landing's first screen the product: a live sample report and X-ray that run
