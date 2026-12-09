@@ -179,6 +179,34 @@ def first_prints(series_id: str, start: date, end: date, get: Getter = http_get,
     return events
 
 
+def first_prints_fred(series_id: str, start: date, end: date, api_key: str, get: Getter = http_get) -> List[dict]:
+    """The same first prints from FRED's API in ONE small request (vs ~18 ALFRED CSVs, each
+    the series' whole history: live on 2026-12-08 every ALFRED request from Render timed out).
+
+    With a real-time window, FRED returns each observation's value for each vintage period;
+    the earliest realtime_start of an observation is the day it first appeared. The window
+    opens 60 days before `start`, so an observation already published then shows the
+    window's first day and is not mistaken for a new print."""
+    open_ = start - timedelta(days=60)
+    q = (f"series/observations?series_id={series_id}&api_key={api_key}&file_type=json"
+         f"&realtime_start={open_.isoformat()}&realtime_end=9999-12-31"
+         f"&observation_start={(start - timedelta(days=500)).isoformat()}")
+    rows = json.loads(get(FRED_API.format(path=q))).get("observations", [])
+    first: Dict[str, str] = {}
+    for r in rows:
+        if r.get("value", ".") == ".":
+            continue
+        d = r["date"]
+        if d not in first or r["realtime_start"] < first[d]:
+            first[d] = r["realtime_start"]
+    by_day: Dict[str, str] = {}
+    for period, day in first.items():
+        if day > open_.isoformat() and start.isoformat() <= day <= end.isoformat():
+            by_day[day] = max(by_day.get(day, ""), period)       # a catch-up day can print two periods
+    return [_event(date.fromisoformat(d), "released", "FRED/ALFRED (St. Louis Fed)", period=p)
+            for d, p in sorted(by_day.items())]
+
+
 # ── upcoming data releases: FRED's release calendar ───────────────────────
 
 def fred_release_dates(series_id: str, api_key: str, get: Getter = http_get,
