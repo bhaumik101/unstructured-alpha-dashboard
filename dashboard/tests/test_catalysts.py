@@ -259,8 +259,8 @@ def test_stocks_the_weekly_job_has_not_reached_keep_the_bundled_figures(monkeypa
 
 def test_weekly_job_starts_with_the_stalest_stocks():
     from cron import measure_catalysts as mc
-    last = {"A": "2026-12-08", "B": "2026-11-30", "C": "2026-12-01"}
-    assert mc.plan(["A", "B", "C", "D", "E"], last, date(2026, 12, 9)) == ["D", "E", "B", "C"]
+    last = {"A": "2026-12-08", "B": "2026-11-01", "C": "2026-11-05", "F": "2026-11-20"}   # F: within four weeks
+    assert mc.plan(["A", "B", "C", "D", "E", "F"], last, date(2026, 12, 9)) == ["D", "E", "B", "C"]
 
 
 def test_earnings_row_shows_its_last_date_and_where_it_ranks_among_peers():
@@ -319,3 +319,48 @@ def test_status_reports_what_the_catalyst_jobs_stored():
         with db.engine.begin() as conn:
             conn.execute(delete(db.catalyst_reactions))
             conn.execute(delete(db.event_dates).where(db.event_dates.c.event_key == "zz_test"))
+
+
+def test_weekly_job_stops_a_pass_at_its_memory_guard(monkeypatch):
+    idx = pd.bdate_range("2015-01-01", "2024-12-31")
+    rng = np.random.default_rng(4)
+    px = {t: pd.Series(100 * np.exp(np.cumsum(rng.normal(0, 0.01, len(idx)))), index=idx) for t in ("SPY", "A", "B", "C")}
+    cal = {"jobs": [{"date": d.date().isoformat(), "kind": "released"} for d in idx[idx.weekday == 4][::4]]}
+    from cron import measure_catalysts as mc
+    monkeypatch.setattr(mc, "BATCH", 1)
+    monkeypatch.setattr(es, "N_PERM", 200)
+    rss = iter([100, 100, 999])
+    stats = mc.measure_all(["A", "B", "C"], prices=lambda b, s, e: {t: px[t] for t in b}, calendar=cal, keys=["jobs"],
+                           today=date(2025, 1, 2), deadline=1e18, store_fn=len, earnings=None,
+                           over_memory=lambda: next(rss) > 360)
+    assert (stats["measured"], stats["stopped"], stats["skipped"]) == (2, "memory", 1)
+    # Already over before the first batch (a large parent): measures nothing rather than being killed.
+    full = mc.measure_all(["A", "B"], prices=lambda b, s, e: {t: px[t] for t in b}, calendar=cal, keys=["jobs"],
+                          today=date(2025, 1, 2), deadline=1e18, store_fn=len, earnings=None, over_memory=lambda: True)
+    assert (full["measured"], full["stopped"]) == (0, "memory")
+
+
+def test_supervisor_keeps_starting_fresh_passes_until_everything_is_fresh():
+    from types import SimpleNamespace
+
+    from cron import measure_catalysts as mc
+    args = SimpleNamespace(deadline_min=45, passes=12, max_rss_mb=360, limit=None)
+    queue = iter([{"targets": 900, "measured": 300, "stopped": "memory", "unmeasured": ["KVUE", "XOM"]},
+                  {"targets": 600, "measured": 300, "stopped": "memory"},
+                  {"targets": 300, "measured": 300, "stopped": None},
+                  {"targets": 0, "measured": 0}])
+    calls = []
+    total = mc.supervise(args, run_pass=lambda argv, t: calls.append(argv) or next(queue), clock=lambda: 0)
+    assert total == {"passes": 3, "measured": 900, "stop": "done"} and all("--one-pass" in a for a in calls)
+    assert "--skip" not in calls[0] and calls[1][calls[1].index("--skip") + 1] == "KVUE,XOM"   # not retried this run
+    died = mc.supervise(args, run_pass=lambda argv, t: None, clock=lambda: 0)
+    assert died["stop"] == "pass_died"
+    stuck = iter([{"targets": 900, "measured": 0, "stopped": "memory"}])
+    assert mc.supervise(args, run_pass=lambda a, t: next(stuck), clock=lambda: 0)["stop"] == "no_progress"
+
+
+def test_memory_guard_counts_the_waiting_parent_processes():
+    from cron import measure_catalysts as mc
+    assert mc.container_mb(300, 250) == 550                     # each alone under 440, together over
+    import os
+    assert mc._pid_rss_mb(os.getpid()) > 10 and mc._pid_rss_mb(10 ** 9) == 0.0

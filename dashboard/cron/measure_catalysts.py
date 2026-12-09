@@ -16,10 +16,14 @@ RULES
   * A stock without enough history is skipped and counted, never filled in.
   * Each stock's random draws are seeded by its ticker: a rerun reproduces the figures.
   * A run that measured nothing exits non-zero, so Render shows a provider outage.
-  * Stocks measured in the last 6 days are left alone (a rerun the same week does nothing).
+  * Each stock is re-measured every four weeks (about a quarter of the universe a week), stalest first.
   * Each company's earnings days (its Item 2.02 8-Ks on EDGAR: the bundled history
     merged with this week's feed) are left out of every macro figure, and measured
     as their own catalyst. A company EDGAR cannot answer for keeps its bundled dates.
+
+Runs as passes, each a fresh process with a memory guard on the pass plus its parents
+(CATALYSTS_MAX_RSS_MB, 440, under Render's 512MB):
+on 2026-12-08 it ran inside run_group's process and Render killed it at ~600 stocks.
 
 Run manually from dashboard/:  python -m cron.measure_catalysts --limit 20
 """
@@ -38,9 +42,11 @@ _here = Path(__file__).resolve().parent.parent
 if str(_here) not in sys.path:
     sys.path.insert(0, str(_here))
 
-BATCH = 50
+BATCH = 20           # a batch's download is the memory peak (~120MB at 50 tickers, live)
+HEADROOM_MB = 90     # room a batch needs: one is started only if the container is this far under the guard
 DEADLINE_MIN = 45     # the first run (2026-12-08) reached 584 stocks in 25 minutes, ~2.6s each
-FRESH_DAYS = 6
+FRESH_DAYS = 27      # each stock every four weeks: 12 years of data barely move in a month, and a weekly
+                     # pass re-downloaded every stock's prices and SEC filing list (~250MB a week)
 
 
 def universe() -> List[str]:
@@ -95,7 +101,8 @@ def store(rows: List[dict]) -> int:
 
 
 def measure_all(tickers: List[str], *, prices, calendar: dict, keys: List[str], today: date,
-                deadline: float, store_fn=store, clock=time.monotonic, earnings=None) -> dict:
+                deadline: float, store_fn=store, clock=time.monotonic, earnings=None,
+                over_memory=lambda: False) -> dict:
     """prices(tickers_tuple, start, end) -> {ticker: close Series}. earnings(ticker) -> that
     company's Item 2.02 filings (or a dict of them). Returns counts."""
     import numpy as np
@@ -113,10 +120,15 @@ def measure_all(tickers: List[str], *, prices, calendar: dict, keys: List[str], 
     spy.index = pd.DatetimeIndex(spy.index).tz_localize(None) if getattr(spy.index, "tz", None) else pd.DatetimeIndex(spy.index)
     mret = spy.sort_index().pct_change().dropna()
     sets = es.event_sets({k: v for k, v in calendar.items() if k in keys}, mret.index)
-    stats = {"measured": 0, "skipped": 0, "unranked": 0, "rows": 0, "catalysts": 0, "stopped": None}
+    stats = {"measured": 0, "skipped": 0, "unranked": 0, "rows": 0, "catalysts": 0, "stopped": None,
+             "unmeasured": []}
     for i in range(0, len(tickers), BATCH):
         if clock() > deadline:
             stats["stopped"] = "deadline"
+            stats["skipped"] += len(tickers) - i
+            break
+        if over_memory():                # before every batch, the first too; the next pass, a fresh process, goes on
+            stats["stopped"] = "memory"
             stats["skipped"] += len(tickers) - i
             break
         batch = tickers[i:i + BATCH]
@@ -126,6 +138,7 @@ def measure_all(tickers: List[str], *, prices, calendar: dict, keys: List[str], 
             s = got.get(t)
             if s is None or len(s) < 500:
                 stats["skipped"] += 1
+                stats["unmeasured"].append(t)
                 continue
             s = pd.Series(s).astype(float)
             s.index = pd.DatetimeIndex(s.index).tz_localize(None) if getattr(s.index, "tz", None) else pd.DatetimeIndex(s.index)
@@ -134,28 +147,53 @@ def measure_all(tickers: List[str], *, prices, calendar: dict, keys: List[str], 
             inp = cat.earnings_inputs(f, s.index, is_fund(t)) if earnings is not None else (s.index.min(), None)
             if inp is None:                     # earnings dates too incomplete to clean its macro figures
                 stats["unranked"] += 1
+                stats["unmeasured"].append(t)
                 continue
             first, w = inp
             got_r = cat.measure_ticker(r[r.index >= first], mret, sets, np.random.default_rng(seed(t)), keys=keys,
                                        earnings=w)
             if not got_r:
                 stats["skipped"] += 1
+                stats["unmeasured"].append(t)
                 continue
             rows += rows_for(t, got_r, today.isoformat())
             stats["measured"] += 1
             stats["catalysts"] += sum(1 for k, v in got_r.items() if v["catalyst"])
         stats["rows"] += store_fn(rows)
+        del got, rows
+        try:
+            from utils.memory import release_memory
+            release_memory()            # hand the batch's heap back, or RSS only ratchets up
+        except Exception:
+            pass
         print(f"[catalysts] {min(i + BATCH, len(tickers))}/{len(tickers)} measured={stats['measured']} "
               f"skipped={stats['skipped']}", flush=True)
     return stats
 
 
-def main(argv: Optional[List[str]] = None) -> int:
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--limit", type=int, default=None)
-    ap.add_argument("--deadline-min", type=float, default=DEADLINE_MIN)
-    args = ap.parse_args(argv if argv is not None else [])
+def _rss_mb() -> float:
+    from cron.score_universe import _rss_mb as rss
+    return rss()
 
+
+def _pid_rss_mb(pid: int) -> float:
+    """Another process's current resident memory (Linux /proc), 0 if unknown."""
+    import os
+    try:
+        with open(f"/proc/{pid}/statm") as fh:
+            return int(fh.read().split()[1]) * os.sysconf("SC_PAGE_SIZE") / 1e6
+    except Exception:
+        return 0.0
+
+
+def container_mb(own: float, parent: float) -> float:
+    """What Render counts: this pass AND the run_group process waiting on it (which holds the
+    earlier jobs' imports). The pass alone looked safe on 2026-12-08 while the two together crossed 512MB."""
+    return own + parent
+
+
+def _one_pass(args) -> dict:
+    """Measure stalest-first until the memory guard or the deadline; store each batch as it goes."""
     from utils import catalysts as cat
     from utils import event_calendar as ec
     from utils.fetchers import fetch_prices_batch
@@ -163,25 +201,30 @@ def main(argv: Optional[List[str]] = None) -> int:
     today = datetime.now(timezone.utc).date()
     keys = sorted((cat.load_summary().get("events") or {}).keys())
     if not keys:
-        print("[catalysts] no catalyst_summary.json: nothing to measure", file=sys.stderr, flush=True)
-        return 1
-    last = _last_measured()
-    tickers = plan(universe(), last, today)
-    done = [t for t in universe() if t.upper() in last and t not in tickers]
+        return {"error": "no catalyst_summary.json", "targets": 0, "measured": 0}
+    skip = {x for x in args.skip.split(",") if x}
+    tickers = [t for t in plan(universe(), _last_measured(), today) if t not in skip]
     if args.limit:
         tickers = tickers[:args.limit]
-    print(f"[catalysts] {len(tickers)} to measure ({len(done)} already this week), event types {keys}", flush=True)
+    print(f"[catalysts] pass: {len(tickers)} to measure, rss {_rss_mb():.0f}MB", flush=True)
     if not tickers:
-        return 0
+        return {"targets": 0, "measured": 0}
 
     def prices(batch, start, end):
         try:
             return fetch_prices_batch(batch, start, end)
         finally:
             try:
-                fetch_prices_batch.clear()      # a weekly run never reuses a batch; keep memory flat
+                fetch_prices_batch.clear()      # a weekly run never reuses a batch
             except Exception:
                 pass
+
+    import os
+    ppid = os.getppid()
+
+    def parent_mb():        # the supervisor, and above it run_group, when they are this pass's parents
+        return _pid_rss_mb(ppid) + _pid_rss_mb(int(open(f"/proc/{ppid}/stat").read().split()[3])) \
+            if os.path.exists(f"/proc/{ppid}/stat") else 0.0
 
     from utils import earnings_dates as ed
     history = ed.load_snapshot()
@@ -202,10 +245,95 @@ def main(argv: Optional[List[str]] = None) -> int:
         return rows
 
     stats = measure_all(tickers, prices=prices, calendar=ec.calendar(today), keys=keys, today=today,
-                        deadline=time.monotonic() + args.deadline_min * 60, earnings=earnings)
-    stats["edgar_failed"] = len(fresh_fail)
-    print(f"[catalysts] done {stats}", flush=True)
-    return 0 if stats["measured"] else 1
+                        deadline=time.monotonic() + args.deadline_min * 60, earnings=earnings,
+                        over_memory=lambda: container_mb(_rss_mb(), parent_mb()) > args.max_rss_mb - HEADROOM_MB)
+    stats.update(targets=len(tickers), edgar_failed=len(fresh_fail), rss_mb=round(_rss_mb()),
+                 container_mb=round(container_mb(_rss_mb(), parent_mb())))
+    print(f"[catalysts] pass done {stats}", flush=True)
+    return stats
+
+
+def _run_pass_subprocess(argv: List[str], timeout_s: float) -> Optional[dict]:
+    """One pass in a fresh interpreter (its memory goes back to the OS when it exits)."""
+    import json
+    import os
+    import subprocess
+    import tempfile
+    with tempfile.NamedTemporaryFile(suffix=".json", delete=False) as fh:
+        path = fh.name
+    try:
+        subprocess.run([sys.executable, "-m", "cron.measure_catalysts", *argv, "--status-file", path],
+                       check=False, timeout=timeout_s, cwd=str(_here))
+        with open(path, "r", encoding="utf-8") as fh:
+            return json.load(fh)
+    except Exception as exc:
+        print(f"[catalysts] pass failed: {type(exc).__name__}: {str(exc)[:120]}", flush=True)
+        return None
+    finally:
+        try:
+            os.unlink(path)
+        except OSError:
+            pass
+
+
+def supervise(args, run_pass=_run_pass_subprocess, clock=time.monotonic) -> dict:
+    """Passes in fresh processes until every stock is fresh, a pass makes no progress or dies, or time is up.
+
+    Live on 2026-12-08 the job ran in run_group's process, after five other jobs, and
+    Render killed it for memory at ~600 of 948 stocks; nothing after it in the group ran."""
+    deadline = clock() + args.deadline_min * 60
+    total = {"passes": 0, "measured": 0, "stop": "passes"}
+    skip: set = set()
+    for n in range(1, args.passes + 1):
+        left = (deadline - clock()) / 60
+        if left <= 1:
+            total["stop"] = "deadline"
+            break
+        argv = ["--one-pass", "--deadline-min", str(max(1, int(left))), "--max-rss-mb", str(args.max_rss_mb)]
+        if skip:        # stocks a pass could not measure (no prices, earnings filings too incomplete): once a run
+            argv += ["--skip", ",".join(sorted(skip))]
+        if args.limit:
+            argv += ["--limit", str(args.limit)]
+        st = run_pass(argv, max(60.0, left * 60))
+        if st is None:
+            total["stop"] = "pass_died"
+            break
+        total["passes"] = n
+        total["measured"] += int(st.get("measured", 0))
+        skip |= set(st.get("unmeasured", []))
+        if int(st.get("targets", 0)) == 0:
+            total["stop"] = "everything_fresh"
+            break
+        if int(st.get("measured", 0)) == 0:
+            total["stop"] = "no_progress"
+            break
+        if st.get("stopped") not in ("memory",):    # it finished its list, or hit the deadline
+            total["stop"] = st.get("stopped") or "done"
+            break
+    print(f"[catalysts] supervisor {total}", flush=True)
+    return total
+
+
+def main(argv: Optional[List[str]] = None) -> int:
+    import os
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--limit", type=int, default=None)
+    ap.add_argument("--deadline-min", type=float, default=DEADLINE_MIN)
+    ap.add_argument("--passes", type=int, default=12)
+    ap.add_argument("--max-rss-mb", type=float, default=float(os.environ.get("CATALYSTS_MAX_RSS_MB", "440")))
+    ap.add_argument("--one-pass", action="store_true")
+    ap.add_argument("--status-file", default="")
+    ap.add_argument("--skip", default="")
+    args = ap.parse_args(argv if argv is not None else [])
+    if args.one_pass:
+        st = _one_pass(args)
+        if args.status_file:
+            import json
+            with open(args.status_file, "w", encoding="utf-8") as fh:
+                json.dump(st, fh)
+        return 0
+    total = supervise(args)
+    return 0 if total["measured"] or total["stop"] == "everything_fresh" else 1
 
 
 if __name__ == "__main__":

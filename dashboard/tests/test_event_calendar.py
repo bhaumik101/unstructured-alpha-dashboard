@@ -142,3 +142,22 @@ def test_meetings_spanning_two_months_take_the_second_months_day():
     assert got[0] == "2017-02-01"
     later = html[html.index('<h5 class="x">April'):]
     assert [r["date"] for r in ec.fomc_from_historical(later, 2019)] == ["2019-05-01"]   # the call is not a decision
+
+
+def test_first_prints_from_fred_api_in_one_request():
+    import json as _json
+    obs = [  # an observation already out when the window opens, a first print, its later revision, a new print
+        {"realtime_start": "2026-07-10", "realtime_end": "9999-12-31", "date": "2026-08-01", "value": "320.1"},
+        {"realtime_start": "2026-10-15", "realtime_end": "2026-11-12", "date": "2026-09-01", "value": "321.0"},
+        {"realtime_start": "2026-11-13", "realtime_end": "9999-12-31", "date": "2026-09-01", "value": "321.2"},
+        {"realtime_start": "2026-11-13", "realtime_end": "9999-12-31", "date": "2026-10-01", "value": "322.0"},
+        {"realtime_start": "2026-11-20", "realtime_end": "9999-12-31", "date": "2026-11-01", "value": "."},
+    ]
+    urls = []
+
+    def get(url):
+        urls.append(url)
+        return _json.dumps({"observations": obs})
+    got = ec.first_prints_fred("CPIAUCSL", date(2026, 9, 8), date(2026, 12, 8), "k", get)
+    assert [(r["date"], r["period"]) for r in got] == [("2026-10-15", "2026-09-01"), ("2026-11-13", "2026-10-01")]
+    assert len(urls) == 1 and "realtime_start=2026-07-10" in urls[0] and "series_id=CPIAUCSL" in urls[0]

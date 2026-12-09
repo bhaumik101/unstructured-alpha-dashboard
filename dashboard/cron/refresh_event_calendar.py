@@ -45,9 +45,12 @@ def _store(rows_by_key: dict) -> int:
 def main() -> int:
     today = date.today()
     got, failed = {}, []
+    key = os.environ.get("FRED_API_KEY", "")
     for e in ec.EVENT_TYPES:
         try:
-            if e.source == "alfred":
+            if e.source == "alfred" and key:     # one small request per series
+                got[e.key] = ec.first_prints_fred(e.series_id, today - timedelta(days=120), today, key)
+            elif e.source == "alfred":
                 got[e.key] = ec.first_prints(e.series_id, today - timedelta(days=120), today)
             elif e.source == "fomc":
                 got[e.key] = ec.fomc_from_calendar(ec.http_get(ec.FED_CALENDAR))
@@ -62,7 +65,6 @@ def main() -> int:
         except Exception as exc:
             failed.append(e.key)
             print(f"[calendar] {e.key}: {type(exc).__name__}: {str(exc)[:140]}", file=sys.stderr, flush=True)
-    key = os.environ.get("FRED_API_KEY", "")
     if key:
         for e in (x for x in ec.EVENT_TYPES if x.source == "alfred"):
             try:
