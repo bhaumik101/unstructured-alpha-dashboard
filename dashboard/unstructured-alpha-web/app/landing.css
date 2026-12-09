@@ -321,7 +321,7 @@
 .lp-xr-head { margin: 8px 0 12px; font-size: 15px; line-height: 1.5; color: var(--lp-ink-2); }
 .lp-xr-head b { color: var(--lp-ink); }
 .lp-xr-bars { list-style: none; margin: 0; padding: 0; }
-.lp-xr-bars li { display: grid; grid-template-columns: 160px 1fr 64px; gap: 14px; align-items: center; padding: 8px 0; font-size: 14px; color: var(--lp-ink-2); border-top: 1px solid var(--lp-line); }
+.lp-xr-bars li { display: grid; grid-template-columns: 150px 1fr 60px 64px; gap: 14px; align-items: center; padding: 8px 0; font-size: 14px; color: var(--lp-ink-2); border-top: 1px solid var(--lp-line); }
 .lp-xr-bars li:first-child { border-top: 0; }
 .lp-xr-bars b { text-align: right; font-variant-numeric: tabular-nums; color: var(--lp-ink); font-weight: 650; }
 .lp-xr-track { position: relative; height: 10px; }
@@ -330,7 +330,7 @@
 .lp-xr-note { margin: 12px 0 16px; font-size: 12.5px; line-height: 1.5; color: var(--lp-ink-3); }
 .lp-xr-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 @media (prefers-reduced-motion: reduce) { .lp-xr-track i, .lp-xr-presets button { transition: none; } }
-@media (max-width: 520px) { .lp-xr { padding: 16px; } .lp-xr-bars li { grid-template-columns: 1fr 64px; gap: 6px 12px; } .lp-xr-track { grid-column: 1 / -1; order: 3; } }
+@media (max-width: 520px) { .lp-xr { padding: 16px; } .lp-xr-bars li { grid-template-columns: 1fr 60px 64px; gap: 6px 12px; } .lp-xr-track { grid-column: 1 / -1; order: 3; } }
 
 /* Steps: numbered, ruled, no boxes. */
 .lp-steps { list-style: none; margin: 48px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px; }
@@ -775,3 +775,13 @@
 @media (max-width: 560px) { .lp-cmp { grid-template-columns: 1fr; } .lp-cmp-ours { order: -1; } }
 
 .lp-price-advisers { margin-top: 18px; }
+
+/* Dollar figures on the hero X-ray (2026-12-09) */
+.lp-xr-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+.lp-xr-top .lp-xr-eyebrow { margin: 0; }
+.lp-xr-amount { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--lp-ink-3); }
+.lp-xr-amount select { font: inherit; font-size: 13px; font-variant-numeric: tabular-nums; color: var(--lp-ink); background: transparent;
+  border: 1px solid var(--lp-line); border-radius: 8px; padding: 5px 8px; min-height: 32px; cursor: pointer; }
+.lp-xr-amount select:focus-visible { outline: 2px solid var(--lp-act); outline-offset: 2px; }
+.lp-xr-amount option { color: #13213a; }
+.lp-xr-bars b.lp-xr-usd { color: var(--lp-ink-2); font-weight: 600; }

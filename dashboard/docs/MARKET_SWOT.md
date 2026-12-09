@@ -82,8 +82,7 @@ the dollar, oil and credit found research commentary and one patent, not a produ
    at the edge in under a second, instead of a handoff to the 4-second app.
 2. (Deferred 2026-12-09, owner's call) Advisor kit. The Advisor tier is faded from the landing
    and pricing until there are paying Pro users and a fuller product; revisit then.
-3. Translate each exposure into a decision ("if rates rise 0.25 pt, this portfolio has
-   typically moved about $X per $10,000") on the landing's sample card.
+3. Done 2026-12-09: each exposure in dollars on a chosen amount on the hero X-ray.
 4. A shorter landing: fold the map, the click-a-mix and the free-tools sections into one
    interactive block.
 5. Earnings-reaction pages per stock as a free SEO hook.

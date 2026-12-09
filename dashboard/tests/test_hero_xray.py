@@ -85,3 +85,22 @@ def test_the_hero_arithmetic_matches_the_xray_rules(tmp_path):
     got = json.loads(r.stdout)
     assert got == [_python(["AAA", "BBB"]), _python(["AAA", "VOO"]), _python(["AAA"])]
     assert got[0] == [-0.5, None] and got[1] == [-1.0, 0.5]       # BBB lacks oil; VOO counts zero
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="needs node")
+def test_dollar_figures_are_the_percentage_applied_to_the_amount(tmp_path):
+    """2026-12-09: the hero shows each move in dollars on a chosen amount, rounded to $10 at
+    and above $100 so it claims no more precision than the reading."""
+    runner = tmp_path / "usd.ts"
+    runner.write_text(
+        f"import {{ dollars, money, AMOUNTS }} from '{(WEB / 'app' / 'blend.ts').as_posix()}';\n"
+        "console.log(JSON.stringify([dollars(-1.5, 10000), dollars(0.77, 10000), dollars(0.05, 10000),"
+        " dollars(0.004, 10000), dollars(-1.5, 250000), money(250000), AMOUNTS[0], dollars(-1.46, 100000)]));\n")
+    r = subprocess.run(["node", "--experimental-strip-types", "--no-warnings", str(runner)],
+                       capture_output=True, text=True)
+    if r.returncode and "experimental-strip-types" in r.stderr:
+        pytest.skip("this node cannot run TypeScript directly")
+    assert r.returncode == 0, r.stderr
+    # -1.46 is shown as -1.5%, so its dollars follow the shown figure: -$1,500 on $100,000, not -$1,460.
+    assert json.loads(r.stdout) == ["−$150", "+$77", "+$5", "$0", "−$3,750", "$250,000", 10000, "−$1,500"]
+    assert "dollars(top.value, amount)" in HERO and "dollars(r.value, amount)" in HERO
