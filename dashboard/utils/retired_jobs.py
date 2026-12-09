@@ -23,6 +23,7 @@ RETIRED = frozenset({
     "tweet_signal_flips",
     "send_weekly_brief",
     "send_brief_subscribers",
+    "grow_universe",            # Confluence Score pre-warm (retired 2026-12-09)
 })
 
 

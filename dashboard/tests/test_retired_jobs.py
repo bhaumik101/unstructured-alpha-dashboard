@@ -40,7 +40,7 @@ def test_every_retired_job_exits_before_its_first_import():
 
 
 def test_the_current_product_jobs_are_not_retired():
-    for job in ("measure_library", "send_exposure_weekly", "grow_universe", "track_record"):
+    for job in ("measure_library", "send_exposure_weekly", "measure_catalysts", "track_record"):
         assert job not in RETIRED
 
 

@@ -364,3 +364,14 @@ def test_memory_guard_counts_the_waiting_parent_processes():
     assert mc.container_mb(300, 250) == 550                     # each alone under 440, together over
     import os
     assert mc._pid_rss_mb(os.getpid()) > 10 and mc._pid_rss_mb(10 ** 9) == 0.0
+
+
+def test_weekly_jobs_run_each_in_their_own_process_and_failures_still_count(monkeypatch):
+    from cron import run_group as rg
+    assert "cron.grow_universe" not in rg.GROUPS["weekly-universe"]
+    ran = []
+    rc = rg.run_group("weekly-universe", run_isolated=lambda m: ran.append(m) or (1 if m.endswith("event_calendar") else 0))
+    assert ran == list(rg.GROUPS["weekly-universe"]) and rc == 1          # one failure fails the group
+    import importlib
+    monkeypatch.setattr(importlib, "import_module", lambda m: (_ for _ in ()).throw(AssertionError("in-process")))
+    assert rg.run_group("weekly-universe", run_isolated=lambda m: 0) == 0  # nothing imported in-process

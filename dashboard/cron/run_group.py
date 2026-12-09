@@ -40,7 +40,7 @@ GROUPS = {
     # does not need the headroom back.
     "weekly-universe": (
         "cron.measure_library",
-        "cron.grow_universe",
+        # cron.grow_universe retired 2026-12-09 (utils/retired_jobs.py).
         # Announces the re-measured pages to search engines (IndexNow). After
         # the library, so every page it names already carries the new week.
         "cron.ping_indexnow",
@@ -68,13 +68,29 @@ GROUPS = {
 }
 
 
-def run_group(name: str) -> int:
+# Groups whose jobs each run in a fresh interpreter. Render counts every process in the
+# container against 512MB, and a job run in-process leaves its imports and caches in
+# run_group's own process: on 2026-12-09 the catalyst job's memory guard (which counts
+# its parents) found no room left and measured nothing. Every module in these groups
+# exits with its main()'s return code, so failures still count.
+ISOLATED_GROUPS = frozenset({"weekly-universe"})
+
+
+def _run_in_subprocess(module_name: str) -> int:
+    import subprocess
+    from pathlib import Path
+    return subprocess.run([sys.executable, "-m", module_name],
+                          cwd=str(Path(__file__).resolve().parent.parent)).returncode
+
+
+def run_group(name: str, run_isolated=_run_in_subprocess) -> int:
     failures: list[str] = []
     for module_name in GROUPS[name]:
         label = module_name.rsplit(".", 1)[-1]
         print(f"[cron-group] starting group={name} job={label}", flush=True)
         try:
-            rc = importlib.import_module(module_name).main()
+            rc = (run_isolated(module_name) if name in ISOLATED_GROUPS
+                  else importlib.import_module(module_name).main())
             # A job may report failure by RETURNING non-zero rather than
             # raising -- cron/check_data_freshness.py does exactly that, and so
             # does check_public_surfaces. Ignoring the return value meant a
