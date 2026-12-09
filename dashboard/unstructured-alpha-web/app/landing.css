@@ -381,7 +381,7 @@
 .lp-series code { font-family: var(--lp-mono); font-size: 12.5px; color: var(--lp-ink-3); }
 
 /* ── pricing: aligned columns ───────────────────────────────────────────── */
-.lp-prices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 40px; align-items: stretch; }
+.lp-prices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 880px; gap: 16px; margin-top: 40px; align-items: stretch; }
 .lp-price { display: grid; grid-template-rows: auto auto 40px auto 1fr; background: var(--lp-raised); border: 1px solid var(--lp-line); border-radius: 16px; padding: 28px; }
 .lp-price-name { font-size: 15px; font-weight: 650; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .lp-price-tag { font-family: var(--lp-mono); font-size: 11px; font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase; color: var(--lp-link); }
@@ -773,3 +773,5 @@
 .lp-cmp-note { margin-top: 6px; }
 @media (max-width: 960px) { .lp-cmp { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 560px) { .lp-cmp { grid-template-columns: 1fr; } .lp-cmp-ours { order: -1; } }
+
+.lp-price-advisers { margin-top: 18px; }

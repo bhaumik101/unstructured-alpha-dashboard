@@ -8,7 +8,7 @@ const SITE_URL = "https://www.unstructuredalpha.com";
 const OG_IMAGE = `${SITE_URL}/og-image.png`;
 
 const DESCRIPTION =
-  "See which economic forces a portfolio is exposed to — interest rates, inflation, the dollar, oil and credit spreads — with the uncertainty shown on every number. Built for advisers. Not a forecast.";
+  "See which economic forces a portfolio is exposed to — interest rates, inflation, the dollar, oil and credit spreads — with the uncertainty shown on every number. Free to start. Not a forecast.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -174,7 +174,7 @@ export default function RootLayout({
               "@type": "FAQPage",
               "mainEntity": [
                 { "@type": "Question", "name": "Is Unstructured Alpha a forecast?", "acceptedAnswer": { "@type": "Answer", "text": "No. It describes how a portfolio has moved alongside interest rates, inflation expectations, the dollar, oil and credit spreads over the past three years, with a 90% range and an evidence label on every number. It does not predict returns." } },
-                { "@type": "Question", "name": "How much does Unstructured Alpha cost?", "acceptedAnswer": { "@type": "Answer", "text": "The exposure report for one portfolio is free, with no account needed for the first report. Investor Pro is $20/month at early-access pricing. An advisor pilot is available on request." } },
+                { "@type": "Question", "name": "How much does Unstructured Alpha cost?", "acceptedAnswer": { "@type": "Answer", "text": "The exposure report for one portfolio is free, with no account needed for the first report. Investor Pro is $20/month at early-access pricing." } },
                 { "@type": "Question", "name": "Where does the data come from?", "acceptedAnswer": { "@type": "Answer", "text": "Economic series come from the Federal Reserve Bank of St. Louis (FRED); prices come from Yahoo Finance and include dividends. Unavailable data is left out and named, never filled in." } }
               ]
             })

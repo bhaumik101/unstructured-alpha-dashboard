@@ -38,9 +38,10 @@ def _tier(name: str, price: str, sub: str, now: list[str], later: list[str],
           *, badge: str = "") -> str:
     """One pricing card. `badge` turns it navy, as on the landing page.
 
-    The landing page features the Advisor pilot, because advisers are the
-    customer this product is being built for. The two pages must feature the
-    same one or they are selling different things.
+    Investor Pro is the featured plan here and on the landing page (the two pages
+    must feature the same one or they are selling different things). The Advisor
+    tier is faded since 2026-12-09, until there are paying Pro users and a fuller
+    product: no card and no price, one line for anyone who asks.
     """
     items = "".join(f"<li>{i}</li>" for i in now)
     later_html = ""
@@ -74,7 +75,7 @@ st.markdown(
     ".st-key-pricing_tiers .uar-tier{margin-top:16px!important;height:calc(100% - 16px)!important;}"
     "</style>", unsafe_allow_html=True)
 _tiers = st.container(key="pricing_tiers")
-free_col, pro_col, adv_col = _tiers.columns(3)
+free_col, pro_col = _tiers.columns(2)
 with free_col:
     st.markdown(_tier("Free", "$0", "No card needed", [
         f"Exposure report for one portfolio, up to {ui.FREE_MAX_HOLDINGS} holdings",
@@ -98,7 +99,7 @@ with pro_col:
         "Everything in Free",
     ], [
         "Exposure threshold alerts",
-    ]), unsafe_allow_html=True)
+    ], badge="Early access"), unsafe_allow_html=True)
     user = st.session_state.get("user")
     try:
         from utils.billing import effective_is_pro
@@ -135,13 +136,7 @@ with pro_col:
             except Exception:
                 st.error("Checkout isn't available right now. Nothing was charged; please try again later.")
 
-with adv_col:
-    st.markdown(_tier("Advisor pilot", "$149 / month", "Small pilot · first month free", [
-        "Unlimited client portfolios, saved and switched from the report",
-        "Client-ready explanations for review meetings",
-        "Built with you: tell us what your clients ask",
-    ], [], badge="For advisers"), unsafe_allow_html=True)
-    st.link_button("Ask about the pilot", f"mailto:{PILOT_EMAIL}?subject=Advisor%20pilot", width="stretch")
-
+st.markdown(f'<p class="uar-sub" style="margin-top:14px">Advising clients? '
+            f'<a href="mailto:{PILOT_EMAIL}?subject=Advisers">Write to us</a>.</p>', unsafe_allow_html=True)
 st.caption("Unstructured Alpha is an educational and informational tool, not investment advice.")
 ui.render_report_footer()

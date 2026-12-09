@@ -129,7 +129,7 @@ const FAQ_ITEMS = [
   },
   {
     q: "Can advisers use this with clients?",
-    a: "That is who we are building it for. We are running a small pilot with independent advisers to learn what a client-ready report needs. If you are an adviser, get in touch below.",
+    a: "Investor Pro includes a one-page client summary, ready to print or save as a PDF. If you advise clients and need more than that, write to us.",
   },
   {
     q: "Is this investment advice?",
@@ -431,7 +431,7 @@ const COMPARE: { name: string; question: string; points: string[]; who: string; 
     points: ["Rates, inflation, the dollar, oil and credit, from your holdings' own prices",
              "Every number with a 90% range and an evidence label",
              "A published out-of-sample record, failures included"],
-    who: "Advisers and self-directed investors, free to start", ours: true },
+    who: "Self-directed investors, free to start", ours: true },
 ];
 
 export default function Landing({ xray }: { xray: XrayFeed | null }) {
@@ -704,14 +704,14 @@ export default function Landing({ xray }: { xray: XrayFeed | null }) {
             </div>
             <div>
               <p className="lp-kicker">Who it is for</p>
-              <h3 className="lp-h3 lp-h3-lg">Advisers first.</h3>
-              <p className="lp-body">
-                <strong>Independent advisers and small RIAs:</strong> show a client, on one page, why their
-                portfolio moves when rates or oil move and which holdings cause it.
-              </p>
+              <h3 className="lp-h3 lp-h3-lg">Investors who want to see inside the mix.</h3>
               <p className="lp-body">
                 <strong>Self-directed investors:</strong> check whether a portfolio that looks diversified
                 is quietly concentrated in one economic force.
+              </p>
+              <p className="lp-body">
+                <strong>Anyone explaining a portfolio:</strong> show, on one page, why it moves when rates
+                or oil move and which holdings cause it.
               </p>
             </div>
           </div>
@@ -803,12 +803,12 @@ export default function Landing({ xray }: { xray: XrayFeed | null }) {
                   <li>Public methodology and research record</li>
                 </ul>
               </div>
-              <div className="lp-price">
+              <div className="lp-price lp-price-feature">
                 <div className="lp-price-name">Investor Pro</div>
                 <div className="lp-price-amount">$20<span className="lp-small"> / month</span></div>
                 <div className="lp-small">Cancel anytime</div>
                 <a href={appUrl("/pricing", "pro_plan")} onClick={() => recordAppOpen("pro_plan")}
-                   className="lp-btn lp-btn-secondary">See Investor Pro</a>
+                   className="lp-btn lp-btn-primary">See Investor Pro</a>
                 <ul>
                   <li>Measure up to 60 holdings per portfolio, instead of 15</li>
                   <li>Save up to 3 portfolios and switch between them</li>
@@ -818,19 +818,12 @@ export default function Landing({ xray }: { xray: XrayFeed | null }) {
                   <li>Everything in Free</li>
                 </ul>
               </div>
-              <div className="lp-price lp-price-feature">
-                <div className="lp-price-name">Advisor pilot <span className="lp-price-tag">For advisers</span></div>
-                <div className="lp-price-amount">$149<span className="lp-small"> / month</span></div>
-                <div className="lp-small">Small pilot · first month free</div>
-                <a href={`mailto:${PILOT_EMAIL}?subject=Advisor%20pilot`} onClick={() => recordAppOpen("advisor_pilot")}
-                   className="lp-btn lp-btn-secondary">Ask about the pilot</a>
-                <ul>
-                  <li>Unlimited client portfolios, saved and switched from the report</li>
-                  <li>Client-ready explanations for review meetings</li>
-                  <li>Built with you: tell us what your clients ask</li>
-                </ul>
-              </div>
             </div>
+            {/* The Advisor tier is faded (2026-12-09) until there are paying Pro users and a fuller
+                product: no price or pitch here, one line for anyone who asks. */}
+            <p className="lp-small lp-price-advisers">
+              Advising clients? <a className="lp-textlink" href={`mailto:${PILOT_EMAIL}?subject=Advisers`}>Write to us</a>.
+            </p>
           </div>
         </section>
 
