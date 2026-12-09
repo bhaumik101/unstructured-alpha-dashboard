@@ -375,3 +375,20 @@ def test_weekly_jobs_run_each_in_their_own_process_and_failures_still_count(monk
     import importlib
     monkeypatch.setattr(importlib, "import_module", lambda m: (_ for _ in ()).throw(AssertionError("in-process")))
     assert rg.run_group("weekly-universe", run_isolated=lambda m: 0) == 0  # nothing imported in-process
+
+
+def test_weekly_job_retries_the_market_series_when_yahoo_throttles(monkeypatch):
+    idx = pd.bdate_range("2015-01-01", "2024-12-31")
+    px = pd.Series(100 * np.exp(np.cumsum(np.random.default_rng(1).normal(0, 0.01, len(idx)))), index=idx)
+    from cron import measure_catalysts as mc
+    calls, waits = [], []
+
+    def prices(b, s, e):
+        calls.append(b)
+        return {} if len(calls) < 3 else {t: px for t in b}
+    st = mc.measure_all([], prices=prices, calendar={}, keys=["jobs"], today=date(2025, 1, 2), deadline=1e18,
+                        store_fn=len, sleep=waits.append)
+    assert "error" not in st and len(calls) == 3 and waits == [30, 90]
+    st = mc.measure_all([], prices=lambda b, s, e: {}, calendar={}, keys=["jobs"], today=date(2025, 1, 2),
+                        deadline=1e18, store_fn=len, sleep=lambda w: None)
+    assert st["error"] == "no market series"

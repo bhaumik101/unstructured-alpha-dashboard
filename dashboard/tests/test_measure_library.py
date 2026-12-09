@@ -391,6 +391,14 @@ def test_an_outage_from_the_first_pass_fails_the_run():
     assert rc == 1 and len(calls) == 1
 
 
+def test_a_rerun_left_only_unmeasurable_stocks_is_not_a_failure():
+    """Live 2026-12-09: a same-week rerun found only 13 stale stocks, all delisted or too new."""
+    rc, _ = _passes([{"targets": 13, "measured": 0, "failed": 13}])
+    assert rc == 0
+    rc, _ = _passes([{"targets": 13, "measured": 0, "failed": 5}])      # some were not even tried: outage
+    assert rc == 1
+
+
 def test_a_week_with_nothing_to_do_is_not_a_failure():
     rc, calls = _passes([{"targets": 0, "measured": 0, "stop": "fresh"}])
     assert rc == 0

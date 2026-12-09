@@ -257,6 +257,7 @@ def run(targets: List[Target], *, prices_batch, series, record, end, batch_size:
 PASS_CAPACITY = 50          # stocks per pass before the memory guard, live on Render (2026-12-08)
 PASS_MINUTES = 3            # ~2 minutes measuring + a fresh interpreter's imports
 DEFAULT_PASSES = int(os.environ.get("MEASURE_PASSES", "24"))
+ONLY_UNMEASURABLE_MAX = 30  # a pass whose few targets ALL failed individually; a real outage leaves hundreds stale
 DEFAULT_DEADLINE_MIN = int(os.environ.get("MEASURE_DEADLINE_MIN", "75"))
 
 
@@ -402,11 +403,16 @@ def _supervise(args: argparse.Namespace, run_pass=_run_pass_subprocess,
             reason = "everything_fresh"
             break
         if int(st.get("measured", 0)) == 0:
-            reason = "no_progress"
+            # Every remaining target was tried and failed on its own (delisted, renamed, under
+            # two years of prices): nothing measurable is left, which is not an outage. Live on
+            # 2026-12-09 a same-week rerun found only 13 such stocks stale and exited 1.
+            only = int(st.get("targets", 0)) <= ONLY_UNMEASURABLE_MAX and \
+                int(st.get("failed", 0)) >= int(st.get("targets", 0))
+            reason = "only_unmeasurable" if only else "no_progress"
             break
     _log("supervisor_summary", stop=reason, **total)
     # Same contract as a single pass: measuring nothing while work existed is an outage.
-    return 1 if total["measured"] == 0 and reason != "everything_fresh" else 0
+    return 1 if total["measured"] == 0 and reason not in ("everything_fresh", "only_unmeasurable") else 0
 
 
 if __name__ == "__main__":
