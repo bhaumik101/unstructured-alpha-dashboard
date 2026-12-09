@@ -8,7 +8,7 @@
 // the static example it replaces -- never invented numbers.
 
 import { useEffect, useState, type ReactNode } from 'react';
-import { biggest, blend, known, type XrayFeed } from './blend';
+import { AMOUNTS, biggest, blend, dollars, known, money, type XrayFeed } from './blend';
 import { pct } from './LiveMovers';
 
 const APP_URL = "https://app.unstructuredalpha.com";
@@ -47,6 +47,7 @@ export default function HeroXray({ fallback, initial = null }: { fallback: React
   const [preset, setPreset] = useState<string>(PRESETS[0][0]);
   const [entry, setEntry] = useState("");
   const [say, setSay] = useState("");
+  const [amount, setAmount] = useState<number>(AMOUNTS[0]);
 
   useEffect(() => {
     let live = true;
@@ -78,7 +79,16 @@ export default function HeroXray({ fallback, initial = null }: { fallback: React
 
   return (
     <div className="lp-xr" aria-labelledby="lp-xr-title">
-      <p className="lp-xr-eyebrow" id="lp-xr-title">Live portfolio X-ray · equal weight</p>
+      <div className="lp-xr-top">
+        <p className="lp-xr-eyebrow" id="lp-xr-title">Live portfolio X-ray · equal weight</p>
+        <label className="lp-xr-amount">
+          <span>On</span>
+          <select value={amount} aria-label="Portfolio size for the dollar figures"
+                  onChange={(e) => { setAmount(Number(e.target.value)); recordHeroUse(); }}>
+            {AMOUNTS.map((a) => <option key={a} value={a}>{money(a)}</option>)}
+          </select>
+        </label>
+      </div>
       <div className="lp-xr-presets" role="group" aria-label="Starter mixes">
         {PRESETS.map(([name, ts]) => (
           <button key={name} type="button" aria-pressed={preset === name}
@@ -104,7 +114,7 @@ export default function HeroXray({ fallback, initial = null }: { fallback: React
       {top ? (
         <p className="lp-xr-head">
           Biggest driver: <b>{lower(top.label)}</b>. In weeks when {top.phrase}, this mix has typically
-          moved <b>{pct(top.value)}</b> beyond the market.
+          moved <b>{pct(top.value)}</b> beyond the market: about <b>{dollars(top.value, amount)}</b> on {money(amount)}.
         </p>
       ) : <p className="lp-xr-head">Add a holding to see its fingerprint.</p>}
       <ul className="lp-xr-bars">
@@ -119,13 +129,15 @@ export default function HeroXray({ fallback, initial = null }: { fallback: React
                                                 : { left: `${(50 - w).toFixed(1)}%`, width: `${w.toFixed(1)}%` }} />}
               </span>
               <b>{r.ok ? pct(r.value) : '—'}</b>
+              <b className="lp-xr-usd">{r.ok ? dollars(r.value, amount) : '—'}</b>
             </li>
           );
         })}
       </ul>
       <p className="lp-xr-note">
         Equal weight. Each figure: the mix&rsquo;s typical weekly move beyond the stock market when that force
-        moved by its standard amount, over three years. Past, not a forecast.
+        moved by its standard amount, over three years, and the same move in dollars on {money(amount)}.
+        Past, not a forecast.
       </p>
       <div className="lp-xr-actions">
         <a className="lp-btn lp-btn-primary lp-btn-sm" href={`/xray#p=${share}`}>Balance it, set weights →</a>

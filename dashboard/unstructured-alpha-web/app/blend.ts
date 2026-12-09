@@ -40,3 +40,24 @@ export function biggest(rows: ForceRow[]): ForceRow | null {
   const ok = rows.filter((r) => r.ok);
   return ok.length ? ok.reduce((a, b) => (Math.abs(b.value) > Math.abs(a.value) ? b : a)) : null;
 }
+
+// A force's typical weekly move in dollars on `amount` (2026-12-09): the percentage applied to
+// the amount, rounded so it does not claim more precision than the reading has (to $10 at and
+// above $100, to $1 below). Same past figure, in money a person recognises; not a forecast.
+export const AMOUNTS = [10000, 50000, 100000, 250000];
+
+export function dollars(pctValue: number, amount: number): string {
+  // From the percentage as displayed (LiveMovers.pct: one decimal at or above 0.95, else two),
+  // so the dollars always agree with the % beside them: -1.46 shows as -1.5%, so -$1,500 on $100,000.
+  const d = Math.abs(pctValue) >= 0.95 ? 1 : 2;
+  const shown = Number(pctValue.toFixed(d));
+  const raw = (shown / 100) * amount;
+  const step = Math.abs(raw) >= 100 ? 10 : 1;
+  const v = Math.round(raw / step) * step;
+  if (v === 0) return '$0';
+  return `${v > 0 ? '+' : '−'}$${Math.abs(v).toLocaleString('en-US')}`;
+}
+
+export function money(amount: number): string {
+  return `$${amount.toLocaleString('en-US')}`;
+}
