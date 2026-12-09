@@ -17,7 +17,7 @@ from utils.app_theme import PRODUCT_CSS, _RADII
 _ROOT = Path(__file__).resolve().parent.parent
 _WEB = _ROOT / "unstructured-alpha-web" / "app"
 _LANDING_CSS = (_WEB / "landing.css").read_text(encoding="utf-8")
-_PAGE = (_WEB / "page.tsx").read_text(encoding="utf-8")
+_PAGE = (_WEB / "Landing.tsx").read_text(encoding="utf-8")
 _LAYOUT = (_WEB / "layout.tsx").read_text(encoding="utf-8")
 
 

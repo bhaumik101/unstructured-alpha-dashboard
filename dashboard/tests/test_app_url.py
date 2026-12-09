@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parent.parent
 
 
 def _landing_app_url() -> str:
-    page = (ROOT / "unstructured-alpha-web" / "app" / "page.tsx").read_text(encoding="utf-8")
+    page = (ROOT / "unstructured-alpha-web" / "app" / "Landing.tsx").read_text(encoding="utf-8")
     return re.search(r'const APP_URL = "([^"]+)"', page).group(1)
 
 

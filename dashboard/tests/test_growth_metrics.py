@@ -23,7 +23,7 @@ from utils import exposure_pages as ep
 from utils import growth_metrics as gm
 from utils.growth_metrics import verdict, weekly
 
-PAGE = (Path(__file__).resolve().parent.parent / "unstructured-alpha-web" / "app" / "page.tsx").read_text(encoding="utf-8")
+PAGE = (Path(__file__).resolve().parent.parent / "unstructured-alpha-web" / "app" / "Landing.tsx").read_text(encoding="utf-8")
 
 
 def test_every_click_the_landing_reports_is_one_the_server_keeps():

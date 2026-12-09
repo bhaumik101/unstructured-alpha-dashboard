@@ -22,7 +22,7 @@ APP_SURFACES = [
     for name in ("60_Exposure_Report.py", "61_What_Changed.py", "62_Alerts.py",
                  "63_Methodology.py", "64_Research.py", "65_Pricing.py")
 ] + [DASHBOARD / "utils" / "report_ui.py"]
-SURFACES = [WEB / "page.tsx", WEB / "layout.tsx", *APP_SURFACES]
+SURFACES = [WEB / "Landing.tsx", WEB / "layout.tsx", *APP_SURFACES]
 
 BANNED = [
     r"lead[\s-]?time",
@@ -62,7 +62,7 @@ def test_marketing_surfaces_make_no_predictive_or_unsupported_claims():
 
 
 def test_the_landing_page_says_plainly_that_it_is_not_a_forecast():
-    page = (WEB / "page.tsx").read_text(encoding="utf-8")
+    page = (WEB / "Landing.tsx").read_text(encoding="utf-8")
     assert "not a forecast" in page.lower()
     assert "not investment advice" in page.lower()
 
@@ -71,7 +71,7 @@ def test_unbuilt_paid_features_are_labelled_as_in_development():
     """Pricing must not sell what does not exist yet. Everything on it is built
     as of 2026-11: threshold alerts (utils/exposure_alerts.py) were the last
     item marked in development, so a new unbuilt item needs its own label."""
-    page = (WEB / "page.tsx").read_text(encoding="utf-8")
+    page = (WEB / "Landing.tsx").read_text(encoding="utf-8")
     pricing = page[page.index('id="pricing"'):page.index('id="faq"')]
     assert "Alerts when an exposure crosses a line you set" in pricing
     from pathlib import Path

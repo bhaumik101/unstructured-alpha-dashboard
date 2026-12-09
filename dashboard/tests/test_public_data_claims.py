@@ -30,7 +30,7 @@ DASHBOARD = Path(__file__).resolve().parent.parent
 if str(DASHBOARD) not in sys.path:
     sys.path.insert(0, str(DASHBOARD))
 
-LANDING = DASHBOARD / "unstructured-alpha-web" / "app" / "page.tsx"
+LANDING = DASHBOARD / "unstructured-alpha-web" / "app" / "Landing.tsx"
 
 # Providers advertised in the past that source zero macro signals. Naming any of
 # these as a *signal* source is the specific false claim being prevented.

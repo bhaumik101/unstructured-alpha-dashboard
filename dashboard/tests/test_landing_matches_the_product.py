@@ -17,7 +17,7 @@ if str(_ROOT) not in sys.path:
 
 from utils import exposure as ex  # noqa: E402
 
-PAGE = (_ROOT / "unstructured-alpha-web" / "app" / "page.tsx").read_text(encoding="utf-8")
+PAGE = (_ROOT / "unstructured-alpha-web" / "app" / "Landing.tsx").read_text(encoding="utf-8")
 APP = (_ROOT / "app.py").read_text(encoding="utf-8")
 NEXT = (_ROOT / "unstructured-alpha-web" / "next.config.ts").read_text(encoding="utf-8")
 

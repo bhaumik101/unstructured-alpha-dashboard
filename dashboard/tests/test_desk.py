@@ -55,7 +55,7 @@ def test_the_desk_shows_only_to_a_returning_visitor_and_never_on_the_server():
     comp = (WEB / "Desk.tsx").read_text(encoding="utf-8")
     assert "useSyncExternalStore(subscribe, snapshot, () => null)" in comp
     assert "if (!d || !d.returning) return null;" in comp
-    page = (WEB / "page.tsx").read_text(encoding="utf-8")
+    page = (WEB / "Landing.tsx").read_text(encoding="utf-8")
     assert "<Desk />" in page and page.index("<Desk />") < page.index('aria-labelledby="sample-title"')
 
 

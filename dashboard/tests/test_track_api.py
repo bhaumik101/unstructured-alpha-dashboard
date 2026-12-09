@@ -304,4 +304,4 @@ def test_every_beacon_carries_the_internal_flag():
     web = Path(__file__).resolve().parents[1] / "unstructured-alpha-web" / "app"
     assert _TRACK_JS.count("internal:I||undefined") == 2 and "ua_internal=1" in _TRACK_JS
     assert "internal:I||undefined" in (web / "layout.tsx").read_text()
-    assert "__uaInternal" in (web / "page.tsx").read_text() and "__uaInternal" in (web / "HeroXray.tsx").read_text()
+    assert "__uaInternal" in (web / "Landing.tsx").read_text() and "__uaInternal" in (web / "HeroXray.tsx").read_text()

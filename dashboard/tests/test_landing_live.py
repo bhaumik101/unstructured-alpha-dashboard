@@ -62,7 +62,7 @@ def test_route_is_cached_and_proxied(client):  # noqa: F811
 
 
 def test_the_page_renders_the_demo_and_hides_it_without_data():
-    page = (WEB / "app" / "page.tsx").read_text(encoding="utf-8")
+    page = (WEB / "app" / "Landing.tsx").read_text(encoding="utf-8")
     assert "import LiveMovers from './LiveMovers';" in page and "<LiveMovers />" in page
     assert "<LiveStats />" in page
     for part in (LIVE, STATS):
@@ -90,7 +90,7 @@ def test_its_percent_formatter_matches_the_site():
 def test_the_stats_strip_does_not_call_the_funds_stocks():
     # feed.stocks counts every measured ticker, the 46 ETFs included (PR #349).
     assert "'U.S. stocks measured'" not in STATS and "Stocks and ETFs measured" in STATS
-    assert 'href: "/etfs"' in (WEB / "app" / "page.tsx").read_text(encoding="utf-8")
+    assert 'href: "/etfs"' in (WEB / "app" / "Landing.tsx").read_text(encoding="utf-8")
 
 
 def test_the_feed_carries_the_out_of_sample_record_from_the_summary_file():
