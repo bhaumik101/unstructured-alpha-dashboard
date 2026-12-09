@@ -55,7 +55,10 @@ def _modules_in_a_group() -> set[str]:
 
 def test_every_cron_module_is_reachable():
     """No module may sit on disk with nothing scheduled to run it."""
-    orphans = sorted(_modules_on_disk() - (_modules_with_a_service() | _modules_in_a_group()))
+    # The retired macro-signal jobs (utils/retired_jobs.RETIRED) lost their services on
+    # 2026-12-09; their modules stay, each exiting at once, and are declared retired.
+    from utils.retired_jobs import RETIRED
+    orphans = sorted(_modules_on_disk() - (_modules_with_a_service() | _modules_in_a_group()) - set(RETIRED))
     assert not orphans, (
         "cron modules with no Render service and no run_group entry — they can "
         f"never execute, but read as working features: {orphans}. Either wire "
