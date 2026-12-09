@@ -28,13 +28,20 @@ import pandas as pd  # noqa: E402
 from utils import event_calendar as ec  # noqa: E402
 from utils import event_study as es  # noqa: E402
 
-OUT = Path("/tmp/catalysts")
+import os  # noqa: E402
+
+# The published run: 2015 onward. CATALYST_START=2005-01-01 (with CATALYST_OUT, CATALYST_CAL,
+# CATALYST_EARN, CATALYST_SUMMARY) runs the same study on the longer history (2026-12-09).
+OUT = Path(os.environ.get("CATALYST_OUT", "/tmp/catalysts"))
 OUT.mkdir(exist_ok=True)
-START, END = "2015-01-01", "2026-12-05"
+START, END = os.environ.get("CATALYST_START", "2015-01-01"), "2026-12-05"
+WIDE = START < "2015-01-01"
+FIRST = int(START[:4])
 
 
 def _cal():
-    return {k: v for k, v in ec.load_snapshot().items()}
+    path = os.environ.get("CATALYST_CAL")
+    return {k: v for k, v in (ec.load_snapshot(Path(path)) if path else ec.load_snapshot()).items()}
 
 
 def forces() -> dict:
@@ -85,7 +92,8 @@ def _returns(tickers):
 
 def _earnings():
     from utils import earnings_dates as ed
-    return ed.load_snapshot()
+    path = os.environ.get("CATALYST_EARN")
+    return ed.load_snapshot(Path(path)) if path else ed.load_snapshot()
 
 
 def _inputs(t, rets, earn, start=None, end=None):
@@ -355,7 +363,7 @@ def summarize() -> dict:
     out = {"generated": str(_dt.date.today()), "rule": {"holm_alpha": es.ALPHA, "p_max": es.P_MAX, "lo_min": es.LO_MIN,
                                                         "min_events": es.MIN_EVENTS},
            "calibration": cal["holm_p<=.002_lo>1.05"], "holm_only": cal["holm_5pct"], "events": events}
-    path = ROOT / "utils" / "data" / "catalyst_summary.json"
+    path = Path(os.environ.get("CATALYST_SUMMARY") or ROOT / "utils" / "data" / "catalyst_summary.json")
     path.write_text(json.dumps(out, indent=1, sort_keys=True))
     print(json.dumps(events, indent=1), flush=True)
     return out
@@ -397,8 +405,9 @@ if __name__ == "__main__":
     stage = sys.argv[1] if len(sys.argv) > 1 else "forces"
     arg = int(sys.argv[2]) if len(sys.argv) > 2 else None
     {"forces": lambda: forces(), "stocks": lambda: stocks(arg), "null": lambda: null(arg or 200),
-     "walkforward": lambda: walkforward(arg), "calibrate": lambda: calibrate(), "market": lambda: market(), "summarize": lambda: summarize(),
-     "walkforward_mid": lambda: walkforward(arg, train_years=6, keys=MID, tag="_mid"),
-     "walkforward_long": lambda: walkforward(arg, years=(2023, 2025), train_years=8, keys=LONG, tag="_long",
+     "walkforward": lambda: walkforward(arg, years=range(FIRST + 4, 2026) if WIDE else range(2021, 2026)), "calibrate": lambda: calibrate(), "market": lambda: market(), "summarize": lambda: summarize(),
+     "walkforward_mid": lambda: walkforward(arg, years=range(FIRST + 6, 2026) if WIDE else range(2021, 2026),
+                                            train_years=6, keys=MID, tag="_mid"),
+     "walkforward_long": lambda: walkforward(arg, years=range(FIRST + 8, 2026, 2) if WIDE else (2023, 2025), train_years=8, keys=LONG, tag="_long",
                                              test_years=2),
      "earnings_check": lambda: earnings_check(), "bundle": lambda: bundle()}[stage]()

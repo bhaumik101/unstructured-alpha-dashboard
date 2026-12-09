@@ -147,3 +147,55 @@ the next official date, marked "market only". Never which way.
 * EIA's reaction cannot be separated from a Wednesday effect, nor claims' from a Thursday one.
 * 2015-2026 includes 2020 and 2022, unusual years for rates.
 * A stock with fewer than 24 usable event days gets no figure for that type.
+
+## Addendum 2026-12-09: 21 years of data, quad witching, bellwether earnings
+
+Rerun on 2005-2026 (`CATALYST_START=2005-01-01 scripts/study_catalysts.py`, same rules):
+ALFRED first prints back to 2005 (claims from 2010, JOLTS from 2011 and PPI's current
+series from 2015 have no earlier vintages; those gaps stay gaps), FOMC decisions from the
+Fed's historical pages (minutes dates before 2011 are not listed there), 8-K Item 2.02
+filings back to 2004, prices from 2005. The published summary stays on 2015-2026, the
+window the weekly job measures; the longer run is a check of it.
+
+**Same conclusion.** Only a company's own earnings pass per stock: 98% of stocks, 0.11%
+on fake calendars, held up in 97.6% of 8,460 stock-years over 15 test years (median 3.7x).
+Jobs reports now pass the fake-calendar test easily (false share 2%) but held up 62% over
+14 test years, under the 65% bar; FOMC 62% over 13. At the market level both clear over
+the longer window: FOMC days 1.25x (range 1.06-1.45), jobs 1.13x (1.02-1.24).
+
+**Quad witching** (`scripts/study_quad.py`), each stock's move beyond the market, earnings out:
+
+| Days | Median ratio | Stocks above 1x |
+|---|---|---|
+| Quarterly expiration (rule as published, 56 clean days) | 1.083 | 75% |
+| Quarterly expiration (dropping only the original seven releases' days, 72) | 1.046 | 64% |
+| The trading day before | 1.081 | 73% |
+| The Monday after | 1.005 | 52% |
+| Monthly expiration (options only, no index rebalance) | 0.935 | 25% |
+| MSCI rebalance month-ends (Feb, May, Aug, Nov) | 0.96 | 37% |
+| Other month-ends | 0.90 | 17% |
+
+Real, small and steady (1.04 in 2005-11, 2012-18 and 2019-26), but not attributable to the
+expiration itself: the day before is as elevated, monthly expirations are calmer than usual,
+and MSCI rebalance days do not stand out. The quarterly expiration week also holds the Fed's
+projection meetings and the index-futures roll. Only 2.7% of stocks clear the per-stock bar,
+and too few clean days fit a training window to test them on later years. Not shown.
+
+**Sector bellwether earnings** (`scripts/study_peers.py`): one hypothesis per stock, fixed
+in advance: does it move beyond the market on the day its sector's largest company reports?
+
+* Per stock: 2.9% pass on real dates vs 0.19% on fake calendars (Financials on JPM's day 9.0%
+  vs 0.09%: C, BAC, KEY, RF, BNY, UBSI). But a 10-year window holds fewer than 24 clean report
+  days for most banks (they report the same week, and their own windows are excluded), so the
+  walk-forward has almost nothing to check; split in halves, 6 of the 7 stocks passing on
+  2005-15 still reacted in 2016-26. Not shown: too few out-of-sample pairs.
+* Per sector, median across its stocks, real dates vs 10 fake calendars: **Financials on JPM's
+  day 1.107x vs at most 0.98x on any fake calendar, and 1.085x in the 2016-26 test years.**
+  Industrials on CAT's day 1.076x vs 1.037x (test years 1.012x); Consumer Discretionary on
+  AMZN's 1.114x vs 1.062x; Health Care on LLY's did not hold (0.947x); NVDA, GOOGL, WMT, PLD,
+  NEE indistinguishable from fake dates. NVDA's report moves the whole market, which the
+  market adjustment removes.
+
+The big-bank report day is the strongest new lead. It is a claim about a sector, which the
+per-stock status rule was not built for; showing it needs a sector-level rule fixed first
+(many more fake calendars than 10, and its own test-year bar).
