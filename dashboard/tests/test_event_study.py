@@ -155,3 +155,14 @@ def test_the_published_summary_matches_its_own_rule_and_the_research():
     doc = (root / "docs" / "RESEARCH_CATALYSTS.md").read_text(encoding="utf-8")
     for k in shown:
         assert f'{round(100 * s["events"][k]["out_of_sample"]["held_up"])}%' in doc, k
+
+
+def test_sector_rule_needs_holm_p_range_and_later_years():
+    assert es.sector_passes(0.001, 1.06, True)
+    assert not es.sector_passes(0.005, 1.10, True)          # p above 0.002 (JPM, 2026-12-09)
+    assert not es.sector_passes(0.001, 1.03, True)          # range reaches below 1.05x
+    assert not es.sector_passes(0.001, 1.10, False)         # fails Holm across sectors
+    assert es.sector_status(True, 5, 0.8) == "validated"
+    assert es.sector_status(True, 4, 1.0) == "not_shown"    # too few windows
+    assert es.sector_status(True, 6, 0.6) == "not_shown"    # held up too rarely
+    assert es.sector_status(False, 9, 1.0) == "not_shown"
