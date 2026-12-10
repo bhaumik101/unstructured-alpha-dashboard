@@ -121,3 +121,11 @@ def newest() -> Optional[dict]:
         return report if isinstance(report, dict) and report.get("status") == "ok" else None
     except Exception:
         return None
+
+
+def newest_for_page() -> Optional[dict]:
+    """newest(), kept for a few minutes per process. For the main page, which only
+    needs the published force series every recent report carries; a report a few
+    minutes older carries the same ones. See utils/read_cache.py."""
+    from utils import read_cache
+    return read_cache.remember(("report_cache.newest",), newest)

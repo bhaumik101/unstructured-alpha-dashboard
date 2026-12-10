@@ -318,3 +318,13 @@ def query_param(app, key):
     """
     value = app.query_params[key]
     return value[-1] if isinstance(value, list) else value
+
+
+@pytest.fixture(autouse=True)
+def _fresh_page_reads():
+    """utils/read_cache.py keeps page reads for minutes per process. A test that
+    patches stock_library.latest must not be served what an earlier test cached."""
+    from utils import read_cache
+    read_cache.clear()
+    yield
+    read_cache.clear()

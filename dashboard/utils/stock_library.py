@@ -246,3 +246,18 @@ def _num(x) -> Optional[float]:
     except (TypeError, ValueError):
         return None
     return v if v == v and v not in (float("inf"), float("-inf")) else None
+
+
+# ── page reads ──────────────────────────────────────────────────────────────
+# What the app's pages call. Same answers as latest()/count(), kept for a few
+# minutes per process (utils/read_cache.py says why: each uncached read is
+# several cross-country round trips). Crons keep calling the functions above.
+
+def latest_for_page(limit: int = 500) -> List[dict]:
+    from utils import read_cache
+    return read_cache.remember(("stock_library.latest", limit), lambda: latest(limit))
+
+
+def count_for_page() -> int:
+    from utils import read_cache
+    return read_cache.remember(("stock_library.count",), count)

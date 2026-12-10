@@ -87,7 +87,8 @@ def test_the_landscape_counts_clear_readings_by_direction():
 
 def test_the_stock_landing_draws_it():
     page = (ROOT / "pages" / "69_Stock.py").read_text(encoding="utf-8")
-    assert "sui.landscape_html(lib.latest(limit=5000))" in page
+    assert "_library = lib.latest_for_page(limit=5000)" in page
+    assert "sui.landscape_html(_library)" in page
 
 
 # ── one theme everywhere ────────────────────────────────────────────────────

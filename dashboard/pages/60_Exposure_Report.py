@@ -105,9 +105,9 @@ if first_visit:
     from utils import stock_library as lib
 
     st.markdown(dash.DASHBOARD_CSS, unsafe_allow_html=True)
-    _stocks = lib.latest()
-    _on_record = lib.count()
-    _recent = report_cache.newest()
+    _stocks = lib.latest_for_page()
+    _on_record = lib.count_for_page()
+    _recent = report_cache.newest_for_page()
     _as_of = dash.latest_as_of(_stocks, _recent)
     _saved_n = None
     if user:
