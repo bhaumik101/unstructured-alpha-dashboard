@@ -370,7 +370,8 @@ def render_auth_forms(cookies: CookieManager, key_prefix: str = "") -> None:
     unique between those two call sites in case both somehow render in the
     same script run.
     """
-    st.markdown(_AUTH_CSS, unsafe_allow_html=True)
+    from utils.css_files import css_link
+    st.markdown(css_link(_AUTH_CSS), unsafe_allow_html=True)
     if "pending_verification_email" in st.session_state:
         _render_verification_form(cookies, key_prefix)
         return

@@ -2421,8 +2421,9 @@ def render_report_footer() -> None:
     """Footer for the redesigned pages. The shared footer still describes the
     old signal product and its data providers, which these pages do not use."""
     links = " · ".join(f'<a href="{href}" target="_self">{label}</a>' for label, href in FOOTER_LINKS)
+    from utils.css_files import css_link
     st.markdown(
-        REPORT_CSS
+        css_link(REPORT_CSS)
         + '<div class="uar" style="margin-top:40px;padding-top:16px;border-top:1px solid var(--uar-line)">'
         f'<div class="uar-sub">{links}</div>'
         '<div class="uar-sub" style="margin-top:8px">Unstructured Alpha is an educational and informational '

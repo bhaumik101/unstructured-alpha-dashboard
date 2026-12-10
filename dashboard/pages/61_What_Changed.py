@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import streamlit as st
 
+from utils.css_files import css_link  # noqa: E402
+
 st.set_page_config(page_title="What changed — Unstructured Alpha", layout="wide")
 
 from utils import report_charts as charts  # noqa: E402
@@ -16,8 +18,8 @@ from utils.app_theme import product_page_header  # noqa: E402
 from utils.header import render_header  # noqa: E402
 
 render_header("What changed")
-st.markdown(ui.REPORT_CSS, unsafe_allow_html=True)
-st.markdown(charts.CHART_CSS, unsafe_allow_html=True)
+st.markdown(css_link(ui.REPORT_CSS), unsafe_allow_html=True)
+st.markdown(css_link(charts.CHART_CSS), unsafe_allow_html=True)
 try:
     from utils.instrumentation import record_once
     record_once("what_changed_viewed")

@@ -112,7 +112,7 @@ def test_the_sign_in_panel_is_readable_on_the_light_theme():
     1.5:1, on the first surface anyone touches to make an account.
     """
     src = (ROOT / "utils" / "auth_ui.py").read_text(encoding="utf-8")
-    assert "_AUTH_CSS" in src and "st.markdown(_AUTH_CSS" in src
+    assert "_AUTH_CSS" in src and "st.markdown(css_link(_AUTH_CSS)" in src
 
     block = src[src.index('_AUTH_CSS = """'):src.index('</style>"""')]
     assert ".stApp" not in block, (

@@ -11,6 +11,8 @@ from __future__ import annotations
 
 import streamlit as st
 
+from utils.css_files import css_link  # noqa: E402
+
 st.set_page_config(page_title="Exposure report — Unstructured Alpha", layout="wide")
 
 from utils import exposure as ex  # noqa: E402
@@ -22,8 +24,8 @@ from utils.app_theme import product_page_header  # noqa: E402
 from utils.header import render_header  # noqa: E402
 
 render_header("Exposure report")
-st.markdown(ui.REPORT_CSS, unsafe_allow_html=True)
-st.markdown(charts.CHART_CSS, unsafe_allow_html=True)
+st.markdown(css_link(ui.REPORT_CSS), unsafe_allow_html=True)
+st.markdown(css_link(charts.CHART_CSS), unsafe_allow_html=True)
 
 try:
     from utils.instrumentation import record, record_once
@@ -104,7 +106,7 @@ if first_visit:
     from utils import report_cache
     from utils import stock_library as lib
 
-    st.markdown(dash.DASHBOARD_CSS, unsafe_allow_html=True)
+    st.markdown(css_link(dash.DASHBOARD_CSS), unsafe_allow_html=True)
     _stocks = lib.latest_for_page()
     _on_record = lib.count_for_page()
     _recent = report_cache.newest_for_page()

@@ -1011,7 +1011,25 @@ def write_global_css(static_dir: str) -> str | None:
         return None
 
 
-def _inject_global_css_link(html: str, digest: str = "") -> tuple[str, str]:
+def write_page_css(static_dir: str) -> tuple:
+    """Write the blocks utils/css_files.py links at runtime, into Streamlit's own
+    static dir (served immutable), and return the hrefs written. Only a file that
+    was really written is preloaded: a preload of a missing file would fetch
+    Streamlit's index.html instead."""
+    try:
+        from utils import css_files
+        out = []
+        for block in css_files.preload_blocks():
+            body = css_files.css_body(block)
+            if body is not None and css_files.write(body, static_dir):
+                out.append(css_files.href(body))
+        return tuple(out)
+    except Exception as exc:
+        print(f"[boot-splash] page css not written: {exc}", flush=True)
+        return ()
+
+
+def _inject_global_css_link(html: str, digest: str = "", preloads: tuple = ()) -> tuple[str, str]:
     """Add one <link> to the served index.html <head>, idempotently.
 
     CACHE BUSTING (added 2026-08-03). This file is served by Streamlit's static
@@ -1045,6 +1063,9 @@ def _inject_global_css_link(html: str, digest: str = "") -> tuple[str, str]:
         f'<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n'
         f'<link rel="stylesheet" href="{INTER_HREF}">\n'
         f'<link rel="stylesheet" href="{href}">\n'
+        # The page blocks utils/css_files.py links from inside the page, fetched
+        # now in parallel with the JS bundles so they are cached by first paint.
+        + "".join(f'<link rel="preload" as="style" href="{p}">\n' for p in preloads)
     )
     if "</head>" not in html:
         return original, "css-link skipped (no </head>)"
@@ -1081,8 +1102,10 @@ def main() -> None:
         # so a failed build step can never leave the app pointing at a 404.
         _repo_static = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "static")
         _css_digest = write_global_css(_repo_static)
+        _preloads = write_page_css(os.path.dirname(index_path))
         if _css_digest:
-            new_html, css_action = _inject_global_css_link(new_html, _css_digest)
+            new_html, css_action = _inject_global_css_link(new_html, _css_digest, _preloads)
+            css_action += f" + {len(_preloads)} page stylesheets preloaded"
         else:
             css_action = "css-link skipped (stylesheet not written)"
 

@@ -139,7 +139,12 @@ def test_pricing_marks_unbuilt_features_and_sells_no_advisor_checkout(monkeypatc
     at = _page(monkeypatch, "pages/65_Pricing.py")
     assert not at.exception
     text = _text(at)
-    assert "IN DEVELOPMENT" in text and "Advisor pilot" in text
+    # The Advisor tier is faded (#434): no card, no price, no checkout; one line for
+    # anyone who asks. ("Advisor pilot" used to pass here only because it was in a
+    # comment inside the inline REPORT_CSS, which is now a linked file.)
+    assert "IN DEVELOPMENT" in text
+    assert "Advising clients?" in text and "Advisor pilot" not in text
+    assert not [b for b in at.button if "advis" in str(b.label).lower()]
 
 
 # ── building a portfolio by name ────────────────────────────────────────────

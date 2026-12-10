@@ -114,4 +114,4 @@ def test_old_page_titles_become_the_glass_band_on_themed_pages():
     src = inspect.getsource(header.render_page_header)
     assert "is_product_page(" in src and "product_page_header(title, subtitle)" in src
     setup = (ROOT / "pages" / "47_Account_Setup.py").read_text(encoding="utf-8")
-    assert "st.markdown(PRODUCT_CSS, unsafe_allow_html=True)" in setup
+    assert "st.markdown(css_link(PRODUCT_CSS), unsafe_allow_html=True)" in setup

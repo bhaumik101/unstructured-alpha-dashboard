@@ -4,6 +4,8 @@ from html import escape
 
 import streamlit as st
 
+from utils.css_files import css_link  # noqa: E402
+
 st.set_page_config(page_title="Personalize Your Research — UA", layout="centered")
 
 from utils.account_setup import (  # noqa: E402
@@ -30,7 +32,7 @@ inject_premium_css()
 # This page skips the shared header (it is the sign-in screen), so it carries
 # the product theme itself: teal actions instead of the pre-redesign royal.
 from utils.app_theme import PRODUCT_CSS  # noqa: E402
-st.markdown(PRODUCT_CSS, unsafe_allow_html=True)
+st.markdown(css_link(PRODUCT_CSS), unsafe_allow_html=True)
 user = require_login("Sign in to finish setting up your account")
 user_id = user["id"]
 
