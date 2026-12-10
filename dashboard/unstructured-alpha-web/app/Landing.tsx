@@ -415,6 +415,70 @@ const FREE_TOOLS: { href: string; title: string; blurb: string; icon: React.Reac
     icon: <><rect x="3" y="4" width="10" height="7" rx="1" /><rect x="15" y="4" width="6" height="7" rx="1" /><rect x="3" y="13" width="6" height="7" rx="1" /><rect x="11" y="13" width="10" height="7" rx="1" /></> },
 ];
 
+
+const EXPLORE_TABS = [
+  ["map", "Stock map"], ["movers", "Who moved"], ["tools", "Free tools"], ["quiz", "Daily quiz"],
+] as const;
+
+function Explore() {
+  const [tab, setTab] = useState<(typeof EXPLORE_TABS)[number][0]>("map");
+  return (
+    <section className="lp-section lp-tone lp-explore" aria-labelledby="explore-title">
+      <div className="lp-wrap">
+        <div className="lp-explore-head">
+          <div>
+            <p className="lp-kicker">Free, no account</p>
+            <h2 id="explore-title" className="lp-h2">Explore the whole market, measured.</h2>
+          </div>
+          <div className="lp-explore-tabs" role="tablist" aria-label="Explore">
+            {EXPLORE_TABS.map(([k, label]) => (
+              <button key={k} type="button" role="tab" id={`lp-ex-${k}`} aria-controls={`lp-exp-${k}`}
+                      aria-selected={tab === k} onClick={() => setTab(k)}>{label}</button>
+            ))}
+          </div>
+        </div>
+        <div role="tabpanel" id="lp-exp-map" aria-labelledby="lp-ex-map" hidden={tab !== "map"}>
+          <p className="lp-body lp-narrow">
+            Each dot is a stock or fund, placed by how it has moved with two economic forces. Energy rises
+            with oil; homebuilders and REITs fall when rates rise. Pick the forces, light up a sector, hover to
+            read a name, click to open it.
+          </p>
+          <MarketMap />
+          <a className="lp-textlink" href="/map">Open the full stock map <span aria-hidden="true">→</span></a>
+        </div>
+        <div role="tabpanel" id="lp-exp-movers" aria-labelledby="lp-ex-movers" hidden={tab !== "movers"}>
+          <LiveMovers />
+        </div>
+        <div role="tabpanel" id="lp-exp-tools" aria-labelledby="lp-ex-tools" hidden={tab !== "tools"}>
+          <p className="lp-body lp-narrow">
+            S&amp;P 500 companies and popular funds, measured weekly with the same engine. Look one up, try a
+            move, or test what you think you know &mdash; then measure your own portfolio the same way.
+          </p>
+          <ul className="lp-library">
+            {FREE_TOOLS.map((t) => (
+              <li key={t.href}>
+                <a href={t.href}>
+                  <ToolThumb href={t.href} />
+                  <span className="lp-lib-title">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth={1.6}
+                         strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{t.icon}</svg>
+                    <b>{t.title}</b>
+                  </span>
+                  <span>{t.blurb}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+          <a className="lp-textlink" href="/tools">All free tools →</a>
+        </div>
+        <div role="tabpanel" id="lp-exp-quiz" aria-labelledby="lp-ex-quiz" hidden={tab !== "quiz"}>
+          <DailyChallenge />
+        </div>
+      </div>
+    </section>
+  );
+}
+
 // How the categories of portfolio tool differ. Described by what each answers, not by brand,
 // and with no competitor prices: listings disagree, and a wrong number would be ours.
 const COMPARE: { name: string; question: string; points: string[]; who: string; ours?: boolean }[] = [
@@ -553,25 +617,6 @@ export default function Landing({ xray }: { xray: XrayFeed | null }) {
           </div>
         </section>
 
-        {/* ── The showpiece: the whole market, measured ────────────────────── */}
-        <section className="lp-showcase" aria-labelledby="map-title">
-          <div className="lp-wrap">
-            <div className="lp-showcase-head">
-              <div>
-                <p className="lp-kicker">The whole market, measured</p>
-                <h2 id="map-title" className="lp-h2">Every stock, on any two forces.</h2>
-              </div>
-              <p className="lp-body">
-                Each dot is a stock or fund, placed by how it has moved with two economic forces. Energy rises
-                with oil; homebuilders and REITs fall when rates rise. Pick the forces, light up a sector, hover to
-                read a name, click to open it.
-              </p>
-            </div>
-            <MarketMap />
-            <a className="lp-textlink" href="/map">Open the full stock map <span aria-hidden="true">→</span></a>
-          </div>
-        </section>
-
         {/* ── How it works ──────────────────────────────────────────────── */}
         <section id="how-it-works" className="lp-section">
           <div className="lp-wrap">
@@ -597,14 +642,7 @@ export default function Landing({ xray }: { xray: XrayFeed | null }) {
                 <p className="lp-body">Each exposure shows its size, a 90% range, the weeks of data used, the holdings behind it, and how strong the evidence is.</p>
               </li>
             </ol>
-          </div>
-        </section>
-
-        {/* ── Capabilities ──────────────────────────────────────────────── */}
-        <section id="tools" className="lp-section lp-section-tight">
-          <div className="lp-wrap">
-            <p className="lp-kicker">What you can do with it</p>
-            <h2 className="lp-h2">One measurement, four ways to use it.</h2>
+            <h3 className="lp-h3 lp-caps-title">One measurement, four ways to use it</h3>
             <div className="lp-caps">
               <a className="lp-cap" href={`${APP_URL}/`}>
                 <Mini kind="report" />
@@ -634,35 +672,10 @@ export default function Landing({ xray }: { xray: XrayFeed | null }) {
           </div>
         </section>
 
-        {/* ── The library: free tools, the live demo, the daily games ─────── */}
-        <section className="lp-section lp-tone" aria-labelledby="free-title">
-          <div className="lp-wrap">
-            <p className="lp-kicker">Free, no account</p>
-            <h2 id="free-title" className="lp-h2">The same measurement, one stock at a time.</h2>
-            <p className="lp-body lp-narrow">
-              S&amp;P 500 companies and popular funds, measured weekly with the same engine. Look one up, try a
-              move, or test what you think you know &mdash; then measure your own portfolio the same way.
-            </p>
-            <ul className="lp-library">
-              {FREE_TOOLS.map((t) => (
-                <li key={t.href}>
-                  <a href={t.href}>
-                    <ToolThumb href={t.href} />
-                    <span className="lp-lib-title">
-                      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth={1.6}
-                           strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{t.icon}</svg>
-                      <b>{t.title}</b>
-                    </span>
-                    <span>{t.blurb}</span>
-                  </a>
-                </li>
-              ))}
-            </ul>
-            <a className="lp-textlink" href="/tools">All free tools →</a>
-          </div>
-        </section>
-        <LiveMovers />
-        <DailyChallenge />
+        {/* ── Explore: the map, who moved, the free tools and the daily quiz, one at a time ──
+            (2026-12-09) Four sections, ~3,800px on desktop and ~6,000px on a phone, became one
+            tabbed block. Every panel stays in the HTML (hidden, not removed) for crawlers. */}
+        <Explore />
 
         {/* ── Evidence and method ──────────────────────────────────────── */}
         <section className="lp-section" aria-labelledby="evidence-title">

@@ -83,8 +83,8 @@ the dollar, oil and credit found research commentary and one patent, not a produ
 2. (Deferred 2026-12-09, owner's call) Advisor kit. The Advisor tier is faded from the landing
    and pricing until there are paying Pro users and a fuller product; revisit then.
 3. Done 2026-12-09: each exposure in dollars on a chosen amount on the hero X-ray.
-4. A shorter landing: fold the map, the click-a-mix and the free-tools sections into one
-   interactive block.
+4. Done 2026-12-09: the map, who moved, free tools and daily quiz are one tabbed block;
+   desktop -23%, phone -33%.
 5. Earnings-reaction pages per stock as a free SEO hook.
 
 ## Sources
