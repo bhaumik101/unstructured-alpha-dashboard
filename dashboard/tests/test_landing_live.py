@@ -102,3 +102,17 @@ def test_the_feed_carries_the_out_of_sample_record_from_the_summary_file():
     from pathlib import Path
     page = (Path(__file__).resolve().parent.parent / "unstructured-alpha-web" / "app" / "LiveStats.tsx").read_text(encoding="utf-8")
     assert "feed.record.clear_held_up" in page and "72" not in page          # read, never typed in
+
+
+def test_the_explore_block_holds_map_movers_tools_and_quiz_as_tabs():
+    """2026-12-09: four sections (~3,800px desktop, ~6,000px phone) became one tabbed block.
+    Every panel stays in the HTML (hidden, not removed), and each appears exactly once."""
+    from pathlib import Path
+    page = (Path(__file__).resolve().parent.parent / "unstructured-alpha-web" / "app" / "Landing.tsx").read_text(encoding="utf-8")
+    assert page.count("<Explore />") == 1
+    for k in ("map", "movers", "tools", "quiz"):
+        assert f'hidden={{tab !== "{k}"}}' in page
+    for comp in ("<LiveMovers />", "<DailyChallenge />", "<MarketMap />"):
+        assert page.count(comp) == 1
+    assert 'aria-labelledby="map-title"' not in page and 'aria-labelledby="free-title"' not in page
+    assert "One measurement, four ways to use it" in page and 'id="tools"' not in page

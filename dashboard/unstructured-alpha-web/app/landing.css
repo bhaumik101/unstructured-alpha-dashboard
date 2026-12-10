@@ -785,3 +785,30 @@
 .lp-xr-amount select:focus-visible { outline: 2px solid var(--lp-act); outline-offset: 2px; }
 .lp-xr-amount option { color: #13213a; }
 .lp-xr-bars b.lp-xr-usd { color: var(--lp-ink-2); font-weight: 600; }
+
+/* Explore: four sections as one tabbed block (2026-12-09) */
+.lp-explore-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; flex-wrap: wrap; margin-bottom: 20px; }
+.lp-explore-head .lp-h2 { margin-bottom: 0; }
+.lp-explore-tabs { display: flex; gap: 4px; padding: 4px; border: 1px solid var(--lp-line); border-radius: 12px; background: var(--lp-bg); flex-wrap: wrap; }
+.lp-explore-tabs button { font: inherit; font-size: 14px; color: var(--lp-ink-2); background: transparent; border: 0; border-radius: 9px;
+  padding: 8px 14px; min-height: 38px; cursor: pointer; transition: background-color .18s ease, color .18s ease; }
+.lp-explore-tabs button:hover { color: var(--lp-ink); }
+.lp-explore-tabs button[aria-selected="true"] { background: var(--ev-clear-bg); color: var(--lp-ink); font-weight: 650; box-shadow: inset 0 0 0 1px var(--lp-act); }
+.lp-explore-tabs button:focus-visible { outline: 2px solid var(--lp-act); outline-offset: 2px; }
+/* the panels' own components were full sections: here they sit inside one */
+.lp-explore .lp-band, .lp-explore section { padding: 0 !important; background: none !important; border: 0 !important; }
+.lp-explore .lp-wrap .lp-wrap { padding-left: 0; padding-right: 0; max-width: none; }
+.lp-explore [role="tabpanel"] .lp-h2 { font-size: clamp(22px, 2.2vw, 28px); }
+.lp-caps-title { margin: 44px 0 16px; }
+@media (max-width: 560px) { .lp-explore-tabs { width: 100%; } .lp-explore-tabs button { flex: 1 1 40%; } }
+/* Phones (2026-12-09): steps and the four uses stack into one long column; compact them. */
+@media (max-width: 640px) {
+  .lp-steps .lp-art { display: none; }
+  .lp-steps { gap: 18px; margin-top: 28px; }
+  .lp-caps { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 16px; }
+  .lp-cap { padding: 14px; }
+  .lp-cap .lp-mini { display: none; }
+  .lp-cap .lp-body { font-size: 13.5px; }
+  .lp-caps-title { margin-top: 32px; }
+  .lp-sparks { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 8px !important; }
+}
