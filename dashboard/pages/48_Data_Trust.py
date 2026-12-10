@@ -36,7 +36,7 @@ def _freshness() -> dict:
     try:
         from utils import stock_library as lib
         from utils import track_record as tr
-        stocks = lib.latest(limit=5000)
+        stocks = lib.latest_for_page(limit=5000)
         try:
             study = tr.latest()
         except Exception:

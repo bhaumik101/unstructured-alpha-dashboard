@@ -12,6 +12,10 @@ port = 8501
 enableStaticServing = true   # serves files from ./static/ at /_stapp/static/<filename>
 maxMessageSize = 200          # MB — cap WebSocket payload size
 maxUploadSize = 50            # MB — cap file upload size
+# Compress websocket frames (permessage-deflate). Every page run sends the app's
+# CSS as markdown — measured 2026-12-10 at ~140KB of a first visit's frames, much
+# of it repeated text that deflates well.
+enableWebsocketCompression = true
 
 [browser]
 gatherUsageStats = false

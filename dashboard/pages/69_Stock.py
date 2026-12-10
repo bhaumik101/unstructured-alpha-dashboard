@@ -89,8 +89,11 @@ ticker = str(st.query_params.get("t", "") or "").strip().upper()
 
 if not ticker:
     # The library at a glance: what its stocks moved with, Clear only.
+    # One read serves both panels: latest() is newest-measured first, so its first
+    # 24 rows are the "already measured" chips.
+    _library = lib.latest_for_page(limit=5000)
     try:
-        _land = sui.landscape_html(lib.latest(limit=5000))
+        _land = sui.landscape_html(_library)
     except Exception:
         _land = ""
     if _land:
@@ -101,7 +104,7 @@ if not ticker:
         for col, (t, company) in zip(st.columns(4), ui.SINGLE_STOCKS[_row_start:_row_start + 4]):
             if col.button(f"{t} · {company}", key=f"usl_pick_{t}", width="stretch"):
                 _open(t, company)
-    measured = lib.latest(limit=24)
+    measured = _library[:24]
     if measured:
         st.markdown("## Already measured here")
         st.markdown(sui.library_chips_html(measured, limit=24), unsafe_allow_html=True)
