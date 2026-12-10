@@ -11,6 +11,8 @@ from __future__ import annotations
 
 import streamlit as st
 
+from utils.css_files import css_link  # noqa: E402
+
 st.set_page_config(page_title="Alerts — Unstructured Alpha", layout="wide")
 
 from utils import report_ui as ui  # noqa: E402
@@ -18,7 +20,7 @@ from utils.app_theme import product_page_header  # noqa: E402
 from utils.header import render_header  # noqa: E402
 
 render_header("Alerts")
-st.markdown(ui.REPORT_CSS, unsafe_allow_html=True)
+st.markdown(css_link(ui.REPORT_CSS), unsafe_allow_html=True)
 try:
     from utils.instrumentation import record_once
     record_once("alerts_viewed")

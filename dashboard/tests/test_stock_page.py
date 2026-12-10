@@ -144,6 +144,11 @@ def test_nothing_on_the_page_forecasts_or_advises(monkeypatch, library, measured
         m.value for m in at.markdown if "<style>" not in m.value and "<script" not in m.value))
     # The disclaimer the report's table carries says so in the negative.
     body = re.sub(r"\bit is not a forecast\b", "", body)
+    # The footer's legal paragraph says what the page is NOT ("Nothing here is ...
+    # a recommendation", "does not guarantee future results"). It went unchecked while the footer
+    # began with an inline <style>; now that the CSS is a linked file it is read.
+    body = re.sub(r"Unstructured Alpha is an educational and informational tool\..*?\(FRED\)\.", "", body,
+                  flags=re.S)
     hit = _BANNED.search(body)
     assert not hit, f"forward-looking or advisory language: {body[max(0, hit.start() - 90):hit.end() + 20]!r}"
 

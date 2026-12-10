@@ -75,7 +75,7 @@ def test_both_themes_are_covered_by_every_themed_override():
 def test_the_theme_is_injected_after_the_old_skin_not_before():
     body = HEADER.split("def render_header(", 1)[1].split("\ndef ", 1)[0]
     assert "st.markdown(_CSS, unsafe_allow_html=True)" in body, "re-point this test"
-    assert body.index("st.markdown(_CSS") < body.index("st.markdown(_product_css"), (
+    assert body.index("st.markdown(_CSS") < body.index("st.markdown(css_link(_product_css)"), (
         "the product theme must be injected LAST. CSS ties break on source "
         "order, so injecting it before the 124 KB legacy sheet means the nav "
         "and brand rules lose -- and lose only in local dev, because in "

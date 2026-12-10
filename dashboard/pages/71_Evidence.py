@@ -10,6 +10,8 @@ from __future__ import annotations
 
 import streamlit as st
 
+from utils.css_files import css_link  # noqa: E402
+
 st.set_page_config(page_title="Does it hold up? — Unstructured Alpha", layout="wide")
 
 from utils import dashboard_ui as dash  # noqa: E402
@@ -20,8 +22,8 @@ from utils.app_theme import product_page_header  # noqa: E402
 from utils.header import render_header  # noqa: E402
 
 render_header("Does it hold up?")
-st.markdown(ui.REPORT_CSS, unsafe_allow_html=True)
-st.markdown(dash.DASHBOARD_CSS, unsafe_allow_html=True)
+st.markdown(css_link(ui.REPORT_CSS), unsafe_allow_html=True)
+st.markdown(css_link(dash.DASHBOARD_CSS), unsafe_allow_html=True)
 st.markdown(tui.EVIDENCE_CSS, unsafe_allow_html=True)
 
 try:

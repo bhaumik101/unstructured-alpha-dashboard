@@ -28,6 +28,8 @@
 
 import streamlit as st
 
+from utils.css_files import css_link  # noqa: E402
+
 st.set_page_config(page_title="Investor Pro — Unstructured Alpha", layout="wide")
 
 from utils import report_ui as ui  # noqa: E402
@@ -45,7 +47,7 @@ SUPPORT_EMAIL = "support@unstructuredalpha.com"
 REPORT_PAGE = "pages/60_Exposure_Report.py"
 
 render_header("Investor Pro")
-st.markdown(ui.REPORT_CSS, unsafe_allow_html=True)
+st.markdown(css_link(ui.REPORT_CSS), unsafe_allow_html=True)
 
 try:
     from utils.instrumentation import record, record_once

@@ -10,6 +10,8 @@ import os
 
 import streamlit as st
 
+from utils.css_files import css_link  # noqa: E402
+
 st.set_page_config(page_title="Pricing — Unstructured Alpha", layout="wide")
 
 from utils import report_ui as ui  # noqa: E402
@@ -21,7 +23,7 @@ APP_BASE = os.environ.get("APP_BASE_URL", "https://app.unstructuredalpha.com").r
 PILOT_EMAIL = "support@unstructuredalpha.com"
 
 render_header("Pricing")
-st.markdown(ui.REPORT_CSS, unsafe_allow_html=True)
+st.markdown(css_link(ui.REPORT_CSS), unsafe_allow_html=True)
 try:
     from utils.instrumentation import record, record_once
     record_once("pricing_viewed")

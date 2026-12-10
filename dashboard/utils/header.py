@@ -558,7 +558,7 @@ html[data-ua-theme="light"] [style^="color:#7bde6b"] {
 /* ── Element containers that cannot paint ─────────────────────────────────
    The page's vertical block is display:flex with row-gap:16px, so EVERY child
    collects 16px whether or not it renders anything. A st.markdown that emits
-   only a <style> or a <script> is a 0px-tall flex child that still costs a
+   only a <style>, a <script> or a stylesheet <link> (utils/css_files.py) is a 0px-tall flex child that still costs a
    full gap. Measured live on 2026-08-11: 8 such children on Signal Dashboard
    (112px) and 2 on Home (32px, moving the hero up 16px).
 
@@ -571,7 +571,7 @@ html[data-ua-theme="light"] [style^="color:#7bde6b"] {
    Not extended to the top nav, the two rails or the scroll-to-top button.
    Those are 0px too, but they are fixed/absolute/sticky elements that must
    stay in the DOM and in their current stacking context. */
-[data-testid="stMain"] [data-testid="stVerticalBlock"] > .stElementContainer:has([data-testid="stMarkdownContainer"]):not(:has([data-testid="stMarkdownContainer"] > *:not(style):not(script))),
+[data-testid="stMain"] [data-testid="stVerticalBlock"] > .stElementContainer:has([data-testid="stMarkdownContainer"]):not(:has([data-testid="stMarkdownContainer"] > *:not(style):not(script):not(link))),
 [data-testid="stMain"] [data-testid="stVerticalBlock"] > .stElementContainer:has(> [data-testid="stEmpty"]) {
     display: none;
 }
@@ -4068,7 +4068,8 @@ def render_header(page_subtitle: str = "", hero_title: str = "", hero_sub: str =
     # index.html, so the same code would have looked right on Render and wrong
     # on a laptop. Last wins in both.
     if _product_css:
-        st.markdown(_product_css, unsafe_allow_html=True)
+        from utils.css_files import css_link
+        st.markdown(css_link(_product_css), unsafe_allow_html=True)
 
 
 def _fetch_ticker_strip():
