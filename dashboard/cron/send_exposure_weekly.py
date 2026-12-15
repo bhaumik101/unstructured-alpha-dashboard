@@ -66,6 +66,24 @@ def _recipients() -> list[dict]:
     return out
 
 
+def _week_ahead(report: dict, pro: bool) -> str:
+    """The email's week-ahead section: four weeks in full for Investor Pro, a one-line
+    count for the free summary. Pro's holdings get fresh earnings dates first.
+    Empty on any failure: the summary still goes out without it."""
+    try:
+        from utils import earnings_calendar as ecal
+        from utils import read_cache
+        from utils import week_ahead as wa
+        if pro:
+            ecal.refresh([p["ticker"] for p in report.get("positions") or []], pause=0.3)
+            read_cache.clear()
+        result = wa.for_report(report, wa.today_ny(), wa.PRO_DAYS if pro else wa.FREE_DAYS)
+        return wa.email_html(result) if pro else wa.email_teaser_html(result, APP_BASE)
+    except Exception as exc:
+        print(f"[exposure-email] week ahead skipped: {type(exc).__name__}", flush=True)
+        return ""
+
+
 def _save_states(states: dict) -> None:
     if not states:
         return
@@ -173,7 +191,8 @@ def _portfolio_emails(api_key: str) -> int:
             continue
 
         email_body = build_weekly_email("Your saved portfolio", report, app_base=APP_BASE,
-                                        fired=fired, weekly=bool(person.get("weekly")))
+                                        fired=fired, weekly=bool(person.get("weekly")),
+                                        week_ahead_html=_week_ahead(report, str(person.get("subscription_tier")) == "pro"))
         try:
             response = _post_resend_email(
                 api_key=api_key,

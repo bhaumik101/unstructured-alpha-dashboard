@@ -32,6 +32,13 @@ _FACTOR_COLORS = ui.FACTOR_COLORS
 
 # ── opt-in state ────────────────────────────────────────────────────────────
 
+# Shared inline styles (email clients need inline px). utils/week_ahead.py's
+# section uses the same ones, so the two read as one email.
+H2_STYLE = f"font-size:16px;color:{_INK};margin:22px 0 10px;"
+TEXT_STYLE = f"color:{_INK_2};font-size:15px;line-height:1.6;"
+NOTE_STYLE = f"color:{_INK_3};font-size:13px;line-height:1.55;"
+
+
 def get_weekly_opt_in(user_id: int) -> bool:
     try:
         with db.engine.begin() as conn:
@@ -106,10 +113,12 @@ def _alerts_html(fired: list) -> str:
 
 
 def build_weekly_email(portfolio_name: str, report: dict, app_base: str = APP_BASE,
-                       fired: Optional[list] = None, weekly: bool = True) -> dict:
+                       fired: Optional[list] = None, weekly: bool = True,
+                       week_ahead_html: str = "") -> dict:
     """Returns {subject, html} for one saved portfolio's weekly summary.
     fired: Investor Pro alerts that crossed this week (lead the email and its
-    subject). weekly: False when the person gets it only for an alert."""
+    subject). weekly: False when the person gets it only for an alert.
+    week_ahead_html: the week-ahead section (utils/week_ahead.py), after "What changed"."""
     name = str(portfolio_name or "Your portfolio")
     portfolio = report.get("portfolio") or {}
     readings = portfolio.get("readings") or {}
@@ -118,12 +127,12 @@ def build_weekly_email(portfolio_name: str, report: dict, app_base: str = APP_BA
     shifts = [s for s in (report.get("shifts") or []) if s.get("significant")]
     if shifts:
         changed = "".join(
-            f'<p style="margin:0 0 10px;color:{_INK_2};font-size:15px;line-height:1.6;">'
+            f'<p style="margin:0 0 10px;{TEXT_STYLE}">'
             f'{escape(s["sentence"])}</p>' for s in shifts
         )
     else:
         changed = (
-            f'<p style="margin:0;color:{_INK_2};font-size:15px;line-height:1.6;">'
+            f'<p style="margin:0;{TEXT_STYLE}">'
             f'No measurable change in any exposure between the past year and the two years '
             f'before it. Most weeks look like this; the email says so rather than inventing '
             f'news.</p>'
@@ -140,7 +149,7 @@ def build_weekly_email(portfolio_name: str, report: dict, app_base: str = APP_BA
             for m in counted
         )
         recent = (
-            f'<p style="margin:0 0 8px;color:{_INK_2};font-size:15px;line-height:1.6;">'
+            f'<p style="margin:0 0 8px;{TEXT_STYLE}">'
             f'In the {rm["weeks"]} weeks to {escape(ui.fmt_date(rm["end"]))}, the portfolio '
             f'returned {escape(ui.fmt_pct(rm["portfolio_return"]))}.</p>'
             + (f'<ul style="margin:0;padding-left:20px;color:{_INK_2};font-size:15px;'
@@ -168,14 +177,15 @@ def build_weekly_email(portfolio_name: str, report: dict, app_base: str = APP_BA
     <div style="font-size:21px;font-weight:700;color:{_INK};margin-top:6px;">{escape(name)}</div>
     <div style="font-size:13px;color:{_INK_3};margin-top:4px;">Data through {escape(ui.fmt_date(report.get('as_of')))}</div>{alerts}
 
-    <h2 style="font-size:16px;color:{_INK};margin:22px 0 10px;">What changed</h2>
+    <h2 style="{H2_STYLE}">What changed</h2>
     {changed}
+    {week_ahead_html}
 
-    {f'<h2 style="font-size:16px;color:{_INK};margin:22px 0 10px;">Recent weeks</h2>{recent}' if recent else ''}
+    {f'<h2 style="{H2_STYLE}">Recent weeks</h2>{recent}' if recent else ''}
 
     <h2 style="font-size:16px;color:{_INK};margin:22px 0 6px;">Current exposures</h2>
     <table style="width:100%;border-collapse:collapse;font-size:15px;">{rows}</table>
-    <p style="margin:10px 0 0;color:{_INK_3};font-size:13px;line-height:1.55;">
+    <p style="margin:10px 0 0;{NOTE_STYLE}">
       Each figure is the portfolio's typical same-week move when that force moved by its
       standard amount, after accounting for the stock market. It describes the past; it is
       not a forecast.

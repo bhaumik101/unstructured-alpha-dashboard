@@ -76,7 +76,7 @@ def test_build_writes_and_preloads_them(tmp_path):
     ibs = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(ibs)
     hrefs = ibs.write_page_css(str(tmp_path))
-    assert len(hrefs) == 6
+    assert len(hrefs) == 7
     for h in hrefs:
         assert (tmp_path / h.lstrip("/")).is_file()
     html, _ = ibs._inject_global_css_link("<head></head>", "abc", hrefs)

@@ -509,6 +509,20 @@ st.markdown(ui.exposure_table_html(report, _held), unsafe_allow_html=True)
 _proof_html = ui.proof_html(report, _proof)
 if _proof_html:
     st.markdown(_proof_html, unsafe_allow_html=True)
+# ── the week ahead (utils/week_ahead.py) ─────────────────────────────────────
+# What is scheduled soon that has moved these holdings, or the forces they are
+# exposed to, and by how much in the past. Free: the next 7 days. Investor Pro:
+# four weeks, and the same every Sunday by email for each saved portfolio.
+from utils import week_ahead as _wa  # noqa: E402
+try:
+    _wa_result = _wa.for_report(report, _wa.today_ny(), _wa.PRO_DAYS if is_pro else _wa.FREE_DAYS)
+except Exception:
+    _wa_result = None
+if _wa_result is not None:
+    st.markdown("## The week ahead" if not is_pro else "## The weeks ahead")
+    st.markdown(css_link(_wa.WEEK_AHEAD_CSS), unsafe_allow_html=True)
+    st.markdown(_wa.html(_wa_result, pro=is_pro), unsafe_allow_html=True)
+    record_once("week_ahead_shown")
 # Deeper checks, side by side on a wide screen: the inflation reading against
 # the Cleveland Fed's model, and interest rates split by the NY Fed's model.
 _icheck = ui.inflation_check_html(report)
