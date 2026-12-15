@@ -3056,8 +3056,107 @@ def _render_topnav() -> None:
         pass
     _light_theme_href = html_escape(_theme_switch_href("light", _query_values), quote=True)
     _dark_theme_href = html_escape(_theme_switch_href("dark", _query_values), quote=True)
+    # The nav's stylesheet (~20KB) is a cached file linked in place, not re-sent
+    # on every run: utils/css_files.py. st.html strips <link>, so it goes through
+    # st.markdown, immediately before the nav, in the same document position.
+    from utils.css_files import css_link
+    st.markdown(css_link(TOPNAV_CSS), unsafe_allow_html=True)
     st.html(("""
-<style>
+<nav class="ua-topnav" role="navigation" aria-label="Main navigation">
+  <!-- First tab stop on every page. The runtime gives Streamlit's content
+       section id="ua-main" and role="main" (it has no <main> of its own). -->
+  <a class="ua-skip" href="#ua-main">Skip to content</a>
+  <a class="ua-tnav-brand" href="/">
+    <span class="ua-tnav-brand-text">UNSTRUCTURED <em>ALPHA</em></span>
+  </a>
+
+  <!-- Mobile menu toggle (JS-free): the checkbox holds open/closed state, the
+       label is the hamburger button. Placed before .ua-tnav-links so the
+       `.ua-tnav-toggle:checked ~ .ua-tnav-links` sibling selector reveals it. -->
+  <input type="checkbox" id="ua-tnav-toggle" class="ua-tnav-toggle" aria-hidden="true" />
+  <button type="button" class="ua-tnav-burger" aria-label="Navigation menu" aria-controls="ua-tnav-links" aria-expanded="false">
+    <span></span><span></span><span></span>
+  </button>
+
+  <!-- Redesign 2026-09-14: the product is the exposure report. Four direct
+       links, a Research group for the evidence pages, and an Account group.
+       Every other page stays registered in app.py (declared in
+       tests/test_nav_reaches_every_page.py) so old links still resolve. Every
+       href here must have a matching url_path in app.py. -->
+  <div class="ua-tnav-links" id="ua-tnav-links">
+    <a class="ua-tnav-item" href="/" data-paths="/">Report</a>
+    <a class="ua-tnav-item" href="/compare">Compare</a>
+    <a class="ua-tnav-item" href="/scenarios">Scenarios</a>
+    <a class="ua-tnav-item" href="/stock">Stocks</a>
+    <a class="ua-tnav-item" href="/catalysts">Catalysts</a>
+    <a class="ua-tnav-item" href="/what-changed">What changed</a>
+
+    <div class="ua-tnav-group">
+      <button type="button" class="ua-tnav-trigger" aria-expanded="false" aria-controls="ua-drop-research">Research <span class="ua-tnav-caret" aria-hidden="true">&#9660;</span></button>
+      <div class="ua-tnav-drop" id="ua-drop-research">
+        <a href="/evidence">Does it hold up?</a>
+        <a href="/methodology">Methodology</a>
+        <a href="/research">Research record</a>
+        <a href="/track-record">Track record</a>
+        <a href="/model-validation">Model validation</a>
+        <a href="/data-trust">Data trust</a>
+      </div>
+    </div>
+
+    <div class="ua-tnav-group ua-tnav-hide-sm">
+      <button type="button" class="ua-tnav-trigger" aria-expanded="false" aria-controls="ua-drop-account">Account <span class="ua-tnav-caret" aria-hidden="true">&#9660;</span></button>
+      <div class="ua-tnav-drop" id="ua-drop-account">
+        <a href="/portfolios">Your portfolios</a>
+        <a href="/pricing">Pricing</a>
+        <a href="/alerts">Alerts</a>
+        <a href="/my-profile">My profile</a>
+        <div class="ua-tnav-drop-rule"></div>
+        <a href="/privacy-terms" style="font-size:0.68rem;color:var(--ua-ink-label);">Privacy &amp; Terms</a>
+        __ADMIN_NAV_SLOT__
+      </div>
+    </div>
+  </div>
+
+  <div class="ua-tnav-right">
+    __UPGRADE_SLOT__
+    <a class="ua-theme-toggle" data-to="light" href="__LIGHT_THEME_HREF__"
+       role="button" aria-label="Switch to light theme" title="Switch to light theme"
+       ><span class="ua-tt-ico" aria-hidden="true">&#9788;</span>LIGHT</a>
+    <a class="ua-theme-toggle" data-to="dark" href="__DARK_THEME_HREF__"
+       role="button" aria-label="Switch to dark theme" title="Switch to dark theme"
+       ><span class="ua-tt-ico" aria-hidden="true">&#9789;</span>DARK</a>
+  </div>
+</nav>
+
+<script>
+(function(){
+  try {
+        var path = (window.location.pathname || '/').replace(/\\/+$/, '') || '/';
+    document.querySelectorAll('.ua-tnav-drop a').forEach(function(a){
+      var hp = (a.getAttribute('href') || '').replace(/\\/+$/, '') || '/';
+      if (hp && hp === path) {
+        a.classList.add('active');
+        var grp = a.closest('.ua-tnav-group');
+        if (grp) grp.querySelector('.ua-tnav-trigger').classList.add('active');
+      }
+    });
+    document.querySelectorAll('a.ua-tnav-item').forEach(function(a){
+      var hp = (a.getAttribute('href') || '').replace(/\\/+$/, '') || '/';
+      if (hp === path) a.classList.add('active');
+    });
+  } catch(e){}
+})();
+</script>
+""").replace("__UPGRADE_SLOT__", _upgrade_slot)
+      .replace("__ADMIN_NAV_SLOT__", _admin_nav_slot)
+      .replace("__LIGHT_THEME_HREF__", _light_theme_href)
+      .replace("__DARK_THEME_HREF__", _dark_theme_href))
+
+    _render_spa_proxy_links()
+
+
+# The top nav's stylesheet. Kept beside _render_topnav, which links it.
+TOPNAV_CSS = """<style>
 /* ── Hide native sidebar + Streamlit chrome ──────────────────────────────── */
 section[data-testid="stSidebar"]          { display: none !important; }
 [data-testid="stSidebarCollapsedControl"] { display: none !important; }
@@ -3367,100 +3466,7 @@ html[data-ua-theme="light"] .ua-tnav-pro:not(.ua-tnav-admin) {
   .ua-tnav-brand-text { font-size: 0.62rem; }
   .ua-topnav .ua-tnav-upgrade { padding: 0 8px; font-size: 0.66rem; }
 }
-</style>
-
-<nav class="ua-topnav" role="navigation" aria-label="Main navigation">
-  <!-- First tab stop on every page. The runtime gives Streamlit's content
-       section id="ua-main" and role="main" (it has no <main> of its own). -->
-  <a class="ua-skip" href="#ua-main">Skip to content</a>
-  <a class="ua-tnav-brand" href="/">
-    <span class="ua-tnav-brand-text">UNSTRUCTURED <em>ALPHA</em></span>
-  </a>
-
-  <!-- Mobile menu toggle (JS-free): the checkbox holds open/closed state, the
-       label is the hamburger button. Placed before .ua-tnav-links so the
-       `.ua-tnav-toggle:checked ~ .ua-tnav-links` sibling selector reveals it. -->
-  <input type="checkbox" id="ua-tnav-toggle" class="ua-tnav-toggle" aria-hidden="true" />
-  <button type="button" class="ua-tnav-burger" aria-label="Navigation menu" aria-controls="ua-tnav-links" aria-expanded="false">
-    <span></span><span></span><span></span>
-  </button>
-
-  <!-- Redesign 2026-09-14: the product is the exposure report. Four direct
-       links, a Research group for the evidence pages, and an Account group.
-       Every other page stays registered in app.py (declared in
-       tests/test_nav_reaches_every_page.py) so old links still resolve. Every
-       href here must have a matching url_path in app.py. -->
-  <div class="ua-tnav-links" id="ua-tnav-links">
-    <a class="ua-tnav-item" href="/" data-paths="/">Report</a>
-    <a class="ua-tnav-item" href="/compare">Compare</a>
-    <a class="ua-tnav-item" href="/scenarios">Scenarios</a>
-    <a class="ua-tnav-item" href="/stock">Stocks</a>
-    <a class="ua-tnav-item" href="/catalysts">Catalysts</a>
-    <a class="ua-tnav-item" href="/what-changed">What changed</a>
-
-    <div class="ua-tnav-group">
-      <button type="button" class="ua-tnav-trigger" aria-expanded="false" aria-controls="ua-drop-research">Research <span class="ua-tnav-caret" aria-hidden="true">&#9660;</span></button>
-      <div class="ua-tnav-drop" id="ua-drop-research">
-        <a href="/evidence">Does it hold up?</a>
-        <a href="/methodology">Methodology</a>
-        <a href="/research">Research record</a>
-        <a href="/track-record">Track record</a>
-        <a href="/model-validation">Model validation</a>
-        <a href="/data-trust">Data trust</a>
-      </div>
-    </div>
-
-    <div class="ua-tnav-group ua-tnav-hide-sm">
-      <button type="button" class="ua-tnav-trigger" aria-expanded="false" aria-controls="ua-drop-account">Account <span class="ua-tnav-caret" aria-hidden="true">&#9660;</span></button>
-      <div class="ua-tnav-drop" id="ua-drop-account">
-        <a href="/portfolios">Your portfolios</a>
-        <a href="/pricing">Pricing</a>
-        <a href="/alerts">Alerts</a>
-        <a href="/my-profile">My profile</a>
-        <div class="ua-tnav-drop-rule"></div>
-        <a href="/privacy-terms" style="font-size:0.68rem;color:var(--ua-ink-label);">Privacy &amp; Terms</a>
-        __ADMIN_NAV_SLOT__
-      </div>
-    </div>
-  </div>
-
-  <div class="ua-tnav-right">
-    __UPGRADE_SLOT__
-    <a class="ua-theme-toggle" data-to="light" href="__LIGHT_THEME_HREF__"
-       role="button" aria-label="Switch to light theme" title="Switch to light theme"
-       ><span class="ua-tt-ico" aria-hidden="true">&#9788;</span>LIGHT</a>
-    <a class="ua-theme-toggle" data-to="dark" href="__DARK_THEME_HREF__"
-       role="button" aria-label="Switch to dark theme" title="Switch to dark theme"
-       ><span class="ua-tt-ico" aria-hidden="true">&#9789;</span>DARK</a>
-  </div>
-</nav>
-
-<script>
-(function(){
-  try {
-        var path = (window.location.pathname || '/').replace(/\\/+$/, '') || '/';
-    document.querySelectorAll('.ua-tnav-drop a').forEach(function(a){
-      var hp = (a.getAttribute('href') || '').replace(/\\/+$/, '') || '/';
-      if (hp && hp === path) {
-        a.classList.add('active');
-        var grp = a.closest('.ua-tnav-group');
-        if (grp) grp.querySelector('.ua-tnav-trigger').classList.add('active');
-      }
-    });
-    document.querySelectorAll('a.ua-tnav-item').forEach(function(a){
-      var hp = (a.getAttribute('href') || '').replace(/\\/+$/, '') || '/';
-      if (hp === path) a.classList.add('active');
-    });
-  } catch(e){}
-})();
-</script>
-""").replace("__UPGRADE_SLOT__", _upgrade_slot)
-      .replace("__ADMIN_NAV_SLOT__", _admin_nav_slot)
-      .replace("__LIGHT_THEME_HREF__", _light_theme_href)
-      .replace("__DARK_THEME_HREF__", _dark_theme_href))
-
-    _render_spa_proxy_links()
-
+</style>"""
 
 def _render_spa_proxy_links() -> None:
     """Render one hidden st.page_link per nav destination.
