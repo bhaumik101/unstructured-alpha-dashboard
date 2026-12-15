@@ -567,8 +567,27 @@ with st.container(key="uar_actions"):
         # back was never offered to the people who could use it.
         st.caption("**Want to hear when this changes?** A free account saves this portfolio and emails "
                    "a weekly summary of what changed. Sign in at the top right.")
+    if user and report.get("status") == "ok" and is_pro:
+        # Investor Pro: an email when a holding's earnings date is confirmed
+        # (utils/earnings_alerts.py, sent daily by the lifecycle job). Opt-in.
+        from utils import earnings_alerts as _ea
+        _ea_key = f"uar_earn_alert_{user['id']}"
+        if _ea_key not in st.session_state:
+            st.session_state[_ea_key] = _ea.get_opt_in(int(user["id"]))
+        _wants_ea = st.checkbox(
+            "Email me when a holding's earnings date is confirmed",
+            value=st.session_state[_ea_key], key="uar_earn_alert_optin",
+            help="For every saved portfolio. Once per company and date, with how much its earnings days have "
+                 "moved it before. Not a forecast.",
+        )
+        if _wants_ea != st.session_state[_ea_key]:
+            if _ea.set_opt_in(int(user["id"]), _wants_ea):
+                st.session_state[_ea_key] = _wants_ea
+                record("earnings_alert_opt_in" if _wants_ea else "earnings_alert_opt_out")
+                st.caption("Saved." if _wants_ea else "Turned off.")
     if user and report.get("status") == "ok" and not is_pro:
-        st.caption("Investor Pro: get an email when an exposure crosses a line you set.")
+        st.caption("Investor Pro: get an email when an exposure crosses a line you set, or when a holding's "
+                   "earnings date is confirmed.")
 
 # ── Investor Pro: exposure alerts (utils/exposure_alerts.py) ────────────────
 # Checked by the weekly job after each week's measurement; an alert emails once

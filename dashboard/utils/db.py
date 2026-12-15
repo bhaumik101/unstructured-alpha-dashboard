@@ -963,6 +963,33 @@ earnings_upcoming = Table(
     Column("fetched_at", String(32), nullable=False),
 )
 
+# A company's date turning confirmed (or a confirmed date moving), as the daily
+# fetch saw it: what the Investor Pro earnings-date alert emails about
+# (utils/earnings_alerts.py). A company's first fetch is not a confirmation --
+# nothing was known before it.
+earnings_confirmations = Table(
+    "earnings_confirmations", metadata,
+    Column("ticker",      String(16), primary_key=True),
+    Column("date",        String(10), primary_key=True),
+    Column("detected_at", String(32), nullable=False),
+)
+
+# Investor Pro accounts that asked for the earnings-date alert. Opt-in only.
+earnings_alert_optin = Table(
+    "earnings_alert_optin", metadata,
+    Column("user_id",    Integer, ForeignKey("users.id", ondelete="CASCADE"), primary_key=True),
+    Column("created_at", String(32), nullable=False),
+)
+
+# One alert per person, company and date, however often the job runs.
+earnings_alerts_sent = Table(
+    "earnings_alerts_sent", metadata,
+    Column("user_id", Integer, primary_key=True),
+    Column("ticker",  String(16), primary_key=True),
+    Column("date",    String(10), primary_key=True),
+    Column("sent_at", String(32), nullable=False),
+)
+
 
 # ── Fund look-through (SEC Form N-PORT) ─────────────────────────────────────
 # One row per fund: the compact summary utils/nport.summarize() keeps (counts,

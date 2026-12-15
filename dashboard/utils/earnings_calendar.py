@@ -25,7 +25,7 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import delete, select
 
 from utils import db
-from utils.db import earnings_upcoming
+from utils.db import earnings_confirmations, earnings_upcoming
 
 SOURCE = "Yahoo Finance"
 URL = "https://query2.finance.yahoo.com/v10/finance/quoteSummary/{symbol}"
@@ -89,7 +89,7 @@ def refresh(tickers: Iterable[str], get: Getter = yahoo_get, pause: float = 0.4,
     A ticker with nothing published keeps no row (an old row is removed only when
     the source answered and had no date: the company has none scheduled)."""
     stamp = (now or datetime.now(timezone.utc)).isoformat(timespec="seconds")
-    stats = {"asked": 0, "stored": 0, "none": 0, "failed": 0, "stopped": 0}
+    stats = {"asked": 0, "stored": 0, "none": 0, "failed": 0, "stopped": 0, "confirmed": 0}
     in_a_row = 0
     for i, t in enumerate(dict.fromkeys(str(x).upper().strip() for x in tickers if x)):
         if in_a_row >= MAX_FAILURES_IN_A_ROW:
@@ -106,11 +106,28 @@ def refresh(tickers: Iterable[str], get: Getter = yahoo_get, pause: float = 0.4,
         in_a_row = 0
         row = parse(payload)
         with db.engine.begin() as conn:
+            old = conn.execute(select(earnings_upcoming).where(earnings_upcoming.c.ticker == t)).mappings().first()
             conn.execute(delete(earnings_upcoming).where(earnings_upcoming.c.ticker == t))
             if row:
                 conn.execute(earnings_upcoming.insert().values(ticker=t, source=SOURCE, fetched_at=stamp, **row))
+            if is_confirmation(old, row, stamp[:10]):
+                done = conn.execute(select(earnings_confirmations.c.ticker).where(
+                    earnings_confirmations.c.ticker == t, earnings_confirmations.c.date == row["date"])).first()
+                if not done:
+                    conn.execute(earnings_confirmations.insert().values(ticker=t, date=row["date"], detected_at=stamp))
+                    stats["confirmed"] += 1
         stats["stored" if row else "none"] += 1
     return stats
+
+
+def is_confirmation(old: Optional[dict], new: Optional[dict], today_iso: str) -> bool:
+    """A known date turned confirmed, or a confirmed date moved, and it is still ahead.
+
+    A company's first fetch (old is None) is never one: the job cannot tell a date the
+    company confirmed today from one it confirmed weeks ago."""
+    if not old or not new or new.get("confirmed") is not True or new["date"] < today_iso:
+        return False
+    return old.get("confirmed") is not True or old.get("date") != new["date"]
 
 
 def stalest(tickers: Iterable[str], limit: int) -> List[str]:
