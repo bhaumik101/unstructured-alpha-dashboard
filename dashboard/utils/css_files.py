@@ -5,7 +5,7 @@ WHY
     Every Streamlit script run re-sends every st.markdown body over the
     websocket. The product theme (PRODUCT_CSS, ~71KB), the report styles
     (REPORT_CSS, ~40KB, twice on the main page: top and footer) and a few smaller
-    blocks went out on every run of every page: measured live 2026-12-10 at
+    blocks (and the top nav's ~20KB, header.TOPNAV_CSS) went out on every run of every page: measured live 2026-12-10 at
     ~180KB of a first visit's 270KB of frames. Websocket compression does not
     help: Cloudflare in front of Render does not negotiate it.
 
@@ -109,7 +109,7 @@ def css_link(block: str) -> str:
 def preload_blocks() -> list[str]:
     """Every block the pages emit through css_link, for the build to write and preload."""
     blocks: list[str] = []
-    for mod, name in (("utils.app_theme", "PRODUCT_CSS"), ("utils.report_ui", "REPORT_CSS"),
+    for mod, name in (("utils.header", "TOPNAV_CSS"), ("utils.app_theme", "PRODUCT_CSS"), ("utils.report_ui", "REPORT_CSS"),
                       ("utils.report_charts", "CHART_CSS"), ("utils.dashboard_ui", "DASHBOARD_CSS"),
                       ("utils.auth_ui", "_AUTH_CSS")):
         try:

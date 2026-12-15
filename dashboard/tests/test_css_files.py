@@ -49,9 +49,9 @@ def test_rewrites_a_file_whose_content_is_wrong(tmp_path):
 
 
 def test_every_page_block_is_preloadable():
-    from utils import app_theme, auth_ui, dashboard_ui, report_charts, report_ui
+    from utils import app_theme, auth_ui, dashboard_ui, header, report_charts, report_ui
     blocks = css_files.preload_blocks()
-    for b in (app_theme.PRODUCT_CSS, report_ui.REPORT_CSS, report_charts.CHART_CSS,
+    for b in (header.TOPNAV_CSS, app_theme.PRODUCT_CSS, report_ui.REPORT_CSS, report_charts.CHART_CSS,
               dashboard_ui.DASHBOARD_CSS, auth_ui._AUTH_CSS):
         assert b in blocks
 
@@ -63,6 +63,11 @@ def test_pages_emit_the_blocks_through_css_link():
     assert "css_link(REPORT_CSS)" in (ROOT / "utils/report_ui.py").read_text()
     assert "css_link(_product_css)" in (ROOT / "utils/header.py").read_text()
     assert "css_link(_AUTH_CSS)" in (ROOT / "utils/auth_ui.py").read_text()
+    # The top nav's ~20KB: st.html strips <link>, so the nav emits it through
+    # st.markdown immediately before itself, and its own st.html holds no <style>.
+    nav = (ROOT / "utils/header.py").read_text().split("def _render_topnav", 1)[1].split("\nTOPNAV_CSS = ", 1)[0]
+    assert "st.markdown(css_link(TOPNAV_CSS), unsafe_allow_html=True)\n    st.html((" in nav
+    assert "<style>" not in nav.split("st.html((", 1)[1]
 
 
 def test_build_writes_and_preloads_them(tmp_path):
@@ -71,7 +76,7 @@ def test_build_writes_and_preloads_them(tmp_path):
     ibs = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(ibs)
     hrefs = ibs.write_page_css(str(tmp_path))
-    assert len(hrefs) == 5
+    assert len(hrefs) == 6
     for h in hrefs:
         assert (tmp_path / h.lstrip("/")).is_file()
     html, _ = ibs._inject_global_css_link("<head></head>", "abc", hrefs)
