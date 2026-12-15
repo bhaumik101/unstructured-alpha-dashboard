@@ -33,6 +33,12 @@ NY = ZoneInfo("America/New_York")
 
 Getter = Callable[[str], Optional[dict]]
 
+# Stop a run after this many failures in a row. Measured 2026-12-15: three runs
+# of 320 back to back, and the third failed all 320 -- Yahoo was throttling, and
+# every further request only extended it. The unfetched stay stalest, so the
+# next run starts with them.
+MAX_FAILURES_IN_A_ROW = 12
+
 
 def yahoo_get(symbol: str) -> Optional[dict]:
     """The quoteSummary calendarEvents JSON for one symbol, through yfinance's own
@@ -83,15 +89,21 @@ def refresh(tickers: Iterable[str], get: Getter = yahoo_get, pause: float = 0.4,
     A ticker with nothing published keeps no row (an old row is removed only when
     the source answered and had no date: the company has none scheduled)."""
     stamp = (now or datetime.now(timezone.utc)).isoformat(timespec="seconds")
-    stats = {"asked": 0, "stored": 0, "none": 0, "failed": 0}
+    stats = {"asked": 0, "stored": 0, "none": 0, "failed": 0, "stopped": 0}
+    in_a_row = 0
     for i, t in enumerate(dict.fromkeys(str(x).upper().strip() for x in tickers if x)):
+        if in_a_row >= MAX_FAILURES_IN_A_ROW:
+            stats["stopped"] = 1
+            break
         if i and pause:
             sleep(pause)
         stats["asked"] += 1
         payload = get(t)
         if payload is None:
             stats["failed"] += 1
+            in_a_row += 1
             continue
+        in_a_row = 0
         row = parse(payload)
         with db.engine.begin() as conn:
             conn.execute(delete(earnings_upcoming).where(earnings_upcoming.c.ticker == t))
