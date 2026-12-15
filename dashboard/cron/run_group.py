@@ -22,6 +22,9 @@ GROUPS = {
         "cron.send_onboarding_day3",
         "cron.send_onboarding_day7",
         "cron.send_reengagement",
+        # Investor Pro: a holding's earnings date was confirmed (utils/earnings_alerts.py).
+        # Here because this service has the Resend key; the 07:00 health run records them.
+        "cron.send_earnings_confirmed",
     ),
     "watchlist-insights": (
         "cron.send_score_moved",

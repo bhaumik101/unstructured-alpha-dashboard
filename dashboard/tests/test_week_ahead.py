@@ -80,7 +80,7 @@ def test_refresh_never_invents_and_never_erases_on_a_failure():
         conn.execute(delete(db.earnings_upcoming))
     answers = {"AAA": _yahoo(["2026-12-20"], False), "BBB": None, "CCC": _yahoo([], False)}
     stats = ecal.refresh(["aaa", "BBB", "CCC"], get=answers.get, pause=0, sleep=lambda s: None)
-    assert stats == {"asked": 3, "stored": 1, "none": 1, "failed": 1, "stopped": 0}
+    assert stats == {"asked": 3, "stored": 1, "none": 1, "failed": 1, "stopped": 0, "confirmed": 0}
     rows = ecal.all_rows(cached=False)
     assert set(rows) == {"AAA"} and rows["AAA"]["confirmed"] is True
     # A failed fetch keeps the stored row; an answer with no date removes it.
