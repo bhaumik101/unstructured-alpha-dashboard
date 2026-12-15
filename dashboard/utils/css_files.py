@@ -111,7 +111,8 @@ def preload_blocks() -> list[str]:
     blocks: list[str] = []
     for mod, name in (("utils.header", "TOPNAV_CSS"), ("utils.app_theme", "PRODUCT_CSS"), ("utils.report_ui", "REPORT_CSS"),
                       ("utils.report_charts", "CHART_CSS"), ("utils.dashboard_ui", "DASHBOARD_CSS"),
-                      ("utils.auth_ui", "_AUTH_CSS")):
+                      ("utils.auth_ui", "_AUTH_CSS"),
+                      ("utils.week_ahead", "WEEK_AHEAD_CSS")):
         try:
             import importlib
             value = getattr(importlib.import_module(mod), name)

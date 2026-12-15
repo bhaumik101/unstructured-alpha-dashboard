@@ -947,6 +947,23 @@ stock_exposures = Table(
 )
 
 
+# ── Upcoming earnings dates (utils/earnings_calendar.py) ───────────────────
+# One row per company: its next earnings date as Yahoo Finance publishes it, and
+# whether the company has confirmed it (Yahoo's isEarningsDateEstimate). Feeds
+# "the week ahead" on the report and in the Sunday email. A failed fetch writes
+# nothing; a past date is simply not shown. Public data; safe to truncate.
+# Brand-new table: create_all().
+earnings_upcoming = Table(
+    "earnings_upcoming", metadata,
+    Column("ticker",     String(16), primary_key=True),
+    Column("date",       String(10), nullable=False),      # first day of the window, New York
+    Column("end_date",   String(10)),                      # last day, when Yahoo gives a range
+    Column("confirmed",  Boolean),                         # None: the source did not say
+    Column("source",     String(32), nullable=False),
+    Column("fetched_at", String(32), nullable=False),
+)
+
+
 # ── Fund look-through (SEC Form N-PORT) ─────────────────────────────────────
 # One row per fund: the compact summary utils/nport.summarize() keeps (counts,
 # asset/issuer/currency/country mix, largest holdings) from the fund's latest

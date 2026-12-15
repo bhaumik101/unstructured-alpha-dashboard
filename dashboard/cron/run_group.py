@@ -34,6 +34,10 @@ GROUPS = {
     "health": (
         "cron.check_data_freshness",
         "cron.check_public_surfaces",
+        # Not a watchdog, but daily and light (~320 small Yahoo requests, ~3
+        # minutes): each company's next earnings date for "the week ahead"
+        # (utils/week_ahead.py). Last, so a slow Yahoo never delays the checks.
+        "cron.refresh_earnings_calendar",
     ),
     # Both weekly, both warm data before a visitor asks for it. The stock
     # library goes first: it has a memory guard, and the pre-warm after it
