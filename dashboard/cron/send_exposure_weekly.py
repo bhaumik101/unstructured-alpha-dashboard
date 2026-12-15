@@ -66,6 +66,18 @@ def _recipients() -> list[dict]:
     return out
 
 
+def _referral(user_id: int, pro: bool) -> str:
+    """The person's referral box (14-day trial for a friend). Empty on any failure:
+    the summary still goes out without it."""
+    try:
+        from utils.exposure_email import referral_html
+        from utils.referral import get_or_create_referral_code
+        return referral_html(get_or_create_referral_code(user_id), pro, APP_BASE)
+    except Exception as exc:
+        print(f"[exposure-email] referral link skipped: {type(exc).__name__}", flush=True)
+        return ""
+
+
 def _week_ahead(report: dict, pro: bool) -> str:
     """The email's week-ahead section: four weeks in full for Investor Pro, a one-line
     count for the free summary. Pro's holdings get fresh earnings dates first.
@@ -192,7 +204,8 @@ def _portfolio_emails(api_key: str) -> int:
 
         email_body = build_weekly_email("Your saved portfolio", report, app_base=APP_BASE,
                                         fired=fired, weekly=bool(person.get("weekly")),
-                                        week_ahead_html=_week_ahead(report, str(person.get("subscription_tier")) == "pro"))
+                                        week_ahead_html=_week_ahead(report, str(person.get("subscription_tier")) == "pro"),
+                                        referral=_referral(uid, str(person.get("subscription_tier")) == "pro"))
         try:
             response = _post_resend_email(
                 api_key=api_key,

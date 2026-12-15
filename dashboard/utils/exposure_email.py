@@ -112,13 +112,33 @@ def _alerts_html(fired: list) -> str:
             f'It describes the past; it is not a forecast or a recommendation.</p></div>')
 
 
+def referral_html(code: str, pro: bool, app_base: str = APP_BASE) -> str:
+    """"Give a friend 14 days": the referral link in the Sunday summary.
+
+    The free month is promised only to Investor Pro readers: the reward is a coupon
+    on the referrer's own subscription (utils/referral._apply_referrer_stripe_reward),
+    so a free account that refers gets nothing, and must not be told otherwise."""
+    if not code:
+        return ""
+    from utils.referral import link_for
+    link = escape(link_for(code, app_base), quote=True)
+    # What the reader sees and might copy by hand: host, path and code, no tracking.
+    shown = f"{app_base.split('://', 1)[-1].rstrip('/')}/upgrade-to-pro?ref={code}"
+    reward = (" When they subscribe, your next month of Investor Pro is free." if pro else "")
+    return (f'<div style="margin:22px 0 0;padding:14px 16px;border:1px solid {_LINE};border-radius:10px;">'
+            f'<p style="margin:0 0 6px;{TEXT_STYLE}"><b>Know someone who would use this?</b> Your link gives them a '
+            f'14-day free trial of Investor Pro instead of 7.{reward}</p>'
+            f'<p style="margin:0;word-break:break-all;{NOTE_STYLE}">Your link: <a href="{link}">{escape(shown)}</a></p></div>')
+
+
 def build_weekly_email(portfolio_name: str, report: dict, app_base: str = APP_BASE,
                        fired: Optional[list] = None, weekly: bool = True,
-                       week_ahead_html: str = "") -> dict:
+                       week_ahead_html: str = "", referral: str = "") -> dict:
     """Returns {subject, html} for one saved portfolio's weekly summary.
     fired: Investor Pro alerts that crossed this week (lead the email and its
     subject). weekly: False when the person gets it only for an alert.
-    week_ahead_html: the week-ahead section (utils/week_ahead.py), after "What changed"."""
+    week_ahead_html: the week-ahead section (utils/week_ahead.py), after "What changed".
+    referral: the referral box (referral_html), after the button to the report."""
     name = str(portfolio_name or "Your portfolio")
     portfolio = report.get("portfolio") or {}
     readings = portfolio.get("readings") or {}
@@ -196,6 +216,7 @@ def build_weekly_email(portfolio_name: str, report: dict, app_base: str = APP_BA
          style="display:inline-block;background:{_ACCENT};color:#ffffff;text-decoration:none;
                 padding:12px 22px;border-radius:9px;font-weight:600;font-size:15px;">Open the full report</a>
     </p>
+    {referral}
   </div>
   <div style="padding:16px 26px;background:#f4f6fa;color:{_INK_3};font-size:12px;line-height:1.6;">
     {reason}<br><br>

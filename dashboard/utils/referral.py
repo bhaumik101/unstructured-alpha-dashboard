@@ -54,6 +54,13 @@ def _generate_code() -> str:
     return "".join(secrets.choice(alphabet) for _ in range(8))
 
 
+def link_for(code: str, base: str, source: str = "weekly_email") -> str:
+    """A shareable referral link on an explicit host. Crons pass their own app base:
+    _BASE_URL falls back to localhost on a cron, which has no public URL (above)."""
+    return (f"{base.rstrip('/')}{_UPGRADE_PATH}?ref={code}"
+            f"&utm_source={source}&utm_medium=email&utm_campaign=referral")
+
+
 # ── Code management ───────────────────────────────────────────────────────────
 
 def get_or_create_referral_code(user_id: int) -> str:
