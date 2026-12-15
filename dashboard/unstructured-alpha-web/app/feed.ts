@@ -11,6 +11,14 @@ export type Force = {
 export type Feed = {
   as_of: string; stocks: number; forces_measured?: number; forces: Force[];
   record?: { clear_held_up: number; test_years: number };
+  week?: Week;
+};
+// The coming days across the library (utils/week_ahead.market_week): confirmed earnings
+// dates of stocks whose earnings days measurably moved them, and measured releases.
+export type Week = {
+  start: string; end: string; reporting: number;
+  earnings: { ticker: string; name: string; date: string; ratio: number; lo: number; hi: number }[];
+  releases: { date: string; label: string; lead: string }[];
 };
 
 let pending: Promise<Feed | null> | null = null;

@@ -812,3 +812,8 @@
   .lp-caps-title { margin-top: 32px; }
   .lp-sparks { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 8px !important; }
 }
+
+/* The week ahead (WeekAhead.tsx): the live list reuses .lp-live-list; one column for the date. */
+.lp-week-list li { grid-template-columns: minmax(0, 1.4fr) minmax(0, 0.8fr) 72px; }
+.lp-week-day { color: var(--lp-ink-3); }
+.lp-week-release { margin-top: 14px; }

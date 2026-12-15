@@ -82,6 +82,7 @@ with free_col:
     st.markdown(_tier("Free", "$0", "No card needed", [
         f"Exposure report for one portfolio, up to {ui.FREE_MAX_HOLDINGS} holdings",
         "Holdings behind each exposure",
+        "The week ahead: earnings and releases that have moved your holdings, next 7 days",
         "Range and evidence label on every number",
         "Save one portfolio with a free account",
         "A weekly email when its exposures change, with a free account",
@@ -92,6 +93,7 @@ with free_col:
 
 with pro_col:
     st.markdown(_tier("Investor Pro", "$20 / month", "7-day free trial · cancel anytime", [
+        "The weeks ahead: four weeks of earnings and releases, in your Sunday email",
         f"Measure up to {ui.PRO_MAX_HOLDINGS} holdings per portfolio, instead of "
         f"{ui.FREE_MAX_HOLDINGS}",
         f"Save up to {MAX_SAVED_PORTFOLIOS} portfolios and switch between them",

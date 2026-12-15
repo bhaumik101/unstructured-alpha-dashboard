@@ -65,6 +65,7 @@ ALLOWED_ACTIONS = frozenset({
     "hero_sample",
     "hero_own",
     "report_sample",
+    "week_ahead",
     "pro_plan",
     "advisor_pilot",
     "nav",
