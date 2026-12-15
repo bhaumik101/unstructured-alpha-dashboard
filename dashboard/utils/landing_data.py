@@ -54,4 +54,12 @@ def landing_data(stocks: Iterable[dict]) -> dict:
             out["record"] = {"clear_held_up": clear, "test_years": len(s.get("test_years") or [])}
     except Exception:
         pass
+    # The week ahead's live example (utils/week_ahead.market_week): confirmed earnings dates
+    # in the next 7 days with a measured reaction, and measured releases. Left out on failure.
+    try:
+        from utils import week_ahead as wa
+        names = {s["ticker"]: s.get("name") or "" for s in stocks}
+        out["week"] = wa.market_week(list(names), wa.today_ny(), names=names)
+    except Exception:
+        pass
     return out

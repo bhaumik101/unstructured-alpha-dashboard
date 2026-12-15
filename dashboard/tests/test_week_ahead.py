@@ -225,3 +225,36 @@ def test_a_throttled_run_stops_instead_of_hammering():
     flaky = iter([None] * (ecal.MAX_FAILURES_IN_A_ROW - 1) + [_yahoo([], False)] + [None] * 5)
     stats = ecal.refresh([f"T{i}" for i in range(17)], get=lambda t: next(flaky), pause=0)
     assert stats["asked"] == 17 and stats["stopped"] == 0
+
+
+# ── the landing's live week ─────────────────────────────────────────────────
+
+def test_the_landing_week_lists_only_confirmed_dates_with_a_measured_reaction():
+    earn = {"NVDA": {"date": "2026-12-17", "confirmed": True},
+            "KO": {"date": "2026-12-16", "confirmed": True},      # reaction does not clear the rule
+            "MU": {"date": "2026-12-17", "confirmed": None},      # not confirmed: no headline
+            "AMD": {"date": "2026-12-28", "confirmed": True}}     # outside the week
+    reac = {**REACTIONS, "MU": REACTIONS["NVDA"], "AMD": REACTIONS["NVDA"]}
+    w = wa.market_week(["NVDA", "KO", "MU", "AMD"], TODAY, summary=SUMMARY, calendar=CAL,
+                       reactions=reac, earnings=earn, names={"NVDA": "NVIDIA"})
+    assert [e["ticker"] for e in w["earnings"]] == ["NVDA"] and w["reporting"] == 1
+    assert [r["label"] for r in w["releases"]] == ["Consumer prices (CPI)", "Jobs report"]
+
+
+def test_landing_json_carries_the_week_and_drops_it_on_failure(monkeypatch):
+    from utils import landing_data as ld
+    monkeypatch.setattr(wa, "market_week", lambda *a, **k: {"earnings": [], "releases": [], "reporting": 0})
+    assert "week" in ld.landing_data([])
+    monkeypatch.setattr(wa, "market_week", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("down")))
+    assert "week" not in ld.landing_data([])
+
+
+def test_the_landing_and_both_pricing_pages_sell_it():
+    web = ROOT / "unstructured-alpha-web/app"
+    landing = (web / "Landing.tsx").read_text()
+    assert '<WeekAhead href={appUrl("/", "week_ahead")}' in landing
+    assert "The weeks ahead: four weeks of earnings and releases, in your Sunday email" in landing
+    assert "The weeks ahead: four weeks of earnings and releases, in your Sunday email" in (
+        ROOT / "pages/65_Pricing.py").read_text()
+    comp = (web / "WeekAhead.tsx").read_text()
+    assert "it is not a forecast" in comp and "if (!week || (!week.earnings.length && !week.releases.length)) return null;" in comp

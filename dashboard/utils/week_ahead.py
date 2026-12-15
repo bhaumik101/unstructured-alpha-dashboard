@@ -322,3 +322,44 @@ def email_teaser_html(result: dict, app_base: str) -> str:
             "have moved these holdings or the forces they are exposed to. "
             f'<a href="{escape(app_base)}/?utm_source=weekly_email&amp;utm_medium=email&amp;utm_campaign=week_ahead">'
             "See them on your report</a>. Investor Pro lists four weeks ahead here every Sunday.</p>")
+
+
+# ── the market's week, for the landing page ─────────────────────────────────
+
+def market_week(tickers: Iterable[str], today: date, days: int = FREE_DAYS, top: int = 6, *,
+                summary: Optional[dict] = None, calendar: Optional[Dict[str, List[dict]]] = None,
+                reactions: Optional[Dict[str, Dict[str, dict]]] = None,
+                earnings: Optional[Dict[str, dict]] = None, names: Optional[Dict[str, str]] = None) -> dict:
+    """The coming days across the stock library: confirmed earnings dates of stocks
+    whose earnings days measurably moved them (largest reaction first), and the
+    measured release types. The landing's live example of the week ahead.
+
+    Only dates the company confirmed: a landing headline is no place for an estimate."""
+    from utils import catalysts as cat
+    from utils import earnings_calendar as ecal
+    from utils import event_calendar as ec
+    end = today + timedelta(days=days - 1)
+    tickers = [str(t).upper() for t in tickers]
+    summary = cat.load_summary() if summary is None else summary
+    calendar = ec.calendar(today) if calendar is None else calendar
+    earnings = ecal.upcoming(tickers, today, ecal.all_rows(cached=False)) if earnings is None else earnings
+    soon = {t: r for t, r in earnings.items() if r["date"] <= end.isoformat() and r.get("confirmed") is True}
+    reactions = cat.load_reactions(list(soon))[0] if reactions is None else reactions
+    names = names or {}
+    rows = []
+    for t, r in soon.items():
+        e = (reactions.get(t) or {}).get(cat.EARNINGS)
+        if e and e.get("catalyst"):
+            rows.append({"ticker": t, "name": names.get(t, ""), "date": r["date"], "ratio": e["ratio"],
+                         "lo": e["lo"], "hi": e["hi"]})
+    rows.sort(key=lambda x: -x["ratio"])
+    releases = []
+    for k, info in release_types(summary).items():
+        for d in scheduled(calendar, k, today, end):
+            item = {"date": d, "kind": "release", "event": k, "label": cat.label(k), "market": info["market"],
+                    "forces": [{"key": f.get("force"), "label": f.get("force"), "ratio": f.get("ratio")}
+                               for f in info["forces"] if f.get("force") in FORCE_NAMES]}
+            releases.append({"date": d, "label": cat.label(k), "lead": release_lead(item)})
+    releases.sort(key=lambda x: x["date"])
+    return {"start": today.isoformat(), "end": end.isoformat(), "reporting": len(rows),
+            "earnings": rows[:top], "releases": releases}

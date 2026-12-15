@@ -11,6 +11,7 @@ import DailyChallenge from './DailyChallenge';
 import MarketMap from './MarketMap';
 import Flow from './Flow';
 import Desk from './Desk';
+import WeekAhead from './WeekAhead';
 import { PATHS } from './sampleData';
 
 const APP_URL = "https://app.unstructuredalpha.com";
@@ -22,6 +23,7 @@ type AppOpenAction =
   | "hero_sample"
   | "hero_own"
   | "report_sample"
+  | "week_ahead"
   | "free_plan"
   | "pro_plan"
   | "advisor_pilot"
@@ -617,6 +619,9 @@ export default function Landing({ xray }: { xray: XrayFeed | null }) {
           </div>
         </section>
 
+        {/* ── The week ahead, live: the recurring feature ────────────────── */}
+        <WeekAhead href={appUrl("/", "week_ahead")} onOpen={() => recordAppOpen("week_ahead")} />
+
         {/* ── How it works ──────────────────────────────────────────────── */}
         <section id="how-it-works" className="lp-section">
           <div className="lp-wrap">
@@ -810,6 +815,7 @@ export default function Landing({ xray }: { xray: XrayFeed | null }) {
                 <ul>
                   <li>Exposure report for one portfolio, up to 15 holdings</li>
                   <li>Holdings behind each exposure</li>
+                  <li>The week ahead: earnings and releases that have moved your holdings, next 7 days</li>
                   <li>Range and evidence label on every number</li>
                   <li>Save one portfolio with a free account</li>
                   <li>A weekly email when its exposures change</li>
@@ -823,6 +829,7 @@ export default function Landing({ xray }: { xray: XrayFeed | null }) {
                 <a href={appUrl("/pricing", "pro_plan")} onClick={() => recordAppOpen("pro_plan")}
                    className="lp-btn lp-btn-primary">See Investor Pro</a>
                 <ul>
+                  <li>The weeks ahead: four weeks of earnings and releases, in your Sunday email</li>
                   <li>Measure up to 60 holdings per portfolio, instead of 15</li>
                   <li>Save up to 3 portfolios and switch between them</li>
                   <li>A one-page client summary, ready to print or save as a PDF</li>
