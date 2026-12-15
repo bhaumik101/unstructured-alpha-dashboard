@@ -82,8 +82,8 @@ if not st.session_state.get("_pro_page_tracked"):
 
 product_page_header(
     "Investor Pro",
-    "Everything in the free report, with room for a larger portfolio — and the "
-    "features being built next.",
+    "Everything in the free report, plus four weeks of what is coming for your holdings, "
+    "in the app and in your inbox.",
     eyebrow="Your plan",
 )
 
@@ -101,9 +101,13 @@ def _what_pro_is_html(heading: str = "What Investor Pro gives you today") -> str
         '<div class="uar"><div class="uar-card"><div class="uar-head"><div>'
         f'<div class="uar-title">{ui.escape(heading)}</div>'
         '<div class="uar-sub">The measurement is the same one the free report runs. '
-        'Pro is about size, several portfolios, and something to hand a client.</div>'
+        'Pro keeps watch on what is coming for your holdings, and gives you more room.</div>'
         '</div></div><div class="uar-body">'
         '<ul class="uar-tier-list">'
+        '<li>The weeks ahead: four weeks of earnings dates and economic releases that have moved '
+        'your holdings before, in the app and in your Sunday email (free shows the next 7 days)</li>'
+        "<li>An email when a holding's earnings date is confirmed, with how much its earnings days "
+        'have moved it before</li>'
         f'<li>Up to {ui.PRO_MAX_HOLDINGS} holdings per portfolio, instead of {ui.FREE_MAX_HOLDINGS}</li>'
         f'<li>Up to {MAX_SAVED_PORTFOLIOS} saved portfolios, opened and compared from one page</li>'
         '<li>A one-page client summary, ready to print or save as a PDF</li>'
@@ -243,12 +247,41 @@ st.markdown(
     unsafe_allow_html=True)
 st.markdown(_what_pro_is_html(), unsafe_allow_html=True)
 
+# The annual plan is offered only where its Stripe price is configured on this
+# service: checkout would otherwise fail after the visitor chose it.
+import os as _os  # noqa: E402
+from utils.product_metrics import PRO_PRICE_ANNUAL_PER_MONTH  # noqa: E402
+
+annual_available = bool(_os.environ.get("STRIPE_ANNUAL_PRICE_ID", "").strip())
+plan = "monthly"
+
 if not user:
-    st.info("Create a free account or sign in (top right) to start a trial. "
-            "You can measure a portfolio without one.")
+    # Inline, not "sign in at the top right": that sent people looking for a widget,
+    # through email verification, and back here on their own -- most never came back.
+    # The same forms as the top-right widget (utils/auth_ui.render_auth_forms);
+    # once the account is verified, this page reruns with the trial button.
+    st.markdown(f"**Create a free account to start the {trial_days}-day trial.** "
+                "Verify your email with the code we send, then continue to checkout from here. "
+                "You can measure a portfolio without an account.")
+    record_once("upgrade_signup_shown")
+    try:
+        from utils.auth_ui import render_auth_forms
+        with st.container(key="upg_auth"):
+            render_auth_forms(get_cookies(), key_prefix="upg_", signup_first=True)
+    except Exception:
+        st.info("Create a free account or sign in (top right) to start a trial.")
     if st.button("Open the free exposure report", key="pro_free_report"):
         st.switch_page(REPORT_PAGE)
-elif st.button(f"Start the {trial_days}-day trial", type="primary", key="pro_start"):
+else:
+    if annual_available:
+        _choice = st.radio(
+            "Billing", ["monthly", "annual"], horizontal=True, key="pro_plan_choice",
+            format_func=lambda p: (f"${PRO_PRICE_MONTHLY} a month" if p == "monthly" else
+                                   f"${PRO_PRICE_ANNUAL_PER_MONTH * 12} a year "
+                                   f"(${PRO_PRICE_ANNUAL_PER_MONTH} a month)"),
+        )
+        plan = _choice or "monthly"
+if user and st.button(f"Start the {trial_days}-day trial", type="primary", key="pro_start"):
     try:
         from utils.ratelimit import limit_action
         allowed, retry_after = limit_action(f"u{user['id']}", "checkout")
@@ -265,8 +298,9 @@ elif st.button(f"Start the {trial_days}-day trial", type="primary", key="pro_sta
                 success_url=_page_url() + "?stripe_session_id={CHECKOUT_SESSION_ID}",
                 cancel_url=_page_url() + "?stripe_cancel=1",
                 trial_days=trial_days,
+                plan=plan,
             )
-            record("pro_checkout_started", trial_days=trial_days, referred=bool(referred))
+            record("pro_checkout_started", trial_days=trial_days, referred=bool(referred), plan=plan)
             st.link_button("Continue to secure checkout", url, type="primary")
             st.caption("Payment is handled by Stripe. We never see your card details.")
         except Exception:
@@ -276,8 +310,7 @@ elif st.button(f"Start the {trial_days}-day trial", type="primary", key="pro_sta
 if params.get("stripe_cancel"):
     st.info("Checkout was cancelled and nothing was charged.")
 
-st.caption("Comparing plans? The full comparison, including the adviser pilot, is on the "
-           "pricing page.")
+st.caption("Comparing plans? The full comparison is on the pricing page.")
 if st.button("See all plans", key="pro_all_plans"):
     st.switch_page("pages/65_Pricing.py")
 

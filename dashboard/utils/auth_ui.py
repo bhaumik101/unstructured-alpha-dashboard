@@ -360,7 +360,7 @@ html[data-ua-theme="light"] [data-testid="stPopoverBody"] button[data-testid="st
 </style>"""
 
 
-def render_auth_forms(cookies: CookieManager, key_prefix: str = "") -> None:
+def render_auth_forms(cookies: CookieManager, key_prefix: str = "", signup_first: bool = False) -> None:
     """
     Renders the Log In / Create Account tabs (or, mid-verification, the
     code-entry form) -- WITHOUT calling st.stop() or assuming it owns the
@@ -385,7 +385,12 @@ def render_auth_forms(cookies: CookieManager, key_prefix: str = "") -> None:
         _render_password_reset_confirm(key_prefix)
         return
 
-    tab_login, tab_signup = st.tabs(["Log In", "Create Account"])
+    # signup_first: where most visitors have no account yet (the Upgrade page's trial),
+    # "Create Account" is the tab that opens.
+    if signup_first:
+        tab_signup, tab_login = st.tabs(["Create Account", "Log In"])
+    else:
+        tab_login, tab_signup = st.tabs(["Log In", "Create Account"])
 
     with tab_login:
         with st.form(f"{key_prefix}login_form"):

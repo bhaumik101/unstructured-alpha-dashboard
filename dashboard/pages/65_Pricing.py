@@ -92,7 +92,13 @@ with free_col:
         st.switch_page("pages/60_Exposure_Report.py")
 
 with pro_col:
-    st.markdown(_tier("Investor Pro", "$20 / month", "7-day free trial · cancel anytime", [
+    # The annual price is shown only where checkout can sell it (its Stripe price set here).
+    import os as _os
+    from utils.product_metrics import PRO_PRICE_ANNUAL_PER_MONTH as _ANNUAL
+    _pro_sub = ("7-day free trial · cancel anytime"
+                + (f" · or ${_ANNUAL * 12} a year (${_ANNUAL} a month)"
+                   if _os.environ.get("STRIPE_ANNUAL_PRICE_ID", "").strip() else ""))
+    st.markdown(_tier("Investor Pro", "$20 / month", _pro_sub, [
         "The weeks ahead: four weeks of earnings and releases, in your Sunday email",
         "An email when a holding's earnings date is confirmed",
         f"Measure up to {ui.PRO_MAX_HOLDINGS} holdings per portfolio, instead of "
