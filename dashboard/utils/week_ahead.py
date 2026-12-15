@@ -124,7 +124,10 @@ def build(positions: Iterable[dict], readings: Dict[str, dict], today: date, day
     inside = [i for i in items if i["date"] <= end.isoformat()]
     later = [i for i in items if i["date"] > end.isoformat()]
     return {"start": today.isoformat(), "end": end.isoformat(), "items": inside, "undated": sorted(undated),
-            "next": later[0] if later else None}
+            "next": later[0] if later else None,
+            # How many more a four-week view would list: what the free panel tells a
+            # free user Investor Pro would add, counted, never named.
+            "beyond": sum(1 for i in later if i["date"] <= (today + timedelta(days=PRO_DAYS - 1)).isoformat())}
 
 
 def for_report(report: dict, today: date, days: int) -> dict:
@@ -243,6 +246,9 @@ WEEK_AHEAD_CSS = """<style>
 .uwa .uwa-body p{margin:0 0 4px;}
 .uwa .uwa-sub{color:var(--uar-ink-2);font-size:var(--uar-t-sm);}
 .uwa .uwa-empty{color:var(--uar-ink-2);}
+.uwa .uwa-upsell{margin:14px 0 0;padding:10px 14px;border-radius:12px;border:1px solid rgba(108,229,210,.35);
+  background:rgba(108,229,210,.06);color:var(--uar-ink-2);}
+.uwa .uwa-upsell a{font-weight:700;}
 </style>"""
 
 
@@ -277,11 +283,17 @@ def html(result: dict, *, pro: bool) -> str:
             + (f" and {len(undated) - 12} more" if len(undated) > 12 else "") + ". " if undated else "")
     foot += ("Every figure is a past measurement: how much, never which way. It is not a forecast. "
              "Earnings dates from Yahoo Finance; release dates from the Federal Reserve, BLS and FRED.")
+    upsell = ""
     if not pro:
-        foot += " Investor Pro shows four weeks ahead, and adds them to your Sunday summary email."
+        n = int(result.get("beyond") or 0)
+        lead = (f"{n} more scheduled {'event' if n == 1 else 'events'} in the next four weeks "
+                f"{'has' if n == 1 else 'have'} moved these holdings or their forces before. " if n else "")
+        upsell = (f'<p class="uwa-upsell">{escape(lead)}Investor Pro shows four weeks ahead and adds them to '
+                  'your Sunday email. <a href="/upgrade-to-pro?utm_source=app&amp;utm_medium=week_ahead'
+                  '&amp;utm_campaign=pro_trial" target="_self">Try it free for 7 days</a>.</p>')
     return ('<div class="uar uwa"><div class="uar-card"><div class="uar-body">'
             f'<div class="uar-sub">The {span} · {escape(_day(result["start"]))} to {escape(_day(result["end"]))}</div>'
-            + "".join(rows)
+            + "".join(rows) + upsell
             + f'<p class="uar-sub" style="margin-top:12px">{escape(foot)}</p></div></div></div>')
 
 
@@ -321,7 +333,9 @@ def email_teaser_html(result: dict, app_base: str) -> str:
     return (f'<p style="margin:14px 0 0;{TEXT_STYLE}">{n} scheduled {what} in the next 7 days '
             "have moved these holdings or the forces they are exposed to. "
             f'<a href="{escape(app_base)}/?utm_source=weekly_email&amp;utm_medium=email&amp;utm_campaign=week_ahead">'
-            "See them on your report</a>. Investor Pro lists four weeks ahead here every Sunday.</p>")
+            "See them on your report</a>. Investor Pro lists four weeks ahead here every Sunday: "
+            f'<a href="{escape(app_base)}/upgrade-to-pro?utm_source=weekly_email&amp;utm_medium=email'
+            '&amp;utm_campaign=pro_trial">try it free for 7 days</a>.</p>')
 
 
 # ── the market's week, for the landing page ─────────────────────────────────
