@@ -18,7 +18,7 @@
 #   * How much, never which way. Nothing here says what will happen; every
 #     figure is a past measurement, and the text says so.
 #   * A date is shown as its source published it. No date: the holding is listed
-#     as "no date published", never given an estimated one.
+#     as "no date on record yet", never given an estimated one.
 #   * A reading that does not stand up (not clear or tentative) is not paired
 #     with an event as if it mattered; the text says no clear link was measured.
 #   * Release types the research could not tell from chance are left out.
@@ -31,6 +31,7 @@ from typing import Dict, Iterable, List, Optional
 
 FREE_DAYS = 7
 PRO_DAYS = 28
+LOOKAHEAD_DAYS = 90
 STANDS_UP = ("clear", "tentative")
 SINCE = "2015"
 EMAIL_AMOUNT = 10_000
@@ -75,9 +76,10 @@ def build(positions: Iterable[dict], readings: Dict[str, dict], today: date, day
           summary: dict, calendar: Dict[str, List[dict]], reactions: Dict[str, Dict[str, dict]],
           earnings: Dict[str, dict], names: Optional[Dict[str, str]] = None,
           funds: Iterable[str] = ()) -> dict:
-    """{"start", "end", "items": [...by date], "undated": [tickers with no date published]}."""
+    """{"start", "end", "items": [...by date], "undated": [tickers with no date on record]}."""
     from utils import catalysts as cat
     end = today + timedelta(days=days - 1)
+    look = today + timedelta(days=LOOKAHEAD_DAYS - 1)     # for "next after this window" only
     names = names or {}
     funds = {f.upper() for f in funds}
     weights = {str(p["ticker"]).upper(): float(p.get("weight_pct") or 0) for p in positions}
@@ -91,7 +93,7 @@ def build(positions: Iterable[dict], readings: Dict[str, dict], today: date, day
         if not row:
             undated.append(t)
             continue
-        if not (today.isoformat() <= row["date"] <= end.isoformat()):
+        if not (today.isoformat() <= row["date"] <= look.isoformat()):
             continue
         r = (reactions.get(t) or {}).get(cat.EARNINGS)
         items.append({
@@ -103,7 +105,7 @@ def build(positions: Iterable[dict], readings: Dict[str, dict], today: date, day
 
     meta = _force_meta()
     for k, info in release_types(summary).items():
-        for d in scheduled(calendar, k, today, end):
+        for d in scheduled(calendar, k, today, look):
             forces = []
             for f in info["forces"]:
                 key = f.get("force")
@@ -119,7 +121,10 @@ def build(positions: Iterable[dict], readings: Dict[str, dict], today: date, day
                           "market": info["market"], "forces": forces})
 
     items.sort(key=lambda x: (x["date"], x["kind"] != "release", -x.get("weight", 0)))
-    return {"start": today.isoformat(), "end": end.isoformat(), "items": items, "undated": sorted(undated)}
+    inside = [i for i in items if i["date"] <= end.isoformat()]
+    later = [i for i in items if i["date"] > end.isoformat()]
+    return {"start": today.isoformat(), "end": end.isoformat(), "items": inside, "undated": sorted(undated),
+            "next": later[0] if later else None}
 
 
 def for_report(report: dict, today: date, days: int) -> dict:
@@ -262,8 +267,13 @@ def html(result: dict, *, pro: bool) -> str:
     if not rows:
         rows.append(f'<p class="uwa-empty">Nothing scheduled in the {span} has measurably moved these holdings '
                     'or the forces they are exposed to.</p>')
+    nxt = result.get("next")
+    if nxt:
+        what = f"{nxt['ticker']} earnings" if nxt["kind"] == "earnings" else nxt["label"]
+        rows.append(f'<p class="uar-sub" style="margin-top:10px">Next after this window: {escape(what)}, '
+                    f'{escape(_day(nxt["date"]))}.</p>')
     undated = result.get("undated") or []
-    foot = ("No earnings date published yet for " + ", ".join(undated[:12])
+    foot = ("No earnings date on record yet for " + ", ".join(undated[:12])
             + (f" and {len(undated) - 12} more" if len(undated) > 12 else "") + ". " if undated else "")
     foot += ("Every figure is a past measurement: how much, never which way. It is not a forecast. "
              "Earnings dates from Yahoo Finance; release dates from the Federal Reserve, BLS and FRED.")

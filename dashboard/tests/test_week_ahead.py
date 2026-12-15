@@ -120,7 +120,9 @@ def test_funds_are_skipped_and_a_stock_without_a_date_is_named_not_estimated():
     r = _build(28)
     assert r["undated"] == ["XOM"]
     assert "VTI" not in r["undated"]
-    assert "No earnings date published yet for XOM" in wa.html(r, pro=True)
+    # "on record", not "published": a company the daily job has not reached yet
+    # may well have a published date.
+    assert "No earnings date on record yet for XOM" in wa.html(r, pro=True)
 
 
 def test_only_release_types_with_a_measured_effect_appear():
@@ -202,3 +204,13 @@ def test_the_daily_job_runs_in_the_health_group_and_fails_only_when_every_fetch_
     assert job.main() == 1
     monkeypatch.setattr(ecal, "refresh", lambda b: {"asked": 2, "stored": 1, "none": 0, "failed": 1})
     assert job.main() == 0
+
+
+def test_the_next_event_after_the_window_is_named_but_not_listed():
+    seven = _build(7)
+    assert seven["next"]["date"] == "2027-01-05" and seven["next"]["ticker"] == "KO"
+    assert all(i["date"] <= "2026-12-20" for i in seven["items"])
+    assert "Next after this window: KO earnings, Tue Jan 5." in wa.html(seven, pro=False)
+    # Further than 90 days is not "next".
+    far = _build(7, earnings={"NVDA": {"date": "2027-06-01"}}, calendar={})
+    assert far["next"] is None
