@@ -80,7 +80,7 @@ def test_refresh_never_invents_and_never_erases_on_a_failure():
         conn.execute(delete(db.earnings_upcoming))
     answers = {"AAA": _yahoo(["2026-12-20"], False), "BBB": None, "CCC": _yahoo([], False)}
     stats = ecal.refresh(["aaa", "BBB", "CCC"], get=answers.get, pause=0, sleep=lambda s: None)
-    assert stats == {"asked": 3, "stored": 1, "none": 1, "failed": 1}
+    assert stats == {"asked": 3, "stored": 1, "none": 1, "failed": 1, "stopped": 0}
     rows = ecal.all_rows(cached=False)
     assert set(rows) == {"AAA"} and rows["AAA"]["confirmed"] is True
     # A failed fetch keeps the stored row; an answer with no date removes it.
@@ -214,3 +214,14 @@ def test_the_next_event_after_the_window_is_named_but_not_listed():
     # Further than 90 days is not "next".
     far = _build(7, earnings={"NVDA": {"date": "2027-06-01"}}, calendar={})
     assert far["next"] is None
+
+
+def test_a_throttled_run_stops_instead_of_hammering():
+    calls = []
+    stats = ecal.refresh([f"T{i}" for i in range(320)], get=lambda t: calls.append(t), pause=0)
+    assert len(calls) == ecal.MAX_FAILURES_IN_A_ROW == stats["asked"] == stats["failed"]
+    assert stats["stopped"] == 1
+    # Scattered failures are not throttling: the run carries on.
+    flaky = iter([None] * (ecal.MAX_FAILURES_IN_A_ROW - 1) + [_yahoo([], False)] + [None] * 5)
+    stats = ecal.refresh([f"T{i}" for i in range(17)], get=lambda t: next(flaky), pause=0)
+    assert stats["asked"] == 17 and stats["stopped"] == 0
