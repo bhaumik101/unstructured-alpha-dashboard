@@ -135,10 +135,20 @@ def test_wired_into_the_lifecycle_job_the_report_and_pricing():
     assert line.replace("'", "&rsquo;") in (ROOT / "unstructured-alpha-web/app/Landing.tsx").read_text()
 
 
-def test_the_job_refuses_without_a_key(monkeypatch):
+def test_without_a_key_the_job_fails_only_when_there_was_something_to_send(monkeypatch):
     from cron import send_earnings_confirmed as job
     monkeypatch.delenv("RESEND_API_KEY", raising=False)
-    assert job.main() == 2
+    calls = []
+    # Nothing to send: a missing key is not a failure (it failed the lifecycle group daily).
+    monkeypatch.setattr(ea, "run", lambda send, today, base: {"people": 0, "sent": 0, "failed": 0, "nothing": 0})
+    assert job.main() == 0
+
+    def one_email(send, today, base):
+        ok = send("pro@x.example", {"subject": "s", "html": "h"}, "k")
+        calls.append(ok)
+        return {"people": 1, "sent": 0, "failed": 0 if ok else 1, "nothing": 0}
+    monkeypatch.setattr(ea, "run", one_email)
+    assert job.main() == 2 and calls == [False]     # not sent, so not marked sent: retried once the key is set
 
 
 def test_a_date_reconfirmed_after_flipping_back_is_not_recorded_twice(clean):

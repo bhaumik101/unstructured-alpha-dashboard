@@ -6,7 +6,11 @@
 # each opted-in Investor Pro account the confirmations the fetch recorded for
 # companies in its saved portfolios (utils/earnings_alerts.py).
 #
-# Exits 2 without a Resend key (nothing sent), 1 if any send failed.
+# Exits 2 when there was an email to send and no Resend key, 1 if any send failed,
+# 0 otherwise. The key is needed only for an actual send: on 2026-12-16 the
+# lifecycle service turned out to have no RESEND_API_KEY value (render.yaml
+# declares it with sync: false), and refusing up front failed the whole group
+# every day while nobody had opted in -- a daily red run that hides real ones.
 #
 # Run manually from dashboard/:
 #   python -m cron.send_earnings_confirmed
@@ -27,9 +31,7 @@ APP_BASE = os.environ.get("APP_BASE_URL", "https://app.unstructuredalpha.com").r
 
 def main() -> int:
     api_key = os.environ.get("RESEND_API_KEY", "")
-    if not api_key:
-        print("[earnings-confirmed] RESEND_API_KEY is not set. Nothing was sent.", flush=True)
-        return 2
+    no_key: list = []
     from utils import earnings_alerts as ea
     from utils.db import init_db
     from utils.email import _post_resend_email
@@ -37,6 +39,9 @@ def main() -> int:
     init_db()
 
     def send(to: str, body: dict, key: str) -> bool:
+        if not api_key:
+            no_key.append(to)
+            return False
         try:
             r = _post_resend_email(api_key=api_key, from_email=FROM_EMAIL, to_email=to, subject=body["subject"],
                                    html=body["html"], email_type="earnings_confirmed", idempotency_key=key)
@@ -47,6 +52,10 @@ def main() -> int:
 
     stats = ea.run(send, today_ny(), APP_BASE)
     print(f"[earnings-confirmed] {stats}", flush=True)
+    if no_key:
+        print(f"[earnings-confirmed] RESEND_API_KEY is not set on this service: {len(no_key)} email(s) "
+              "not sent; they go out on the first run after it is set.", flush=True)
+        return 2
     return 1 if stats["failed"] else 0
 
 
