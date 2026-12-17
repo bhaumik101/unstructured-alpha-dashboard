@@ -111,7 +111,7 @@ def test_a_failed_send_is_retried_next_run(people, monkeypatch):
     assert ea.run(lambda *a: False, TODAY, "https://app")["failed"] == 1
     got = []
     ea.run(lambda to, body, key: got.append(body) or True, TODAY, "https://app")
-    assert len(got) == 1 and "not moved it measurably more" in got[0]["html"]
+    assert len(got) == 1 and "has not been measurably larger on its earnings days" in got[0]["html"]
 
 
 def test_old_or_past_confirmations_are_not_news(people):

@@ -103,9 +103,9 @@ def build_email(items: List[dict], app_base: str) -> dict:
     for it in items:
         where = "; ".join(f"{w:.0f}% of {escape(n)}" for n, w in it["held"])
         r = it.get("reaction")
-        size = (f" On its earnings days since 2015 the stock moved {r['ratio']:.2f}× as much as on an ordinary "
-                f"day (range {r['lo']:.2f}×–{r['hi']:.2f}×)." if r else
-                " Its earnings days have not moved it measurably more than an ordinary day.")
+        size = (f" On its earnings days since 2015 its move beyond the S&P 500 was {r['ratio']:.2f}× an ordinary "
+                f"day's (range {r['lo']:.2f}×–{r['hi']:.2f}×)." if r else
+                " Its move beyond the S&P 500 has not been measurably larger on its earnings days.")
         who = escape(it["ticker"]) + (f" ({escape(it['name'])})" if it.get("name") else "")
         rows.append(f'<p style="margin:0 0 12px;{TEXT_STYLE}"><b>{who}</b> confirmed its earnings date: '
                     f'<b>{escape(_day(it["date"]))}</b>. {where}.{escape(size)}</p>')

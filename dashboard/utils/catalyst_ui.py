@@ -226,7 +226,9 @@ def public_line_html(symbol: str, rows: List[dict], today: date, app_href: str) 
             f'{escape(lead["label"].lower() if lead["event"] != "earnings" else "earnings")} days {escape(symbol)} has '
             f'moved {lead["ratio"]:.2f}× as much beyond the S&amp;P 500 as on an ordinary day '
             f'<small>(range {lead["lo"]:.2f}–{lead["hi"]:.2f}×, {lead["n_events"]} events since 2015)</small>. '
-            f'How much, not which way.{more} <a href="{escape(app_href)}">See every catalyst</a></div>')
+            f'How much, not which way.{more} <a href="{escape(app_href)}">See every catalyst</a>'
+            + (f' · <a href="/earnings/{escape(symbol)}">Next earnings date</a>' if lead["event"] == "earnings" else "")
+            + '</div>')
 
 
 def public_hub_body(rows: List[dict], today: date, app_href: str, shown_labels: Iterable[str] = ()) -> str:
@@ -257,6 +259,7 @@ def public_hub_body(rows: List[dict], today: date, app_href: str, shown_labels: 
         f'reaction: {escape(", ".join(r["label"] for r in failed) or "none")}. A company\'s own earnings days are '
         'kept out of every macro figure, so a company that reports in the same week each quarter does not lend '
         'its earnings moves to a release that shares the day.</p>'
-        f'<p><a class="btn btn-primary" href="{escape(app_href)}">Search a stock, fund or sector</a></p>'
+        f'<p><a class="btn btn-primary" href="{escape(app_href)}">Search a stock, fund or sector</a> '
+        '<a href="/earnings">Earnings in the next 30 days</a></p>'
         '<p class="caveat"><b>This describes the past, and it is not a forecast.</b> Nothing here says which way an '
         'event will turn out or how a stock will move, and nothing is a recommendation to buy, sell or hold.</p>')

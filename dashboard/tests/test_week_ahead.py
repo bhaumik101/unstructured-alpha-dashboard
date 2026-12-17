@@ -103,7 +103,8 @@ def test_earnings_inside_the_window_with_reaction_only_where_it_counts():
     assert set(earn) == {"NVDA", "KO"}
     assert earn["NVDA"]["reaction"]["ratio"] == 4.19
     assert earn["KO"]["reaction"] is None and earn["KO"]["measured"]
-    assert "not moved it measurably more" in wa.earnings_text(earn["KO"])
+    assert "has not been measurably larger on its earnings days" in wa.earnings_text(earn["KO"])
+    assert "its move beyond the S&P 500 was 4.19× an ordinary day's" in wa.earnings_text(earn["NVDA"])
     assert "Yahoo's estimate" in wa.earnings_text(earn["KO"])
     assert "confirmed by the company" in wa.earnings_text(earn["NVDA"])
 
