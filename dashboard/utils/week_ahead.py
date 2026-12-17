@@ -187,10 +187,12 @@ def earnings_text(item: dict) -> str:
     head = f"{who} reports earnings ({_date_note(item)}). {item['weight']:.0f}% of this portfolio."
     r = item.get("reaction")
     if r:
-        return (head + f" On its earnings days since {SINCE} the stock moved {_x(r['ratio'])} as much as on "
-                f"an ordinary day (range {_x(r['lo'])}–{_x(r['hi'])}, {r['n_events']} reports).")
+        # The study measures the stock's move BEYOND the market (its return less what the
+        # S&P 500 explains that day), so that is what the sentence says.
+        return (head + f" On its earnings days since {SINCE} its move beyond the S&P 500 was {_x(r['ratio'])} "
+                f"an ordinary day's (range {_x(r['lo'])}–{_x(r['hi'])}, {r['n_events']} reports).")
     if item.get("measured"):
-        return head + " Its earnings days have not moved it measurably more than an ordinary day."
+        return head + " Its move beyond the S&P 500 has not been measurably larger on its earnings days."
     return head + " Its earnings reactions are not measured yet."
 
 

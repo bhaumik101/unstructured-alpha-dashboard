@@ -854,6 +854,15 @@ def sitemap_xml():
 
     try:
         _get_engine()
+        from utils import earnings_pages as _ep
+        from utils.week_ahead import today_ny as _tny
+        _ern = _earnings_data()[1]
+        if _ern:
+            urls.extend(_ep.sitemap_urls(_ern, BASE_URL, _tny()))
+    except Exception:
+        pass  # the earnings pages are an addition; the rest of the sitemap stands without them
+    try:
+        _get_engine()
         from utils.force_pages import force_sitemap_urls
         urls.extend(force_sitemap_urls(_exposure_stocks(), BASE_URL))
         from utils.when_pages import when_sitemap_urls
@@ -1252,6 +1261,59 @@ def catalysts_page():
             "beyond the market since 2015, how much, and when each happens next.")
     ld = {"@context": "https://schema.org", "@type": "WebPage", "name": title, "description": desc, "url": canonical}
     return HTMLResponse(_shell(title, desc, canonical, ld, body, APP_URL))
+
+
+def _earnings_data():
+    """(published dates, every stock's reactions, {ticker: (name, sector)}): the
+    earnings pages' inputs, each cached so a page view makes no database call."""
+    from utils import catalysts as _cat
+    from utils import earnings_calendar as _ecal
+    rows = _cached("earnings:rows", lambda: _ecal.all_rows(cached=False), ttl=1800)
+    reactions = _cached("earnings:reactions", lambda: {t: v for t, v in _cat.load_reactions()[0].items()
+                                                       if "earnings" in v}, ttl=3600)
+    return rows, reactions, _cat.universe()
+
+
+@app.get("/earnings", response_class=HTMLResponse)
+def earnings_hub():
+    """Measured stocks reporting in the next 30 days, with their earnings-day moves."""
+    from utils import earnings_pages as ep
+    from utils.week_ahead import today_ny
+
+    _get_engine()
+    rows, reactions, uni = _earnings_data()
+    today = today_ny()
+    names = {t: v[0] for t, v in uni.items()}
+    return HTMLResponse(ep.hub_page_html(ep.hub_rows(rows, reactions, names, today), today, BASE_URL, APP_URL))
+
+
+@app.get("/earnings/{symbol}", response_class=HTMLResponse)
+def earnings_page(symbol: str):
+    """One stock's next earnings date and how much it has moved on earnings."""
+    from utils import catalysts as _cat
+    from utils import earnings_pages as ep
+    from utils.exposure_pages import SYMBOL_RE
+    from utils.week_ahead import today_ny
+
+    canonical = symbol.upper().strip()
+    if not SYMBOL_RE.match(canonical):
+        raise HTTPException(status_code=404, detail="Not a ticker symbol.")
+    if symbol != canonical:
+        from fastapi.responses import RedirectResponse
+        return RedirectResponse(f"/earnings/{canonical}", status_code=301)
+    _get_engine()
+    rows, reactions, uni = _earnings_data()
+    if canonical not in reactions:
+        raise HTTPException(status_code=404, detail=f"{canonical}'s earnings moves have not been measured.")
+    name, sector = uni.get(canonical, ("", ""))
+    row = rows.get(canonical)
+    upcoming = row if row and row["date"] >= today_ny().isoformat() else None
+    try:
+        last = _cat.last_earnings(canonical)
+    except Exception:
+        last = None
+    return HTMLResponse(ep.stock_page_html(canonical, name, sector, upcoming, reactions[canonical]["earnings"], last,
+                                           _cat.peer_share(reactions, canonical), BASE_URL, APP_URL))
 
 
 @app.get("/embed/{symbol}", response_class=HTMLResponse)

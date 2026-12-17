@@ -54,7 +54,8 @@ export default function WeekAhead({ href, onOpen }: { href: string; onOpen: () =
                 ))}
               </ol>
               <p className="lp-small">
-                × = how much bigger the stock&rsquo;s earnings days have been than an ordinary day, since 2015.
+                × = how much bigger the stock&rsquo;s move beyond the S&amp;P 500 has been on its earnings days than on an
+                ordinary day, since 2015. <a className="lp-textlink" href="/earnings">Every stock reporting in the next 30 days</a>
                 {week.reporting > week.earnings.length && ` ${week.reporting} stocks with a measured reaction report this week; the largest are shown.`}
               </p>
             </>

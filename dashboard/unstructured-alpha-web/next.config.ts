@@ -38,6 +38,9 @@ const nextConfig: NextConfig = {
       { source: "/exposure/:symbol", destination: `${SEO_ORIGIN}/exposure/:symbol` },
       { source: "/proven", destination: `${SEO_ORIGIN}/proven` },
       { source: "/catalysts", destination: `${SEO_ORIGIN}/catalysts` },
+      // Each stock's next earnings date and how much it moves on earnings.
+      { source: "/earnings", destination: `${SEO_ORIGIN}/earnings` },
+      { source: "/earnings/:symbol", destination: `${SEO_ORIGIN}/earnings/:symbol` },
       { source: "/evidence", destination: `${SEO_ORIGIN}/evidence` },
       { source: "/explore", destination: `${SEO_ORIGIN}/explore` },
       { source: "/map", destination: `${SEO_ORIGIN}/map` },
