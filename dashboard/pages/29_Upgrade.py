@@ -108,6 +108,8 @@ def _what_pro_is_html(heading: str = "What Investor Pro gives you today") -> str
         'your holdings before, in the app and in your Sunday email (free shows the next 7 days)</li>'
         "<li>An email when a holding's earnings date is confirmed, with how much its earnings days "
         'have moved it before</li>'
+        "<li>Your holdings' earnings dates in your own calendar: Google, Apple or Outlook, kept up to "
+        'date on its own</li>'
         f'<li>Up to {ui.PRO_MAX_HOLDINGS} holdings per portfolio, instead of {ui.FREE_MAX_HOLDINGS}</li>'
         f'<li>Up to {MAX_SAVED_PORTFOLIOS} saved portfolios, opened and compared from one page</li>'
         '<li>A one-page client summary, ready to print or save as a PDF</li>'
