@@ -1316,6 +1316,31 @@ def earnings_page(symbol: str):
                                            _cat.peer_share(reactions, canonical), BASE_URL, APP_URL))
 
 
+@app.get("/calendar/{name}")
+def calendar_feed(name: str):
+    """Investor Pro's private calendar feed (utils/calendar_feed.py). The token in the
+    URL is the only key: unknown tokens get a 404, and nothing here logs the token."""
+    from fastapi.responses import Response
+    from utils import calendar_feed as cf
+    from utils import catalysts as _cat
+    from utils import event_calendar as _ec
+    from utils.week_ahead import today_ny
+
+    if not name.endswith(".ics"):
+        raise HTTPException(status_code=404, detail="Not a calendar.")
+    _get_engine()
+    today = today_ny()
+    rows, reactions, uni = _earnings_data()
+    body = cf.feed_for(name[:-4], today, APP_URL, earnings=rows, reactions=reactions, summary=_cat.load_summary(),
+                       calendar=_cached("catalysts:calendar", lambda: _ec.calendar(today), ttl=3600),
+                       names={t: v[0] for t, v in uni.items()})
+    if body is None:
+        raise HTTPException(status_code=404, detail="No such calendar.")
+    return Response(body, media_type="text/calendar; charset=utf-8", headers={
+        "Cache-Control": "private, max-age=1800", "X-Robots-Tag": "noindex, nofollow",
+        "Content-Disposition": 'inline; filename="unstructured-alpha.ics"'})
+
+
 @app.get("/embed/{symbol}", response_class=HTMLResponse)
 def embed_card(symbol: str):
     """A small, script-free card for one stock that other sites can iframe."""

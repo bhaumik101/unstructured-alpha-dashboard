@@ -101,6 +101,7 @@ with pro_col:
     st.markdown(_tier("Investor Pro", "$20 / month", _pro_sub, [
         "The weeks ahead: four weeks of earnings and releases, in your Sunday email",
         "An email when a holding's earnings date is confirmed",
+        "Your holdings' earnings dates in your own calendar (Google, Apple, Outlook)",
         f"Measure up to {ui.PRO_MAX_HOLDINGS} holdings per portfolio, instead of "
         f"{ui.FREE_MAX_HOLDINGS}",
         f"Save up to {MAX_SAVED_PORTFOLIOS} portfolios and switch between them",

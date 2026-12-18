@@ -831,6 +831,7 @@ export default function Landing({ xray }: { xray: XrayFeed | null }) {
                 <ul>
                   <li>The weeks ahead: four weeks of earnings and releases, in your Sunday email</li>
                   <li>An email when a holding&rsquo;s earnings date is confirmed</li>
+                  <li>Your holdings&rsquo; earnings dates in your own calendar</li>
                   <li>Measure up to 60 holdings per portfolio, instead of 15</li>
                   <li>Save up to 3 portfolios and switch between them</li>
                   <li>A one-page client summary, ready to print or save as a PDF</li>

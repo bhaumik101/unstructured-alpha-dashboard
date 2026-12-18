@@ -41,6 +41,8 @@ const nextConfig: NextConfig = {
       // Each stock's next earnings date and how much it moves on earnings.
       { source: "/earnings", destination: `${SEO_ORIGIN}/earnings` },
       { source: "/earnings/:symbol", destination: `${SEO_ORIGIN}/earnings/:symbol` },
+      // Investor Pro's private calendar feed (a secret token per account). Not in the sitemap.
+      { source: "/calendar/:name", destination: `${SEO_ORIGIN}/calendar/:name` },
       { source: "/evidence", destination: `${SEO_ORIGIN}/evidence` },
       { source: "/explore", destination: `${SEO_ORIGIN}/explore` },
       { source: "/map", destination: `${SEO_ORIGIN}/map` },

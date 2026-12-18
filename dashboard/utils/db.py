@@ -981,6 +981,16 @@ earnings_alert_optin = Table(
     Column("created_at", String(32), nullable=False),
 )
 
+# Investor Pro: one private calendar-feed token per account (utils/calendar_feed.py).
+# The token is the feed's only key, so it is long and random, and resetting it
+# kills the old URL. Never logged.
+calendar_feeds = Table(
+    "calendar_feeds", metadata,
+    Column("user_id",    Integer, ForeignKey("users.id", ondelete="CASCADE"), primary_key=True),
+    Column("token",      String(64), nullable=False, unique=True),
+    Column("created_at", String(32), nullable=False),
+)
+
 # One alert per person, company and date, however often the job runs.
 earnings_alerts_sent = Table(
     "earnings_alerts_sent", metadata,

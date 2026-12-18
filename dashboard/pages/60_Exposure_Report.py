@@ -587,7 +587,31 @@ with st.container(key="uar_actions"):
                 st.caption("Saved." if _wants_ea else "Turned off.")
     if user and report.get("status") == "ok" and not is_pro:
         st.caption("Investor Pro: get an email when an exposure crosses a line you set, or when a holding's "
-                   "earnings date is confirmed.")
+                   "earnings date is confirmed, and your holdings' earnings dates in your own calendar.")
+
+# ── Investor Pro: the calendar feed (utils/calendar_feed.py) ────────────────
+if user and is_pro and report.get("status") == "ok":
+    with st.expander("Add your holdings' earnings dates to your calendar", expanded=False):
+        try:
+            from utils import calendar_feed as _cf
+            _cal_token = _cf.get_or_create_token(int(user["id"]))
+            _cal_url = f"https://www.unstructuredalpha.com/calendar/{_cal_token}.ics"
+            st.caption("Subscribe once in Google Calendar (Other calendars → From URL), Apple Calendar "
+                       "(File → New Calendar Subscription) or Outlook (Add calendar → From internet). It lists "
+                       "the next 90 days: every saved portfolio's earnings dates, confirmed or estimated, and the "
+                       "economic releases that have moved them, with past move sizes. Your calendar refreshes it "
+                       "on its own. Not a forecast.")
+            st.code(_cal_url, language=None)
+            st.link_button("Open in Apple Calendar", "webcal://" + _cal_url.split("://", 1)[1])
+            st.caption("This link is private to you. Anyone with it can see your holdings' tickers.")
+            if st.button("Reset the link", key="uar_cal_reset",
+                         help="Makes a new link; the old one stops working at once."):
+                _cf.reset_token(int(user["id"]))
+                record("calendar_feed_reset")
+                st.rerun()
+            record_once("calendar_feed_shown")
+        except Exception:
+            st.caption("The calendar link isn't available right now. Please try again shortly.")
 
 # ── Investor Pro: exposure alerts (utils/exposure_alerts.py) ────────────────
 # Checked by the weekly job after each week's measurement; an alert emails once
