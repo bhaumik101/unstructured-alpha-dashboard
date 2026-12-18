@@ -359,6 +359,9 @@ PAGE_LABELS: Dict[str, tuple] = {
     "learn": ("Learn", None), "tools": ("Tools", None), "changes": ("What changed", None),
     "evidence": ("Track record", None), "etfs": ("ETFs", None), "xray": ("X-ray", None),
     "when": ("What moved when", "When page"),
+    # Added 2026-12-18: /earnings (#448) and /catalysts sent no page view at all, so the
+    # search traffic the earnings pages were built for could not be counted.
+    "earnings": ("Earnings", "Earnings page"), "catalysts": ("Catalysts", None),
 }
 ALL_PAGE_LABELS = frozenset(x for pair in PAGE_LABELS.values() for x in pair if x)
 

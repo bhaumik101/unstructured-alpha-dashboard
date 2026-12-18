@@ -139,7 +139,36 @@ def main() -> int:
     init_db()
     rc = _portfolio_emails(api_key)
     pub = _public_weekly()          # independent: a failed portfolio send must not skip it
+    _owner_funnel(api_key)          # the owner's weekly numbers; never fails the job
     return rc or pub
+
+
+def _owner_funnel(api_key: str, send=None) -> bool:
+    """The weekly revenue funnel (utils/revenue_funnel.py) to the owner's address
+    (billing.ADMIN_EMAILS). Logged and swallowed on any failure: a report about the
+    customers' emails must never be the reason theirs show as failed."""
+    try:
+        from utils import revenue_funnel as rf
+        from utils.billing import ADMIN_EMAILS
+        from utils.product_metrics import PRO_PRICE_MONTHLY
+        from utils.week_ahead import today_ny
+        rows = rf.weekly(rf.recent_events(), today_ny())
+        body = rf.email_html(rows, rf.pro_accounts(ADMIN_EMAILS), PRO_PRICE_MONTHLY, APP_BASE)
+        if send is None:
+            from utils.email import _post_resend_email
+
+            def send(to, body, key):
+                r = _post_resend_email(api_key=api_key, from_email=FROM_EMAIL, to_email=to,
+                                       subject=body["subject"], html=body["html"],
+                                       email_type="owner_funnel", idempotency_key=key)
+                return r.status_code < 300
+        week = datetime.now(timezone.utc).strftime("%G-W%V")
+        ok = all(send(to, body, f"owner-funnel-{week}-{to}") for to in sorted(ADMIN_EMAILS))
+        print(f"[owner-funnel] {'sent' if ok else 'send failed'}: {body['subject']}", flush=True)
+        return ok
+    except Exception as exc:
+        print(f"[owner-funnel] skipped: {type(exc).__name__}", flush=True)
+        return False
 
 
 def _public_weekly() -> int:
