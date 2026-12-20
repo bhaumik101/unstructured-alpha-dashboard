@@ -43,7 +43,10 @@ def test_each_step_counts_and_internal_traffic_is_left_out():
 def test_the_email_states_pro_and_never_more_revenue_than_list_price():
     rows = rf.weekly(EVENTS, TODAY, weeks=2)
     body = rf.email_html(rows, pro_accounts=3, list_price=20, app_base="https://app.x")
-    assert body["subject"] == "Funnel, week of Dec 07: 2 visitors, 1 checkouts, 3 Pro"
+    # The newest week, even in progress, labelled "so far": sent on Sunday, hours before it ends.
+    assert body["subject"] == "Funnel, week of Dec 14 so far: 1 visitors, 0 checkouts, 3 Pro"
+    complete = rf.email_html(rows[:1], pro_accounts=3, list_price=20, app_base="https://app.x")
+    assert complete["subject"] == "Funnel, week of Dec 07: 2 visitors, 1 checkouts, 3 Pro"
     assert "at most $60 a month" in body["html"] and "Stripe has the exact figure" in body["html"]
     assert body["html"].count("<tr>") == 1 + len(rf.STEPS) and "Dec 14*" in body["html"]
 

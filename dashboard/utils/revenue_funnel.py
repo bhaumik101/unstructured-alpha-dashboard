@@ -85,15 +85,18 @@ def weekly(events: Iterable[Tuple], today: date, weeks: int = WEEKS) -> List[dic
 def email_html(rows: List[dict], pro_accounts: int, list_price: int, app_base: str) -> dict:
     """{subject, html}: the steps down, the weeks across."""
     from utils.exposure_email import H2_STYLE, NOTE_STYLE, TEXT_STYLE
-    done = [r for r in rows if not r["partial"]]
-    last = done[-1] if done else rows[-1]
+    # The newest week, even in progress: it is sent on Sunday afternoon, hours before
+    # that week ends, and the last complete week is by then eight days old (the first
+    # send, 2026-12-20, reported the week of Dec 7). Labelled "so far" when partial.
+    last = rows[-1]
     head = "".join(f'<th style="padding:4px 8px;text-align:right;">{r["week"]:%b %d}{"*" if r["partial"] else ""}</th>'
                    for r in rows)
     body = "".join(
         f'<tr><td style="padding:4px 8px 4px 0;">{escape(label)}</td>'
         + "".join(f'<td style="padding:4px 8px;text-align:right;">{r[key]:,}</td>' for r in rows) + "</tr>"
         for key, label in STEPS)
-    subject = (f"Funnel, week of {last['week']:%b %d}: {last['site_visitors']} visitors, "
+    subject = (f"Funnel, week of {last['week']:%b %d}{' so far' if last['partial'] else ''}: "
+               f"{last['site_visitors']} visitors, "
                f"{last['checkout_completed']} checkouts, {pro_accounts} Pro")
     html = (f'<div style="max-width:760px;margin:0 auto;padding:24px;font-family:Inter,Helvetica,Arial,sans-serif;">'
             f'<h2 style="{H2_STYLE}">The revenue funnel, week by week</h2>'
