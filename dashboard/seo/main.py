@@ -1312,8 +1312,14 @@ def earnings_page(symbol: str):
         last = _cat.last_earnings(canonical)
     except Exception:
         last = None
+    try:
+        from utils.earnings_watch import form_html
+        signup = form_html(canonical, bool(upcoming and upcoming.get("confirmed") is True
+                                           and not upcoming.get("end_date")))
+    except Exception:
+        signup = ""
     return HTMLResponse(ep.stock_page_html(canonical, name, sector, upcoming, reactions[canonical]["earnings"], last,
-                                           _cat.peer_share(reactions, canonical), BASE_URL, APP_URL))
+                                           _cat.peer_share(reactions, canonical), BASE_URL, APP_URL, signup))
 
 
 @app.get("/calendar/{name}")

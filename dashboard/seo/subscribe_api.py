@@ -130,3 +130,80 @@ async def unsubscribe(request: Request) -> HTMLResponse:
     body = ('<h1>You are unsubscribed</h1><p class="lead">No more weekly emails will go to this address.</p>'
             if done else '<h1>That link did not work</h1><p class="lead">It may be from an older email.</p>')
     return _page("Weekly email", body, "/unsubscribe")
+
+
+# ── Earnings-date watches (utils/earnings_watch.py) ─────────────────────────
+# Same rules as the weekly email: one answer whatever happened, buttons not links.
+
+@router.post("/api/watch")
+async def watch(request: Request, background: BackgroundTasks) -> JSONResponse:
+    from utils import earnings_watch, public_weekly
+    ok = JSONResponse({"ok": True}, headers={"Cache-Control": "no-store"})
+    if not public_weekly.enabled():
+        return JSONResponse({"ok": False}, status_code=503)
+    try:
+        raw = await request.body()
+        if len(raw) > MAX_BODY:
+            return ok
+        payload = json.loads(raw or b"{}")
+        if not isinstance(payload, dict):
+            return ok
+        email, ticker = str(payload.get("email") or ""), str(payload.get("ticker") or "").upper().strip()
+        from seo.main import _earnings_data, _get_engine
+        _get_engine()
+        if ticker not in _earnings_data()[1]:          # only stocks with an earnings page
+            return ok
+        holder: dict = {}
+
+        def remember(e: str, t: str) -> bool:
+            holder["e"], holder["t"] = e, t
+            return True
+        outcome = earnings_watch.watch(email, ticker, send=remember)
+        if outcome == "sent" and holder:
+            background.add_task(earnings_watch.send_confirmation, _base(), holder["e"], ticker, holder["t"])
+        logger.info("[watch] outcome=%s", outcome)
+    except Exception as exc:
+        logger.warning("[watch] dropped: %s", type(exc).__name__)
+    return ok
+
+
+@router.get("/watch/confirm", response_class=HTMLResponse)
+async def watch_confirm_page(request: Request) -> HTMLResponse:
+    t = await _token(request)
+    return _button_page("Confirm your earnings-date email", "One click and we email you when the company "
+                        "confirms its next earnings date.", "/watch/confirm", t, "Yes, email me", "/watch/confirm")
+
+
+@router.post("/watch/confirm", response_class=HTMLResponse)
+async def watch_confirm(request: Request) -> HTMLResponse:
+    from seo.main import _get_engine
+    from utils import earnings_watch
+    _get_engine()
+    ticker = earnings_watch.confirm(await _token(request))
+    if ticker:
+        body = (f'<h1>Done: {escape(ticker)}</h1><p class="lead">We will email you when {escape(ticker)} confirms its '
+                'next earnings date. Every email has a one-click stop.</p>'
+                f'<div class="actions"><a class="btn btn-primary" href="/earnings/{escape(ticker)}">{escape(ticker)} '
+                'earnings</a><a class="btn btn-secondary" href="/earnings">Earnings in the next 30 days</a></div>')
+    else:
+        body = ('<h1>That link did not work</h1><p class="lead">It may be from an older email, or the email was '
+                'stopped. You can sign up again on any earnings page.</p>')
+    return _page("Earnings-date email", body, "/watch/confirm")
+
+
+@router.get("/watch/stop", response_class=HTMLResponse)
+async def watch_stop_page(request: Request) -> HTMLResponse:
+    t = await _token(request)
+    return _button_page("Stop these emails", "One click and no more earnings-date emails for this company go to "
+                        "this address.", "/watch/stop", t, "Stop", "/watch/stop")
+
+
+@router.post("/watch/stop", response_class=HTMLResponse)
+async def watch_stop(request: Request) -> HTMLResponse:
+    from seo.main import _get_engine
+    from utils import earnings_watch
+    _get_engine()
+    ticker = earnings_watch.stop(await _token(request))
+    body = (f'<h1>Stopped</h1><p class="lead">No more emails about {escape(ticker)}.</p>' if ticker else
+            '<h1>That link did not work</h1><p class="lead">It may be from an older email.</p>')
+    return _page("Earnings-date email", body, "/watch/stop")

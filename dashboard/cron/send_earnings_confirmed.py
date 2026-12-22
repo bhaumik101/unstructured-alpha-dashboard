@@ -29,6 +29,30 @@ FROM_EMAIL = os.environ.get("RESEND_FROM_EMAIL", "Unstructured Alpha <brief@unst
 APP_BASE = os.environ.get("APP_BASE_URL", "https://app.unstructuredalpha.com").rstrip("/")
 
 
+SITE_BASE = os.environ.get("SEO_BASE_URL", "https://www.unstructuredalpha.com").rstrip("/")
+
+
+def _watches(api_key: str, no_key: list) -> dict:
+    from utils import earnings_watch as ew
+    from utils.public_weekly import _post
+    from utils.week_ahead import today_ny
+
+    def send(to: str, mail: dict, key: str) -> bool:
+        if not api_key:
+            no_key.append(to)
+            return False
+        try:
+            return _post(to, mail, "earnings_watch", key)
+        except Exception as exc:
+            print(f"[earnings-watch] send failed: {type(exc).__name__}", flush=True)
+            return False
+    try:
+        return ew.notify(send, today_ny(), SITE_BASE, APP_BASE)
+    except Exception as exc:
+        print(f"[earnings-watch] skipped: {type(exc).__name__}", flush=True)
+        return {"sent": 0, "failed": 0}
+
+
 def main() -> int:
     api_key = os.environ.get("RESEND_API_KEY", "")
     no_key: list = []
@@ -52,6 +76,10 @@ def main() -> int:
 
     stats = ea.run(send, today_ny(), APP_BASE)
     print(f"[earnings-confirmed] {stats}", flush=True)
+    # The free earnings-date watches from the public earnings pages (utils/earnings_watch.py).
+    watched = _watches(api_key, no_key)
+    print(f"[earnings-watch] {watched}", flush=True)
+    stats["failed"] += watched.get("failed", 0)
     if no_key:
         print(f"[earnings-confirmed] RESEND_API_KEY is not set on this service: {len(no_key)} email(s) "
               "not sent; they go out on the first run after it is set.", flush=True)
