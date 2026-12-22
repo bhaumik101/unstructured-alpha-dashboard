@@ -70,7 +70,8 @@ def move_text(symbol: str, r: Optional[dict], peers: Optional[tuple]) -> str:
 
 
 def stock_page_html(symbol: str, name: str, sector: str, upcoming: Optional[dict], reaction: Optional[dict],
-                    last: Optional[str], peers: Optional[tuple], base_url: str, app_url: str) -> str:
+                    last: Optional[str], peers: Optional[tuple], base_url: str, app_url: str,
+                    signup: str = "") -> str:
     from utils.exposure_pages import _shell, app_link
     who = f"{name} ({symbol})" if name else symbol
     canonical = f"{base_url}/earnings/{symbol}"
@@ -88,7 +89,8 @@ def stock_page_html(symbol: str, name: str, sector: str, upcoming: Optional[dict
                if reaction and reaction.get("catalyst") else "")
             + f'<div>{escape(move)}</div><p><small>The move beyond the S&amp;P 500 is the stock\'s return less what '
             'the market explains that day. How much, never which way: it is not a forecast.</small></p></div>'
-            f'<p><a href="{escape(app)}">See what is coming for your whole portfolio</a>: every holding\'s earnings '
+            + signup
+            + f'<p><a href="{escape(app)}">See what is coming for your whole portfolio</a>: every holding\'s earnings '
             'date and the economic releases that have moved it, measured the same way. Free for the next 7 days.</p>'
             f'<p><a href="/exposure/{escape(symbol)}">What {escape(symbol)} moves with</a> · '
             '<a href="/earnings">Earnings in the next 30 days</a>'

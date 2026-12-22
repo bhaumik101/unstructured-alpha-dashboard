@@ -92,6 +92,10 @@ const nextConfig: NextConfig = {
       { source: "/api/subscribe", destination: `${SEO_ORIGIN}/api/subscribe` },
       { source: "/subscribe/confirm", destination: `${SEO_ORIGIN}/subscribe/confirm` },
       { source: "/unsubscribe", destination: `${SEO_ORIGIN}/unsubscribe` },
+      // The free earnings-date email on each /earnings page (utils/earnings_watch.py).
+      { source: "/api/watch", destination: `${SEO_ORIGIN}/api/watch` },
+      { source: "/watch/confirm", destination: `${SEO_ORIGIN}/watch/confirm` },
+      { source: "/watch/stop", destination: `${SEO_ORIGIN}/watch/stop` },
       // Authenticated Pro API traffic is transparently proxied to the existing
       // FastAPI service. Authorization headers pass through the rewrite; the
       // public Next.js deployment never stores or validates raw API keys.

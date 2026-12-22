@@ -981,6 +981,23 @@ earnings_alert_optin = Table(
     Column("created_at", String(32), nullable=False),
 )
 
+# Free: "email me when NKE confirms its earnings date", from the public earnings
+# pages (utils/earnings_watch.py). Double opt-in, one row per address and company,
+# a one-click stop per row. No account.
+earnings_watches = Table(
+    "earnings_watches", metadata,
+    Column("id",              Integer, primary_key=True),
+    Column("email",           String(320), nullable=False),
+    Column("ticker",          String(16), nullable=False),
+    Column("status",          String(16), nullable=False),   # pending | confirmed | stopped
+    Column("token",           String(64), nullable=False, unique=True),
+    Column("created_at",      String(64), nullable=False),
+    Column("confirm_sent_at", String(64)),
+    Column("confirmed_at",    String(64)),
+    Column("notified_date",   String(10)),                   # the earnings date last emailed about
+    UniqueConstraint("email", "ticker", name="uq_earnings_watch_email_ticker"),
+)
+
 # Investor Pro: one private calendar-feed token per account (utils/calendar_feed.py).
 # The token is the feed's only key, so it is long and random, and resetting it
 # kills the old URL. Never logged.
