@@ -15,7 +15,7 @@ const nums = (s: string) => s.split(' ').map((x) => Number(x) / 1000);
 const at = (a: number[], x: number) => { const i = Math.min(a.length - 1, Math.floor(x)); return a[i] + (a[Math.min(a.length - 1, i + 1)] - a[i]) * (x - i); };
 const clamp = (x: number) => Math.min(1, Math.max(0, x));
 type Row = { t: string; v: number; v0: number; h: number; cash?: boolean; note: string };
-type Scene = { city(r: Row[], m: number | null): void; pose(a: number, e: number, z: number, k: number): void; destroy(): void };
+type Scene = { city(r: Row[], m: number | null): void; pose(a: number, e: number, z: number, k: number, side?: number): void; destroy(): void };
 
 export default function HeroFall({ onOpen }: { onOpen: () => void }) {
   const track = useRef<HTMLElement>(null), room = useRef<HTMLDivElement>(null), h1 = useRef<HTMLHeadingElement>(null);
@@ -52,7 +52,7 @@ export default function HeroFall({ onOpen }: { onOpen: () => void }) {
       const k = fixed ? 0 : clamp(loss / d.loss);
       if (scene.current) {
         scene.current.city(rows, day < 0.05 ? null : at(d.market, day));
-        scene.current.pose(0.42 + p * 1.5, 0.3 + Math.sin(p * Math.PI) * 0.2, 1.02 - 0.16 * Math.sin(p * Math.PI), k);
+        scene.current.pose(0.42 + p * 1.5, 0.3 + Math.sin(p * Math.PI) * 0.2, 1.02 - 0.1 * Math.sin(p * Math.PI), k, window.innerWidth > 900 ? 2.5 * clamp(fall * 4) : 0);
       }
       if (num.current) num.current.textContent = loss > 1 ? `−${usd(loss)}` : usd(loss);
       if (when.current) when.current.textContent = d.dates[Math.round(day)].toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
@@ -68,7 +68,7 @@ export default function HeroFall({ onOpen }: { onOpen: () => void }) {
       import('./crash/crash-3d.js').then(async (m) => {
         await document.fonts.load('850 100px Archivo').catch(() => {});
         if (gone) return;
-        scene.current = m.createScene(box, { still, zoom: 1.02, title: h1.current, shift: (w: number) => (w > 900 ? [0.02, 0.17] : [0, 0.13]),
+        scene.current = m.createScene(box, { still, zoom: 1.02, title: h1.current, shift: (w: number) => (w > 900 ? [0.02, 0.17] : [0, 0.08]),
           onLost: () => { scene.current = null; setLive(false); } }) as unknown as Scene;
         (box as unknown as { __scene: Scene }).__scene = scene.current;
         last = -1; read(); setLive(true);
@@ -102,10 +102,10 @@ export default function HeroFall({ onOpen }: { onOpen: () => void }) {
               <p className="hf-lead">{phase === 2
                 ? `The same crash, after selling ${names.slice(0, -1).join(', ')}${names.length > 1 ? ' and some ' : ''}${names[names.length - 1]} first. It was −${usd(d.loss)}.`
                 : `An example ${usd(TOTAL)} portfolio of today's names, falling at the prices that really happened.`}</p>
+              {phase === 2 && <a className="lab-btn hf-try" href="#lab" onClick={onOpen}>Now crash yours</a>}
             </div>
           </div>
           {phase === 0 && <button type="button" className="hf-go" onClick={crash}><span>Crash it</span></button>}
-          {phase === 2 && <a className="lab-btn hf-try" href="#lab" onClick={onOpen}>Now crash yours</a>}
         </div>
       </div>
     </section>

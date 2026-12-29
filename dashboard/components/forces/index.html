@@ -1,0 +1,11 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>What moves it</title><link rel="stylesheet" href="forces.css"><div id="fx"></div>
+<script type="module">
+import { mount } from './forces.js';
+const send = (type, data) => window.parent.postMessage({ isStreamlitMessage: true, type, ...data }, '*'); const el = document.getElementById('fx'); let view = null, sig = '', n = 0;
+window.addEventListener('message', (e) => {
+  if (e.source !== window.parent || !e.data || e.data.type !== 'streamlit:render') return;
+  const p = (e.data.args || {}).props, s = JSON.stringify(p); if (!p || s === sig) return; sig = s; if (view) view.destroy();
+  view = mount(el, { ...p, scene: () => import('./forces-3d.js') }, { open: (q) => send('streamlit:setComponentValue', { value: { open: q.t, name: q.n || '', n: Date.now() + n++ }, dataType: 'json' }) });
+});
+new ResizeObserver(() => send('streamlit:setFrameHeight', { height: el.scrollHeight })).observe(el); send('streamlit:componentReady', { apiVersion: 1 });
+</script></html>

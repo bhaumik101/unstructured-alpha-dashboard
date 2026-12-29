@@ -16,51 +16,11 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { FLOOR_F, FOG, GLASS, GOLD, HEAT, ICE, TOWER_F, TOWER_V, clamp, mix, spring, treemap } from './glass.js';
+
+export { treemap };
 
 const W = 5.3, D = 3.2, H = 2.75, GAP = 0.13, D5 = 5.4;
-const ICE = new Color('#9fd8ff'), HEAT = new Color('#ff3d14'), GOLD = new Color('#ffc400'), FOG = new Color('#5d6b7a');
-let __;
-const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
-const mix = (a, b, t) => a + (b - a) * t;
-const spring = (x) => (x >= 1 ? 1 : 1 - Math.exp(-6 * x) * Math.cos(7.5 * x));
-
-const GLASS = `
-  uniform float uTime;
-  vec3 studio(vec3 r){                       // two softboxes and a horizon, so the glass has something to reflect
-    float a = smoothstep(.12,.0,abs(r.x*.8+r.z*.35-.42))*smoothstep(-.1,.5,r.y);
-    float b = smoothstep(.07,.0,abs(r.x*.5-r.z*.7+.5))*smoothstep(-.3,.3,r.y)*.7;
-    float h = smoothstep(.16,.0,abs(r.y))*.28;
-    return vec3(1.,.98,.94)*(a+b)+vec3(.45,.7,1.)*h;
-  }
-  vec4 glass(vec3 n, vec3 v, vec3 tint, float edge, float lift, float up){
-    float f = pow(1.-abs(dot(n,v)),2.4);
-    vec3 c = tint*(.10+.26*lift+.55*f)+studio(reflect(-v,n))*(.22+.6*f);
-    c += tint*edge*1.35 + vec3(1.)*edge*.22;
-    float al = .13+.20*lift+.42*f+.75*edge+.10*up;
-    return vec4(c, clamp(al,0.,.94));
-  }`;
-
-const TOWER_V = `
-  varying vec3 vN; varying vec3 vV; varying vec3 vP; uniform vec3 uSize;
-  void main(){ vP=(position+.5)*uSize; vec4 w=modelMatrix*vec4(position,1.); vN=normalize(mat3(modelMatrix)*normal);
-    vN=normalize(normal*sign(vec3(1.,modelMatrix[1][1],1.))); vV=normalize(cameraPosition-w.xyz); gl_Position=projectionMatrix*viewMatrix*w; }`;
-const TOWER_F = `
-  ${GLASS}
-  uniform vec3 uTint; uniform vec3 uSize; uniform float uFade; uniform float uHot; uniform float uHover;
-  varying vec3 vN; varying vec3 vV; varying vec3 vP;
-  void main(){
-    vec3 d=min(vP,uSize-vP); float w=.022+.012*uHover;
-    float x=smoothstep(w,0.,d.x), y=smoothstep(w,0.,d.y), z=smoothstep(w,0.,d.z);
-    float edge=clamp(x*y+y*z+x*z,0.,1.);
-    float lift=pow(1.-clamp(vP.y/max(uSize.y,.001),0.,1.),1.8);
-    float rim=smoothstep(.16,0.,uSize.y-vP.y)*uHot;          // the broken top glows while it is losing
-    vec4 g=glass(normalize(vN),vV,uTint,edge,lift,uHover);
-    g.rgb+=uTint*rim*1.1+uTint*uHover*.22; g.a=clamp(g.a+rim*.4,0.,.95);
-    gl_FragColor=vec4(g.rgb,g.a*uFade);
-    #include <tonemapping_fragment>
-    #include <colorspace_fragment>
-  }`;
-
 const SHARD_V = `
   attribute vec3 aTint; attribute float aFade; varying vec3 vN; varying vec3 vV; varying vec3 vT; varying float vF;
   void main(){ vec4 w=modelMatrix*instanceMatrix*vec4(position,1.); vN=normalize(mat3(modelMatrix)*mat3(instanceMatrix)*normal);
@@ -91,41 +51,6 @@ const SHEET_F = `
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }`;
-
-const FLOOR_F = `
-  varying vec2 vUv; uniform vec3 uGlow; uniform float uHeat;
-  void main(){ vec2 p=(vUv-.5)*vec2(22.,22.); float r=length(p*vec2(.62,1.));
-    vec3 c=vec3(.012,.018,.03);
-    c+=mix(vec3(.04,.10,.20),vec3(.30,.06,.015),uHeat)*exp(-r*r*.16)*1.15;
-    vec2 g=abs(fract(p*1.25)-.5); float line=smoothstep(.485,.5,max(g.x,g.y)); c+=vec3(.16,.22,.30)*line*exp(-r*.55)*.55;
-    float ring=smoothstep(.03,.0,abs(r-3.6)); float q=step(0.,p.x*p.y);
-    c+=vec3(1.,.78,.0)*ring*.55*mix(.25,1.,q);
-    float a=smoothstep(10.5,3.,length(p)); gl_FragColor=vec4(c,a);
-    #include <colorspace_fragment>
-  }`;
-
-/** Squarified treemap: [{key, v}] into a w×d plate, footprints proportional to v. */
-export function treemap(items, w, d) {
-  const all = items.filter((i) => i.v > 0).sort((a, b) => b.v - a.v);
-  const sum = all.reduce((a, i) => a + i.v, 0) || 1;
-  const out = {}; let x = 0, z = 0, rw = w, rd = d;
-  let q = all.map((i) => ({ k: i.key, a: (i.v / sum) * w * d }));
-  const worst = (row, side) => { const s = row.reduce((a, r) => a + r.a, 0); return Math.max(...row.map((r) => Math.max((side * side * r.a) / (s * s), (s * s) / (side * side * r.a)))); };
-  while (q.length) {
-    const side = Math.min(rw, rd), row = [q[0]]; let n = 1;
-    while (n < q.length && worst([...row, q[n]], side) <= worst(row, side)) row.push(q[n++]);
-    const s = row.reduce((a, r) => a + r.a, 0), thick = s / side; let at = 0;
-    for (const r of row) {
-      const len = r.a / thick;
-      out[r.k] = rw >= rd ? { x, z: z + at, w: thick, d: len } : { x: x + at, z, w: len, d: thick };
-      at += len;
-    }
-    if (rw >= rd) { x += thick; rw -= thick; } else { z += thick; rd -= thick; }
-    q = q.slice(n);
-  }
-  for (const r of Object.values(out)) { r.x += r.w / 2 - w / 2; r.z += r.d / 2 - d / 2; }
-  return out;
-}
 
 export function createScene(host, opts = {}) {
   const small = host.clientWidth < 640, still = !!opts.still;
@@ -227,7 +152,7 @@ export function createScene(host, opts = {}) {
   const LIT = new Color('#d3e2ee'), BURNT = new Color('#f2481c'); let knock = 0;
 
   // ── camera, pointer ──
-  let view = 'city', blend = 0, az = 0.5, el = 0.42, azV = 0, taz = 0.5, tel = 0.42, shake = 0, px = 0, py = 0, spx = 0, spy = 0, drag = null, touched = 0, hover = null, clock = 0, limitY = 0, zoomNow = opts.zoom || 1, zoomTo = zoomNow;
+  let view = 'city', blend = 0, az = 0.5, el = 0.42, azV = 0, taz = 0.5, tel = 0.42, shake = 0, px = 0, py = 0, spx = 0, spy = 0, drag = null, touched = 0, hover = null, clock = 0, limitY = 0, zoomNow = opts.zoom || 1, zoomTo = zoomNow, sideTo = 0, side = 0;
   const ray = new Raycaster(), ptr = new Vector2(9, 9), tmp = new Vector3();
   canvas.style.touchAction = 'pan-y'; canvas.style.cursor = 'grab';
   const onDown = (e) => { drag = { x: e.clientX, y: e.clientY }; touched = clock; canvas.style.cursor = 'grabbing'; };
@@ -244,7 +169,7 @@ export function createScene(host, opts = {}) {
   let glow = true, slow = 0, frames = 0, cw = 1, ch = 1, last = 0;
   function size() {
     cw = Math.max(1, host.clientWidth); ch = Math.max(1, host.clientHeight);
-    renderer.setPixelRatio(ratio); renderer.setSize(cw, ch, false); composer.setPixelRatio(ratio); composer.setSize(cw, ch);
+    renderer.setPixelRatio(ratio); renderer.setSize(cw, ch, false); composer.setPixelRatio(ratio); composer.setSize(cw, ch); bloom.setSize(cw * ratio * 0.5, ch * ratio * 0.5);        // glow is blur: half size looks the same and costs a quarter
     cam.aspect = cw / ch; const s = opts.shift ? opts.shift(cw, ch) : [0, 0];
     if (s[0] || s[1]) cam.setViewOffset(cw, ch, -s[0] * cw, -s[1] * ch, cw, ch); else cam.clearViewOffset();
     cam.updateProjectionMatrix(); headline();
@@ -345,14 +270,14 @@ export function createScene(host, opts = {}) {
     zoomNow = mix(zoomNow, zoomTo, ease(3));
     const fit = zoomNow * Math.max(1, 1.12 / cam.aspect) * (12.4 + 1.6 * blend); shake *= Math.exp(-7 * dt);
     cam.position.set(Math.sin(az) * Math.cos(el) * fit + (Math.random() - 0.5) * shake, Math.sin(el) * fit + 1.05 + (Math.random() - 0.5) * shake, Math.cos(az) * Math.cos(el) * fit);
-    cam.lookAt(0, 1.05, 0);
+    cam.lookAt(0, 1.05, 0); side = mix(side, sideTo, ease(3)); cam.translateX(-side);
 
     if (!drag && ptr.x < 2 && blend < 0.3) { ray.setFromCamera(ptr, cam); const hit = ray.intersectObjects([...towers.values()].map((t) => t.mesh), false)[0]; hover = hit ? hit.object.userData.key : null; } else hover = null;
     if (blind) return;
     if (glow) composer.render(dt); else renderer.render(scene, cam);
 
     // Slow machine: drop the glow, then the resolution, before dropping frames.
-    if (!once && !opts.lock) { frames++; if (dt > 0.034) slow++; if (frames === 50) { if (slow > 28) { if (glow) glow = false; else if (ratio > 0.8) { ratio = Math.max(0.75, ratio * 0.7); size(); } } frames = slow = 0; } }
+    if (!once && !opts.lock) { frames++; if (dt > 0.042) slow++; if (frames === 50) { if (slow > 28) { if (glow) glow = false; else if (ratio > 0.8) { ratio = Math.max(0.75, ratio * 0.7); size(); } } frames = slow = 0; } }
   }
 
   let raf = 0, visible = true;
@@ -392,7 +317,9 @@ export function createScene(host, opts = {}) {
     },
     view(v) { view = v; wake(); },
     /** Where the camera heads, and how knocked about the headline is (0 to 1). */
-    pose(a, e, z, k) { taz = a; tel = e; zoomTo = z; knock = k || 0; wake(); },
+    pose(a, e, z, k, sd) { taz = a; tel = e; zoomTo = z; knock = k || 0; sideTo = sd || 0; wake(); },
+    /** Milliseconds a finished frame costs, whatever the browser's refresh cap is. */
+    bench(n = 40) { const gl = renderer.getContext(), px = new Uint8Array(4); const done = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); done(); const t0 = performance.now(); for (let i = 0; i < n; i++) frame(0, true); done(); return (performance.now() - t0) / n; },
     hit(p = 1) { shake = Math.max(shake, 0.16 * p); wake(); },
     /** Tests and slow machines: play `s` seconds without drawing them, then draw once. */
     skip(s) { for (let i = 0; i < s * 30; i++) frame(0, true, true); frame(performance.now(), true); },

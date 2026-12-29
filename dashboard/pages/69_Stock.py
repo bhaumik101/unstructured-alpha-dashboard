@@ -98,6 +98,17 @@ if not ticker:
         _land = sui.landscape_html(_library)
     except Exception:
         _land = ""
+    # The whole library as a cloud you can turn (components/forces); tapping a stock opens it.
+    try:
+        from utils import forces_3d as _f3
+        _cloud = _f3.cloud(_library)
+        _got = _f3.scene(props=_cloud, key="usl_cloud", default=None) if _cloud else None
+    except Exception:
+        _got = None
+    if _got and _got.get("n") != st.session_state.get("usl_cloud_n") and ui._TICKER_RE.match(str(_got.get("open") or "")):
+        st.session_state["usl_cloud_n"] = _got["n"]
+        record("stock_cloud_opened", ticker=_got["open"])
+        _open(_got["open"], str(_got.get("name") or "")[:80])
     if _land:
         st.markdown(_land, unsafe_allow_html=True)
     st.markdown("## Common examples")
@@ -155,12 +166,14 @@ try:
 except Exception:
     _proof = {}
 st.markdown(ui.plain_english_html(report, _proof, stock=ticker), unsafe_allow_html=True)
-_summary_col, _map_col = st.columns([1.05, 1], gap="large")
-with _summary_col:
-    st.markdown(f'<div class="uar"><p class="uar-lead">{sui.as_stock(ui.summary_text(report))}</p></div>',
-                unsafe_allow_html=True)
-with _map_col:
-    st.markdown(sui.as_stock(ui.exposure_map_html(report), ticker), unsafe_allow_html=True)
+try:
+    from utils import forces_3d as _f3
+    _pillars = _f3.pillars(report, ticker)
+    if _pillars:
+        _f3.scene(props=_pillars, key=f"usl_forces_{ticker}", default=None)
+except Exception:
+    pass
+st.markdown(f'<div class="uar"><p class="uar-lead">{sui.as_stock(ui.summary_text(report))}</p></div>', unsafe_allow_html=True)
 st.markdown(sui.as_stock(ui.exposure_table_html(report)), unsafe_allow_html=True)
 _proof_html = ui.proof_html(report, _proof, stock=ticker)
 if _proof_html:
