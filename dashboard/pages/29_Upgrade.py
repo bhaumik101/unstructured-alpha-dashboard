@@ -44,7 +44,7 @@ from utils.header import render_header  # noqa: E402
 from utils.guards import MAX_SAVED_PORTFOLIOS  # noqa: E402
 
 SUPPORT_EMAIL = "support@unstructuredalpha.com"
-REPORT_PAGE = "pages/60_Exposure_Report.py"
+DESK_PAGE = "pages/75_Desk.py"
 
 render_header("Investor Pro")
 st.markdown(css_link(ui.REPORT_CSS), unsafe_allow_html=True)
@@ -80,57 +80,109 @@ if not st.session_state.get("_pro_page_tracked"):
     except Exception:
         pass
 
-product_page_header(
-    "Investor Pro",
-    "Every action your limits ask for, the morning it appears, plus four weeks of what is "
-    "coming for your holdings.",
-    eyebrow="Your plan",
-)
-
 params = st.query_params
+pitch = st.session_state.get("desk_pitch")
+if not pitch or params.get("stripe_session_id"):
+    product_page_header(
+        "Investor Pro",
+        "Free crashes your portfolio and shows the first repair trade. Pro shows all of them, and emails you the day you need one.",
+        eyebrow="Your plan",
+    )
+
+# The portfolio they were just looking at goes into the account the moment there is one, so it is
+# still there after Stripe, which comes back in a new session.
+if user:
+    try:
+        from utils.desk_keep import claim
+        from utils.week_ahead import today_ny
+        if claim(st.session_state, int(user["id"]), today_ny()) == "saved":
+            record("desk_portfolio_kept", where="upgrade")
+    except Exception as exc:
+        print(f"[upgrade] portfolio not kept: {type(exc).__name__}", flush=True)
+
 stripe_session_id = params.get("stripe_session_id", "")
 
 
 from utils.broker import configured as _broker_live  # noqa: E402
 
 
-def _what_pro_is_html(heading: str = "What Investor Pro gives you today") -> str:
-    """The truthful list, and the honest separation from what is not built yet.
+_FIRST = (
+    "<li>Every trade that keeps a replayed crash inside your limit, with share counts (free shows the first)</li>"
+    "<li>Your crash number, worked out again every trading morning</li>"
+    "<li>An email the day it passes your limit, with the trades that fix it</li>"
+    "<li>Every other check: earnings nights, tax losses, duplicate funds (free shows the top two)</li>")
 
-    Splitting these was the point of the rewrite. The page it replaced ran one
-    list of fifteen features, of which most did not exist.
-    """
+
+def _more() -> str:
+    return (
+        "<li>The weeks ahead: four weeks of earnings dates and economic releases that have moved "
+        "your holdings before, in the app and in your Sunday email (free shows the next 7 days)</li>"
+        "<li>An email when a holding's earnings date is confirmed, with how much its earnings days "
+        "have moved it before</li>"
+        "<li>Your holdings' earnings dates in your own calendar: Google, Apple or Outlook, kept up to "
+        "date on its own</li>"
+        f"<li>Up to {ui.PRO_MAX_HOLDINGS} holdings in the exposure report, instead of {ui.FREE_MAX_HOLDINGS}</li>"
+        f"<li>Up to {MAX_SAVED_PORTFOLIOS} saved portfolios, opened and compared from one page</li>"
+        "<li>A one-page client summary, ready to print or save as a PDF</li>"
+        "<li>The report's numbers as a CSV</li>"
+        "<li>Alerts when an exposure crosses a threshold you set, checked every week</li>"
+        "<li>Holdings entered as percentages, dollar values or share counts</li>"
+        "<li>Everything in Free</li>")
+
+
+def _what_pro_is_html(heading: str = "What Investor Pro gives you today", *, all_of_it: bool = True) -> str:
+    """The truthful list. The page this replaced ran fifteen features, of which most did not exist."""
     return (
         '<div class="uar"><div class="uar-card"><div class="uar-head"><div>'
-        f'<div class="uar-title">{ui.escape(heading)}</div>'
-        '<div class="uar-sub">Free crashes your portfolio and shows the first repair trade. Pro shows all of them, '
-        'and tells you the day you need one.</div>'
-        '</div></div><div class="uar-body">'
-        '<ul class="uar-tier-list">'
-        '<li>Every trade that keeps a replayed crash inside your limit, with share counts (free shows the first)</li>'
-        '<li>Your crash number, worked out again every trading morning, and an email the day it passes your limit</li>'
-        '<li>Every other check: earnings nights, tax losses, duplicate funds (free shows the top two)</li>'
-        + ('<li>Your broker, synced: real positions and cost basis, and sell orders you approve</li>'
-           if _broker_live() else '') +
-        '<li>The weeks ahead: four weeks of earnings dates and economic releases that have moved '
-        'your holdings before, in the app and in your Sunday email (free shows the next 7 days)</li>'
-        "<li>An email when a holding's earnings date is confirmed, with how much its earnings days "
-        'have moved it before</li>'
-        "<li>Your holdings' earnings dates in your own calendar: Google, Apple or Outlook, kept up to "
-        'date on its own</li>'
-        f'<li>Up to {ui.PRO_MAX_HOLDINGS} holdings per portfolio, instead of {ui.FREE_MAX_HOLDINGS}</li>'
-        f'<li>Up to {MAX_SAVED_PORTFOLIOS} saved portfolios, opened and compared from one page</li>'
-        '<li>A one-page client summary, ready to print or save as a PDF</li>'
-        '<li>The report&#39;s numbers as a CSV</li>'
-        '<li>Alerts when an exposure crosses a threshold you set, checked every week</li>'
-        '<li>Holdings entered as percentages, dollar values or share counts</li>'
-        '<li>Everything in the free report: every holding measured on its own, a 90% range and '
-        'an evidence label on every number, and a weekly email when something changes</li>'
-        '</ul>'
+        f'<div class="uar-title">{ui.escape(heading)}</div></div></div><div class="uar-body"><ul class="uar-tier-list">'
+        + _FIRST
+        + ("<li>Your broker, synced: real positions and cost basis, and sell orders you approve</li>" if _broker_live() else "")
+        + (_more() if all_of_it else "") + '</ul>'
         '<div class="uar-sub" style="margin-top:12px">Early-access pricing, and it may change. '
-        'Nothing here forecasts markets or recommends a security.</div>'
-        '</div></div></div>'
-    )
+        'Nothing here forecasts markets or recommends a security.</div></div></div></div>')
+
+
+def _pitch_html(p: dict) -> str:
+    """The reader's own numbers, straight from the crash test they just ran."""
+    fits = p["before"] <= p["limit"] + 0.01
+    head = (f"The {p['year']} crash would have cost you ${p['before']:,.0f}")
+    if fits:
+        body = f"That is inside your ${p['limit']:,.0f} limit today. Pro tells you the morning it isn't."
+    else:
+        n = p["trades"] - 1
+        body = (f"Your limit is ${p['limit']:,.0f}. You've seen the first trade. "
+                + (f"{'One more takes' if n == 1 else f'{n} more take'} the same crash to ${p['after']:,.0f}." if n > 0
+                   else f"It takes the same crash to ${p['after']:,.0f}. Pro tells you when it's needed again."))
+    return ('<style>.up-pitch{padding:26px 0 8px}.up-pitch b{display:block;font-family:Archivo,Inter,sans-serif;font-stretch:125%;font-weight:850;'
+            'letter-spacing:-.04em;line-height:1;font-size:var(--ua-text-3xl,2.6rem);text-wrap:balance}.up-pitch p{margin:14px 0 0;max-width:46ch}</style>'
+            f'<div class="up-pitch"><b>{ui.escape(head)}</b><p>{ui.escape(body)}</p>'
+            f'<p class="uar-sub">Today\'s ${p["worth"]:,.0f} account at that crash\'s real prices, covering {ui.escape(p["cover"])} of your holdings.</p></div>')
+
+
+def _morning_email(who: dict) -> None:
+    """What they paid for, one click away: the morning email on the portfolio in their account."""
+    from utils import desk_store as ds
+    from utils.portfolio_workspace import get_default_holdings
+    try:
+        rules, _cash = ds.load_rules(int(who["id"]))
+        held = get_default_holdings(int(who["id"]))
+        ready = bool(rules and rules.max_crash_loss > 0 and held and all(r.get("shares") for r in held))
+        on = ds.get_alerts(int(who["id"]))
+    except Exception:
+        ready = on = False
+    if on:
+        st.write("Your morning check is on. You'll hear from us only when something new crosses a limit.")
+    elif ready:
+        st.write(f"Your {len(held)} holdings and your ${rules.max_crash_loss:,.0f} crash limit are saved.")
+        if st.button("Email me when I pass my limit", type="primary", key="pro_alerts_on"):
+            if ds.set_alerts(int(who["id"]), True):
+                record("desk_alerts_on", where="welcome")
+                st.rerun()
+            st.error("Couldn't switch that on just now. You can do it on the crash test too.")
+    else:
+        st.write("Next: enter your holdings on the crash test and set the most you could stand to lose. The morning check runs on those.")
+    if st.button("See all my trades", type="secondary" if ready and not on else "primary", key="pro_open_desk"):
+        st.switch_page(DESK_PAGE)
 
 
 # ── State 1: back from Stripe Checkout ──────────────────────────────────────
@@ -161,10 +213,8 @@ if stripe_session_id:
         st.success("You're on Investor Pro. Thank you.")
         st.markdown(_what_pro_is_html("What is active on your account now"),
                     unsafe_allow_html=True)
-        if st.button("Open the exposure report", type="primary", key="pro_open_report"):
-            st.switch_page(REPORT_PAGE)
+        _morning_email(user)
         st.caption("Manage or cancel your subscription any time from this page.")
-        st.query_params.clear()
     else:
         st.error(f"Stripe could not confirm that payment: {result.get('error', 'unknown error')}. "
                  f"Nothing has been changed on your account. Email {SUPPORT_EMAIL} and we will "
@@ -211,8 +261,8 @@ if user and tier == "pro":
         else:
             st.warning("Stripe reports no active subscription, so the account is back on Free.")
             st.rerun()
-    if report_col.button("Open the exposure report", width="stretch", key="pro_report"):
-        st.switch_page(REPORT_PAGE)
+    if report_col.button("Open my crash test", width="stretch", key="pro_report"):
+        st.switch_page(DESK_PAGE)
 
     st.markdown(_what_pro_is_html("What your plan includes"), unsafe_allow_html=True)
 
@@ -249,13 +299,17 @@ if user and not referred:
     referred = has_recorded_referral(user["email"])
 trial_days = 14 if referred else 7
 
-st.markdown(
-    f'<div class="uar"><p class="uar-lead">Investor Pro is <b>${PRO_PRICE_MONTHLY} a month</b>, '
-    f'with a {trial_days}-day free trial and no commitment. '
-    f'{"Your referral gives you 14 days instead of 7. " if referred else ""}'
-    'The free report stays free, and there is no card needed to use it.</p></div>',
+if pitch:
+    st.markdown(_pitch_html(pitch), unsafe_allow_html=True)
+_left, _right = st.columns([1.15, 1], gap="large")
+with _left:
+    st.markdown(_what_pro_is_html("What Pro does", all_of_it=False), unsafe_allow_html=True)
+    with st.expander("Everything else in Pro"):
+        st.markdown(f'<div class="uar"><ul class="uar-tier-list">{_more()}</ul></div>', unsafe_allow_html=True)
+_right.markdown(
+    f'<div class="uar"><p class="uar-lead"><b>{trial_days} days free, then ${PRO_PRICE_MONTHLY} a month.</b> Cancel any time. '
+    f'{"Your referral gives you 14 days instead of 7. " if referred else ""}</p></div>',
     unsafe_allow_html=True)
-st.markdown(_what_pro_is_html(), unsafe_allow_html=True)
 
 # The annual plan is offered only where its Stripe price is configured on this
 # service: checkout would otherwise fail after the visitor chose it.
@@ -265,57 +319,58 @@ from utils.product_metrics import PRO_PRICE_ANNUAL_PER_MONTH  # noqa: E402
 annual_available = bool(_os.environ.get("STRIPE_ANNUAL_PRICE_ID", "").strip())
 plan = "monthly"
 
-if not user:
-    # Inline, not "sign in at the top right": that sent people looking for a widget,
-    # through email verification, and back here on their own -- most never came back.
-    # The same forms as the top-right widget (utils/auth_ui.render_auth_forms);
-    # once the account is verified, this page reruns with the trial button.
-    st.markdown(f"**Create a free account to start the {trial_days}-day trial.** "
-                "Verify your email with the code we send, then continue to checkout from here. "
-                "You can measure a portfolio without an account.")
-    record_once("upgrade_signup_shown")
-    try:
-        from utils.auth_ui import render_auth_forms
-        with st.container(key="upg_auth"):
-            render_auth_forms(get_cookies(), key_prefix="upg_", signup_first=True)
-    except Exception:
-        st.info("Create a free account or sign in (top right) to start a trial.")
-    if st.button("Open the free exposure report", key="pro_free_report"):
-        st.switch_page(REPORT_PAGE)
-else:
-    if annual_available:
-        _choice = st.radio(
-            "Billing", ["monthly", "annual"], horizontal=True, key="pro_plan_choice",
-            format_func=lambda p: (f"${PRO_PRICE_MONTHLY} a month" if p == "monthly" else
-                                   f"${PRO_PRICE_ANNUAL_PER_MONTH * 12} a year "
-                                   f"(${PRO_PRICE_ANNUAL_PER_MONTH} a month)"),
-        )
-        plan = _choice or "monthly"
-if user and st.button(f"Start the {trial_days}-day trial", type="primary", key="pro_start"):
-    try:
-        from utils.ratelimit import limit_action
-        allowed, retry_after = limit_action(f"u{user['id']}", "checkout")
-    except Exception:
-        allowed, retry_after = True, 0
-    if not allowed:
-        st.warning(f"That's a lot of checkout attempts. Please wait about "
-                   f"{retry_after // 60 + 1} minutes and try again.")
-    else:
+with _right:
+    if not user:
+        # Inline, not "sign in at the top right": that sent people looking for a widget,
+        # through email verification, and back here on their own -- most never came back.
+        # The same forms as the top-right widget (utils/auth_ui.render_auth_forms);
+        # once the account is verified, this page reruns with the trial button.
+        st.markdown("First, a free account. We email you a code, then checkout opens from here."
+                    + (" Your portfolio is kept." if pitch else ""))
+        record_once("upgrade_signup_shown")
         try:
-            url = create_checkout_session(
-                user_id=user["id"],
-                user_email=user["email"],
-                success_url=_page_url() + "?stripe_session_id={CHECKOUT_SESSION_ID}",
-                cancel_url=_page_url() + "?stripe_cancel=1",
-                trial_days=trial_days,
-                plan=plan,
-            )
-            record("pro_checkout_started", trial_days=trial_days, referred=bool(referred), plan=plan)
-            st.link_button("Continue to secure checkout", url, type="primary")
-            st.caption("Payment is handled by Stripe. We never see your card details.")
+            from utils.auth_ui import render_auth_forms
+            with st.container(key="upg_auth"):
+                render_auth_forms(get_cookies(), key_prefix="upg_", signup_first=True)
         except Exception:
-            st.error(f"Checkout isn't available right now. Nothing was charged. "
-                     f"Please try again shortly, or email {SUPPORT_EMAIL}.")
+            st.info("Create a free account or sign in (top right) to start a trial.")
+    else:
+        if annual_available:
+            _choice = st.radio(
+                "Billing", ["monthly", "annual"], horizontal=True, key="pro_plan_choice",
+                format_func=lambda p: (f"${PRO_PRICE_MONTHLY} a month" if p == "monthly" else
+                                       f"${PRO_PRICE_ANNUAL_PER_MONTH * 12} a year "
+                                       f"(${PRO_PRICE_ANNUAL_PER_MONTH} a month)"),
+            )
+            plan = _choice or "monthly"
+    if user and st.button(f"Start the {trial_days}-day trial", type="primary", key="pro_start"):
+        try:
+            from utils.ratelimit import limit_action
+            allowed, retry_after = limit_action(f"u{user['id']}", "checkout")
+        except Exception:
+            allowed, retry_after = True, 0
+        if not allowed:
+            st.warning(f"That's a lot of checkout attempts. Please wait about "
+                       f"{retry_after // 60 + 1} minutes and try again.")
+        else:
+            try:
+                url = create_checkout_session(
+                    user_id=user["id"],
+                    user_email=user["email"],
+                    success_url=_page_url() + "?stripe_session_id={CHECKOUT_SESSION_ID}",
+                    cancel_url=_page_url() + "?stripe_cancel=1",
+                    trial_days=trial_days,
+                    plan=plan,
+                )
+                record("pro_checkout_started", trial_days=trial_days, referred=bool(referred), plan=plan)
+                st.link_button("Continue to secure checkout", url, type="primary")
+                st.caption("Payment is handled by Stripe. We never see your card details.")
+            except Exception:
+                st.error(f"Checkout isn't available right now. Nothing was charged. "
+                         f"Please try again shortly, or email {SUPPORT_EMAIL}.")
+
+if user and st.session_state.get("desk_saved") == user["id"] and st.session_state.get("desk_rows"):
+    _right.caption(f"Your {len(st.session_state['desk_rows'])} holdings are saved to your account.")
 
 if params.get("stripe_cancel"):
     st.info("Checkout was cancelled and nothing was charged.")

@@ -182,7 +182,7 @@ export function mount(root, props, on = {}) {
       });
       list.append(ol);
       if (P.locked && p.orders.length > 1) {
-        const b = el('button', 'cs-unlock', `Unlock the other ${p.orders.length - 1}`); b.type = 'button';
+        const b = el('button', 'cs-unlock', p.orders.length === 2 ? 'Unlock the other trade' : `Unlock the other ${p.orders.length - 1} trades`); b.type = 'button';
         b.onclick = () => on.use && on.use();
         list.append(b);
       }

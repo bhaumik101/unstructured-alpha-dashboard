@@ -6,7 +6,7 @@ import pytest
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 
 
-def _page(monkeypatch, path, user=None, env=None):
+def _page(monkeypatch, path, user=None, env=None, state=None):
     import streamlit as st
     from streamlit.testing.v1 import AppTest
     for k, v in (env or {}).items():
@@ -18,6 +18,8 @@ def _page(monkeypatch, path, user=None, env=None):
         at.session_state["user"] = user
         at.session_state[f"_tier_{user['id']}"] = "free"
         at.session_state[f"_sync_done_{user['id']}"] = True
+    for k, v in (state or {}).items():
+        at.session_state[k] = v
     at.run()
     return at
 
@@ -34,9 +36,19 @@ def test_a_signed_out_visitor_can_create_an_account_right_there(monkeypatch):
     # The top-right widget's pair renders first (Log In first); the page's own opens on Create Account.
     labels = [t.label for t in at.tabs]
     assert labels[-2:] == ["Create Account", "Log In"]
-    assert "Create a free account to start the 7-day trial" in _text(at)
+    assert "First, a free account" in _text(at) and "7 days free, then $" in _text(at)
     assert "adviser pilot" not in _text(at)
     assert not [b for b in at.button if b.key == "pro_start"]
+
+
+def test_the_page_opens_on_the_readers_own_crash(monkeypatch):
+    p = {"year": "2008", "before": 31590.0, "after": 12447.0, "limit": 12500.0, "trades": 3, "cover": "100%", "worth": 50000.0}
+    text = _text(_page(monkeypatch, "pages/29_Upgrade.py", state={"desk_pitch": p}))
+    assert "The 2008 crash would have cost you $31,590" in text and "2 more take the same crash to $12,447" in text
+    assert "Your portfolio is kept" in text
+    inside = _text(_page(monkeypatch, "pages/29_Upgrade.py", state={"desk_pitch": {**p, "before": 9000.0, "trades": 0}}))
+    assert "inside your $12,500 limit" in inside and "more take" not in inside
+    assert "would have cost you" not in _text(_page(monkeypatch, "pages/29_Upgrade.py"))
 
 
 def test_pro_is_sold_on_what_recurs(monkeypatch):

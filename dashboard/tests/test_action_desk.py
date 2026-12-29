@@ -17,6 +17,7 @@ import pytest
 from utils import action_plan as ap
 from utils import desk_alerts, desk_chart
 from utils import desk_data as dd
+from utils import desk_keep as keep
 from utils import desk_store as ds
 from utils import desk_ui as dui
 
@@ -181,7 +182,61 @@ def test_the_trade_sheet_says_none_needed_only_when_the_test_ran():
     assert "paused=not tested" in page and page.index('if plan["partial"]:\n        got = None') < page.index("tested = True")
 
 
-def test_saving_waits_rather_than_deleting_a_holding_without_a_price():
-    page = (Path(__file__).resolve().parent.parent / "pages" / "75_Desk.py").read_text(encoding="utf-8")
-    save = page.index("replace_default_holdings(uid")
-    assert 'if total > 0 and not S["desk_unsaved"]:' in page[save - 200:save] and "Your last saved portfolio is unchanged" in page
+@pytest.fixture
+def account(monkeypatch, db_):
+    """One account's saved portfolio, in memory, with every ticker priced at $100 except ZZZZ."""
+    from utils import desk_data as dd
+    from utils import portfolio_workspace as pw
+    box = {"held": []}
+    monkeypatch.setattr(pw, "get_default_holdings", lambda _u: box["held"])
+    monkeypatch.setattr(pw, "replace_default_holdings", lambda _u, rows: box.update(held=list(rows)))
+    f = pd.DataFrame({"Close": [100.0]}, index=[pd.Timestamp("2026-12-28")])
+    monkeypatch.setattr(dd, "bars", lambda t, d: {x: f for x in t if x != "ZZZZ"})
+    monkeypatch.setattr(dd, "is_fund", lambda *a: False)
+    return box
+
+
+def _typed(**kw):
+    return {"desk_rows": [{"ticker": "AAA", "shares": 10, "cost_basis": None}, {"ticker": "BBB", "shares": 30, "cost_basis": 90}],
+            "desk_source": "typed", "desk_cash": 500.0, "crash_state": {"limit": 1200, "crash": "y20", "mode": "even"}, **kw}
+
+
+def test_a_portfolio_typed_before_signing_up_is_in_the_account_after(account):
+    s = _typed()
+    assert keep.claim(s, None, MON) == "" and account["held"] == []
+    assert keep.claim(s, 1, MON) == "saved" and [r["shares"] for r in account["held"]] == [10, 30]
+    rules, cash = ds.load_rules(1)
+    # The limit on the screen is saved too: with none, the paid morning email never had a line to watch.
+    assert (rules.max_crash_loss, rules.crash, rules.crash_mode, cash) == (1200, "y20", "even", 500)
+    assert keep.claim(s, 1, MON) == ""                                     # once
+
+
+def test_an_account_with_a_portfolio_is_asked_first(account):
+    account["held"] = [{"ticker": "OLD", "shares": 1}]
+    s = _typed()
+    assert keep.claim(s, 1, MON) == "ask" and keep.claim(s, 1, MON) == "ask" and account["held"][0]["ticker"] == "OLD"
+    assert keep.claim(s, 1, MON, asked=True) == "saved" and account["held"][0]["ticker"] == "AAA"
+
+
+def test_someone_elses_link_is_not_saved_unasked_but_an_unlocked_one_is(account):
+    link = {"desk_rows": [{"ticker": "AAA", "weight_pct": 40, "shares": None}, {"ticker": "BBB", "weight_pct": 60, "shares": None}], "desk_source": "link", "desk_worth": 50000.0}
+    assert keep.claim(dict(link), 1, MON) == "ask" and account["held"] == []
+    s = {**link, "desk_wants_pro": "crash_repair"}
+    assert keep.claim(s, 1, MON) == "saved" and [r["shares"] for r in account["held"]] == [200, 300]
+    assert s["desk_rows"][0]["shares"] == 200 and s["desk_source"] == "saved"
+
+
+def test_saving_waits_rather_than_deleting_a_holding_without_a_price(account):
+    account["held"] = [{"ticker": "OLD", "shares": 1}]
+    s = _typed(desk_rows=[{"ticker": "AAA", "shares": 10}, {"ticker": "ZZZZ", "shares": 5}])
+    assert keep.claim(s, 1, MON, asked=True) == "missing" and s["desk_unsaved"] == ["ZZZZ"]
+    assert account["held"] == [{"ticker": "OLD", "shares": 1}] and not s.get("desk_saved")
+    assert "Your last saved portfolio is unchanged" in (ROOT / "pages" / "75_Desk.py").read_text(encoding="utf-8")
+
+
+def test_unlock_stays_in_the_session():
+    """A link loaded a new page, and the holdings on this one were gone."""
+    frame = (ROOT / "components" / "crash" / "index.html").read_text(encoding="utf-8")
+    page = (ROOT / "pages" / "75_Desk.py").read_text(encoding="utf-8")
+    assert "window.open" not in frame and "unlock: Date.now()" in frame
+    assert "/upgrade-to-pro" not in page and 'st.switch_page("pages/29_Upgrade.py")' in page

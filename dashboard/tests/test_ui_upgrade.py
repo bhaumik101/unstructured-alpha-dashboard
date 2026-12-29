@@ -74,5 +74,8 @@ def test_signed_out_investor_pro_still_ends_in_a_button(monkeypatch):
     at.run()
     assert not at.exception, "\n".join(str(e) for e in at.exception)
     assert not [i for i in at.info if "Sign in" in i.value], "no notice before anything is clicked"
+    # It used to answer with a notice to go and find the sign-in box; now it opens the page with the form on it.
+    went = []
+    monkeypatch.setattr(st, "switch_page", went.append)
     at.button(key="price_pro_signin").click().run()
-    assert any("Sign in or create a free account first" in i.value for i in at.info)
+    assert went == ["pages/29_Upgrade.py"]
