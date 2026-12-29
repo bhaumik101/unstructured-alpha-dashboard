@@ -126,6 +126,8 @@ if _h and S.get("desk_link") != _h:
     S["desk_too_many"] = len(_linked) if len(_linked) > MAX_ACCOUNT_HOLDINGS else 0
     if S["desk_too_many"]:
         _linked = []
+    if _linked and not all(r["weight_pct"] for r in _linked):      # tickers alone (a saved list): an equal amount in each
+        _linked = [{**r, "weight_pct": 100 / len(_linked)} for r in _linked]
     if _linked:
         try:
             S["desk_account_size"] = min(1e9, max(100.0, float(st.query_params.get("amount") or 10_000)))

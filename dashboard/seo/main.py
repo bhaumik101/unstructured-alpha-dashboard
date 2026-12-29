@@ -868,6 +868,11 @@ def sitemap_xml():
         from utils.when_pages import when_sitemap_urls
         urls.extend(when_sitemap_urls(_exposure_stocks(), BASE_URL))
     except Exception:
+        pass
+    try:
+        from utils import crash_pages as _cp
+        urls.extend(_cp.sitemap_urls(_crashes(), BASE_URL, _fund_set()))
+    except Exception:
         pass  # likewise for the force pages
     try:
         if _exposure_stocks():   # an empty explorer is noindex
@@ -1235,6 +1240,12 @@ def exposure_page(symbol: str):
                                          app_link(APP_URL, "/catalysts", f"{BASE_URL}/exposure/{symbol}", t=symbol))
     except Exception:
         catalyst = ""
+    try:
+        from utils import crash_pages as _cp
+        _every = _crashes()
+        catalyst += _cp.exposure_line_html(symbol, _every.get(symbol), {})
+    except Exception:
+        pass
     return HTMLResponse(stock_page_html(symbol, rec, history, related, BASE_URL, APP_URL, held, alike,
                                         peers, library_week=week, universe=_exposure_stocks(), catalyst=catalyst))
 
@@ -1370,6 +1381,25 @@ def embed_card(symbol: str):
 _og_cache: dict = {}
 
 
+def _crash_og(what: str):
+    from fastapi.responses import Response
+    from utils import crash_pages as cp
+    from utils.og_image import crash_og_png
+    every = _crashes_or_503()
+    market = (every.get(cp.MARKET) or {}).get("crashes") or {}
+    rec = every.get(cp.MARKET if what in cp.YEARS else what)
+    if not rec or not market:
+        raise HTTPException(status_code=404, detail="No crash history for that.")
+    key = ("crash", what, rec["through"])
+    png = _og_cache.get(key)
+    if png is None:
+        png = crash_og_png("S&P 500" if what in cp.YEARS else what, rec["crashes"], market, cp.YEARS.get(what))
+        if len(_og_cache) >= 64:
+            _og_cache.pop(next(iter(_og_cache)))
+        _og_cache[key] = png
+    return Response(png, media_type="image/png", headers={"Cache-Control": "public, max-age=86400"})
+
+
 @app.get("/og/{name}")
 def og_image(name: str):
     """The 1200x630 preview a stock page shows when shared. Cached in memory
@@ -1396,6 +1426,8 @@ def og_image(name: str):
                 png = proven_og_png(stocks)
                 _og_cache[key] = png
         return Response(png, media_type="image/png", headers={"Cache-Control": "public, max-age=86400"})
+    if name.startswith("crash-"):
+        return _crash_og(name[6:-4])
     symbol = name[:-4]
     canonical = symbol.upper().strip()
     if not SYMBOL_RE.match(canonical):
@@ -1637,6 +1669,68 @@ def xray_og(p: str = ""):
             _xray_og_cache.pop(next(iter(_xray_og_cache)))
         _xray_og_cache[key] = png
     return Response(png, media_type="image/png", headers={"Cache-Control": "public, max-age=86400"})
+
+
+# ── Crash pages: every stock through five real crashes (utils/crash_pages.py) ──
+
+def _crashes() -> dict:
+    """Every stock's crash history, read once a day. {} until cron/measure_crashes.py has run."""
+    from utils import crash_history
+    _get_engine()
+    return _cached(("crashes",), crash_history.every)
+
+
+def _crashes_or_503() -> dict:
+    got = _crashes()
+    if not got and not _check_db(2.0):       # an outage must not read as "no such stock"
+        raise _db_unavailable()
+    return got
+
+
+def _fund_set() -> set:
+    from utils.funds import MARKET_TRACKERS, funds
+    return set(funds()) | set(MARKET_TRACKERS)
+
+
+def _crash_names() -> dict:
+    try:
+        return {s["ticker"]: s.get("name") or "" for s in _exposure_stocks()}
+    except HTTPException:
+        return {}
+
+
+@app.get("/crash", response_class=HTMLResponse)
+def crash_hub():
+    from utils.crash_pages import crash_hub_html
+    return HTMLResponse(crash_hub_html(_crashes_or_503(), _crash_names(), BASE_URL, APP_URL))
+
+
+@app.get("/crash/{name}", response_class=HTMLResponse)
+def crash_page(name: str):
+    """/crash/2008 is a crash; /crash/NVDA is a stock."""
+    from utils import crash_pages as cp
+    from utils.exposure_pages import SYMBOL_RE
+    from utils.sector_pages import sector_by_ticker
+    if name in cp.YEARS:
+        return HTMLResponse(cp.crash_year_html(name, _crashes_or_503(), _crash_names(), sector_by_ticker(), BASE_URL, APP_URL, _fund_set()))
+    symbol = name.upper().strip().replace(".", "-")
+    if not SYMBOL_RE.match(symbol):
+        raise HTTPException(status_code=404, detail="Not a ticker symbol.")
+    if name != symbol:
+        from fastapi.responses import RedirectResponse
+        return RedirectResponse(f"/crash/{symbol}", status_code=301)
+    every = _crashes_or_503()
+    rec = every.get(symbol)
+    if not rec:
+        return HTMLResponse(cp.missing_html(symbol, BASE_URL, APP_URL), status_code=404)
+    names, sectors = _crash_names(), sector_by_ticker()
+    market = (every.get(cp.MARKET) or {}).get("crashes") or {}
+    k, mine = cp.lead_crash(rec["crashes"]), rec["crashes"][cp.lead_crash(rec["crashes"])]["end"]
+    peers = [(r["t"], r["name"], r["end"]) for r in cp.rows_for(k, every, names, sectors, _fund_set())
+             if r["t"] != symbol and r["sector"] and r["sector"] == sectors.get(symbol)]
+    peers = sorted(sorted(peers, key=lambda p: abs(p[2] - mine))[:8], key=lambda p: -p[2])
+    return HTMLResponse(cp.stock_crash_html(symbol, names.get(symbol, ""), rec, market, BASE_URL, APP_URL, related=peers,
+                                            has_exposure=symbol in names))
 
 
 @app.get("/etfs", response_class=HTMLResponse)

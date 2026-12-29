@@ -361,6 +361,7 @@ PAGE_LABELS: Dict[str, tuple] = {
     "when": ("What moved when", "When page"),
     # Added 2026-12-18: /earnings (#448) and /catalysts sent no page view at all, so the
     # search traffic the earnings pages were built for could not be counted.
+    "crash": ("Crashes", "Crash page"),
     "earnings": ("Earnings", "Earnings page"), "catalysts": ("Catalysts", None),
 }
 ALL_PAGE_LABELS = frozenset(x for pair in PAGE_LABELS.values() for x in pair if x)
@@ -521,7 +522,7 @@ def _shell(title: str, description: str, canonical: str, json_ld: dict, body: st
         '<label for="go-t" class="sr-only" style="position:absolute;left:-9999px">Find a stock</label>'
         '<input id="go-t" name="t" placeholder="Search  /" autocomplete="off" spellcheck="false" maxlength="15" data-ua-palette-input>'
         '<button type="submit">Go</button></form>'
-        f'<a class="cta" href="{escape(app_link(app_url, "/", canonical))}">Measure a portfolio</a>'
+        f'<a class="cta" href="{escape(app_link(app_url, "/desk", canonical))}">Crash my portfolio</a>'
         '</div></header>'
         f'<main id="main">{_notice()}{body}{_signup(canonical)}</main>{_product_band(app_url, canonical)}{_site_footer(app_url)}'
         f'{_me_script()}{_since_card()}{_track_script(canonical)}'
@@ -531,7 +532,7 @@ def _shell(title: str, description: str, canonical: str, json_ld: dict, body: st
 
 # The public tools, in the order the header shows them. Every page carries the
 # same header and footer so a visitor can reach any of them from anywhere.
-NAV = (("/xray", "X-ray"), ("/exposure", "Stocks"), ("/sectors", "Sectors"), ("/forces", "Forces"),
+NAV = (("/crash", "Crashes"), ("/xray", "X-ray"), ("/exposure", "Stocks"), ("/sectors", "Sectors"), ("/forces", "Forces"),
        ("/map", "Map"), ("/explore", "What if?"), ("/compare", "Compare"))
 MORE = (("/tools", "All free tools"), ("/when", "What moved when"), ("/etfs", "ETFs"), ("/mylist", "My list"), ("/scenario", "Build a scenario"), ("/heatmap", "Market heatmap"), ("/quiz", "Daily quiz"), ("/guess", "Whose fingerprint?"), ("/learn", "How to read these pages"),
         ("/changes", "What changed this week"), ("/evidence", "Track record"))
@@ -565,7 +566,7 @@ _BAND_SCRIPT = r"""
   l = (Array.isArray(l) ? l : []).filter(function(t){ return /^[A-Z0-9][A-Z0-9.\-]{0,14}$/.test(t); }).slice(0, 25);
   if (l.length < 2) return;
   var u = new URL(a.href); u.searchParams.set('h', l.join(',')); a.href = u.toString();
-  a.textContent = 'Measure your ' + l.length + ' saved stocks as a portfolio'; a.hidden = false;
+  a.textContent = 'Crash your ' + l.length + ' saved stocks'; a.hidden = false;
   document.getElementById('pb-own').hidden = true;
 })();
 """
@@ -574,14 +575,13 @@ _BAND_SCRIPT = r"""
 def _product_band(app_url: str, canonical: str) -> str:
     return (
         '<section class="pband" aria-labelledby="pband-h"><div class="pband-in">'
-        '<div><h2 id="pband-h">Your portfolio, measured the same way</h2>'
-        '<p>Every figure on these pages is one stock at a time. The app measures a whole portfolio: '
-        'which forces it is exposed to, which holdings cause it, and how sure the reading is. '
-        'Free, no account for the first report.</p></div>'
+        '<div><h2 id="pband-h">Crash your portfolio. Then fix it.</h2>'
+        '<p>These pages take one stock at a time. The app puts everything you own through five real crashes, '
+        'then shows the trades that keep the loss inside a limit you set. Free, no account.</p></div>'
         '<div class="pband-cta">'
-        f'<a class="btn pband-go" id="pb-mine" hidden href="{escape(app_link(app_url, "/", canonical))}">Measure your saved stocks</a>'
-        f'<a class="btn pband-go" id="pb-own" href="{escape(app_link(app_url, "/", canonical))}">Measure your holdings</a>'
-        f'<a class="btn pband-ghost" href="{escape(app_link(app_url, "/", canonical, sample="balanced"))}">See a sample report</a>'
+        f'<a class="btn pband-go" id="pb-mine" hidden href="{escape(app_link(app_url, "/desk", canonical))}">Crash your saved stocks</a>'
+        f'<a class="btn pband-go" id="pb-own" href="{escape(app_link(app_url, "/desk", canonical))}">Crash my portfolio</a>'
+        f'<a class="btn pband-ghost" href="{escape(app_link(app_url, "/", canonical))}">Measure what moves it</a>'
         f'</div></div><script>{_BAND_SCRIPT}</script></section>')
 
 

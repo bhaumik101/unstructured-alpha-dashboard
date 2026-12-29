@@ -29,9 +29,9 @@ def test_every_shell_page_ends_on_the_product():
     page = ep.stock_page_html("XOM", _stock("XOM", "Exxon", oil=(2.4, "clear")), [], [],
                               "https://www.x", "https://app.x")
     band = page.split('<section class="pband"')[1].split("</section>")[0]
-    assert "Your portfolio, measured the same way" in band
-    assert 'id="pb-own" href="https://app.x/?utm_source=public_tools' in band
-    assert "sample=balanced" in band and 'id="pb-mine" hidden' in band
+    assert "Crash your portfolio. Then fix it." in band
+    assert 'id="pb-own" href="https://app.x/desk?utm_source=public_tools' in band
+    assert 'id="pb-mine" hidden' in band
     assert page.index('<section class="pband"') > page.index("</main>")
     assert page.index('<section class="pband"') < page.index('<footer class="site-foot"')
 
