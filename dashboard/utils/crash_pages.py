@@ -46,14 +46,20 @@ _CSS = """<style>
 </style>"""
 
 
+def _whole(v: float) -> int:
+    """Whole percent. A stock that lost 99.7% and came back never shows as a 100% loss."""
+    n = round((v - 1) * 100)
+    return -99 if n <= -100 and v > 0 else n
+
+
 def pct(v: float) -> str:
     """The change in $1 now worth v: '−55%', '+7%', '0%'."""
-    n = round((v - 1) * 100)
+    n = _whole(v)
     return f"−{abs(n)}%" if n < 0 else f"+{n}%" if n > 0 else "0%"
 
 
 def moved(v: float) -> str:
-    n = round((v - 1) * 100)
+    n = _whole(v)
     return f"fell {abs(n)}%" if n < 0 else f"rose {n}%" if n > 0 else "ended where it began"
 
 
@@ -106,7 +112,7 @@ def stock_answer(symbol: str, name: str, rec: Mapping, market: Mapping) -> str:
     s = (f"{who} {moved(c['end'])} in the {_WHAT[k]}, from {_date(i['start'])} to {_date(i['end'])}"
          + (f", while the S&P 500 {moved(m['end'])}." if m else "."))
     if round(c["low"], 2) < round(c["end"], 2):
-        s += f" At its worst, on {_date(c['low_day'])}, it was down {round((1 - c['low']) * 100)}%."
+        s += f" At its worst, on {_date(c['low_day'])}, it was down {-_whole(c['low'])}%."
     others = [f"{pct(cs[x]['end'])} in {INFO[x]['year']}" for x in INFO if x in cs and x != k]
     if others:
         s += f" In the other crashes since 2007: {', '.join(others)}."
