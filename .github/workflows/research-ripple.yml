@@ -15,7 +15,7 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: "3.12", cache: pip, cache-dependency-path: dashboard/requirements.txt}
       - run: pip install -q -r requirements.txt scikit-learn
-      - run: python -W ignore scripts/study_batch3.py 2>&1 | tee batch3_log.txt
+      - run: python -W ignore scripts/study_batch4.py 2>&1 | tee batch4_log.txt
       - if: always()
         run: |
           git config user.name research-bot; git config user.email research@users.noreply.github.com

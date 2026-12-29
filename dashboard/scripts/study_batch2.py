@@ -35,7 +35,7 @@ WIN = (2021, 2023, 2025)
 
 def say(k, v):
     OUT[k] = v
-    (ROOT / "batch3_result.json").write_text(json.dumps(OUT))
+    (ROOT / "batch4_result.json").write_text(json.dumps(OUT))
     if k != "H2_links":
         print(k, json.dumps(v), flush=True)
 
