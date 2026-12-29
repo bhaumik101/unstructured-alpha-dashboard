@@ -245,3 +245,19 @@ def test_the_page_after_hours(monkeypatch):
     at.button(key="tax_did_NKE").click().run()                              # sold earlier today
     s = ds.swaps(uid)[0]
     assert (s["sold_on"], s["back_on"]) == ("2026-12-29", "2027-01-29")
+
+
+def test_the_public_calculator_gives_the_same_dates_and_dollars():
+    import json
+    import shutil
+    import subprocess
+    if not shutil.which("node"):
+        pytest.skip("needs node")
+    src = (Path(__file__).parents[1] / "unstructured-alpha-web/app/tax-loss/dates.js").read_text(encoding="utf-8")
+    days = [date.fromordinal(n) for n in range(date(2026, 1, 2).toordinal(), date(2028, 1, 1).toordinal())]
+    run = src + "\nconsole.log(JSON.stringify([" + json.dumps([d.isoformat() for d in days]) + ".map(backOn), saved(9000,4000,22), backOn('2025-12-31'), backOn(''), saleDay(new Date('2026-12-29T23:40:00Z')), saleDay(new Date('2026-12-29T15:00:00Z')), saleDay(new Date('2027-01-01T01:00:00Z'))]))"
+    got, money, early, none, *days_now = json.loads(subprocess.run(["node", "--input-type=module", "-e", run], capture_output=True, text=True, check=True).stdout)
+    assert got == [tx.back_on(d).isoformat() for d in days]
+    assert money["tax"] == pytest.approx(tx.saved(9000, 4000, 22, 15)) and money["carry"] == 2000
+    assert early == none == ""
+    assert days_now == ["2026-12-30", "2026-12-29", "2027-01-04"]

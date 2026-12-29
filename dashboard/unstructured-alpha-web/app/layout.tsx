@@ -131,7 +131,7 @@ export default function RootLayout({
               'var I=false;try{var q=location.search;if(/[?&]ua_internal=1/.test(q))localStorage.setItem("ua-internal","1");' +
               'if(/[?&]ua_internal=0/.test(q))localStorage.removeItem("ua-internal");I=localStorage.getItem("ua-internal")==="1";}catch(e){}' +
               'window.__uaInternal=I;' +
-              'var names={"/":"Landing","/uranium":"Uranium"};' +
+              'var names={"/":"Landing","/uranium":"Uranium","/tax-loss":"Tax loss"};' +
               'function send(){try{' +
               'var p=location.pathname.replace(/\\/+$/,"")||"/";' +
               'if(p===window.__uaLastPath)return; window.__uaLastPath=p;' +

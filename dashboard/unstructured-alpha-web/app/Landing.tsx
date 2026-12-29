@@ -209,7 +209,7 @@ export default function Landing() {
       <footer className="lab-foot">
         <p className="lab-links">
           <a href={appUrl("/desk", "footer")}>Crash test</a><a href={appUrl("/taxes", "footer")}>Taxes</a>
-          <a href="/crash">How far did it fall?</a><a href="/exposure">Stock pages</a><a href="/earnings">Earnings dates</a><a href="/tools">Free tools</a>
+          <a href="/crash">How far did it fall?</a><a href="/tax-loss">Tax loss calculator</a><a href="/exposure">Stock pages</a><a href="/earnings">Earnings dates</a><a href="/tools">Free tools</a>
           <a href="/learn">How to read a result</a><a href="/evidence">Does it hold up?</a>
           <a href={`${APP_URL}/methodology`}>Methodology</a><a href={`${APP_URL}/privacy-terms`}>Privacy and terms</a>
           <a href={`mailto:${SUPPORT}`}>Contact</a>

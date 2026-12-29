@@ -95,7 +95,7 @@ def test_everything_in_the_sitemap_is_reachable_on_the_canonical_host():
     # Per-item URLs are built from f-strings with ids in them; normalise those.
     unreachable = sorted(
         p for p in sitemap_paths
-        if p not in proxied and p not in {"/", "/:p"}
+        if p not in proxied and p not in {"/", "/:p", "/tax-loss"}      # a page of www itself
     )
     assert not unreachable, (
         "the sitemap advertises these on the canonical host, but www does not "
