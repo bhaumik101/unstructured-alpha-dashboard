@@ -25,18 +25,10 @@ from typing import Dict, Iterable, List, Mapping, Optional
 import pandas as pd
 import streamlit as st
 
-# S&P 500 closing peak to closing trough. Keep in step with crash-engine.js.
-CRASHES = (
-    ("y08", "2008", "Financial crisis", "2007-10-09", "2009-03-09"),
-    ("y18", "2018", "Rate scare", "2018-09-20", "2018-12-24"),
-    ("y20", "2020", "Covid", "2020-02-19", "2020-03-23"),
-    ("y22", "2022", "Inflation", "2022-01-03", "2022-10-12"),
-    ("y25", "2025", "Tariffs", "2025-02-19", "2025-04-08"),
-)
+from utils.crash_history import CRASHES, MARKET, MAX_GAP
+
 YEAR = {k: y for k, y, *_ in CRASHES}
-MARKET = "SPY"
 MIN_COVER = 0.5
-MAX_GAP = 5           # trading days a holding may be missing inside a crash (halts) before it doesn't count
 
 
 # ── prices ──────────────────────────────────────────────────────────────────

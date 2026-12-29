@@ -242,3 +242,27 @@ def evidence_og_png() -> bytes:
     d.text((64, H - 36), f"{FUNDS_N} funds and {STOCKS_N} stocks · three held-out years to Nov 2026 · the past, not a forecast",
            fill=DIM, font=_font(18))
     return _png(img)
+
+
+def crash_og_png(who: str, crashes, market, key: Optional[str] = None) -> bytes:
+    """One stock (or the index) in one crash: the fall as the picture, the number beside it."""
+    from utils.crash_pages import INFO, lead_crash, pct
+    key = key or lead_crash(crashes)
+    c, i = crashes[key], INFO[key]
+    img, d = canvas("FIVE REAL CRASHES")
+    red = "#ff6a3d"
+    d.text((64, 104), f"{who} in {i['year']}", fill=INK, font=_bold(64))
+    d.text((64, 186), _minus(pct(c["end"])), fill=red if c["end"] < 1 else "#7fdcb8", font=_bold(150))
+    m = market.get(key)
+    if m and who != "S&P 500":
+        d.text((64, 372), _minus(f"S&P 500 {pct(m['end'])}"), fill=DIM, font=_semi(34))
+    lines = [(m["path"], "#6f8096", 4)] if m and who != "S&P 500" else []
+    lines.append((c["path"], red, 9))
+    vals = [v for p, _, _ in lines for _, v in p] + [1.0]
+    lo, hi = min(vals), max(vals)
+    n = max(p[-1][0] for p, _, _ in lines) or 1
+    for p, fill, w in lines:
+        d.line([(560 + 576 * x / n, 130 + 330 * (hi - v) / ((hi - lo) or 1)) for x, v in p], fill=fill, width=w, joint="curve")
+    d.text((64, H - 92), "Crash your own portfolio, free", fill=BRAND, font=_bold(30))
+    d.text((64, H - 46), "Closing prices with dividends, S&P 500 peak to low. The past, not a forecast.", fill=DIM, font=_font(20))
+    return _png(img)

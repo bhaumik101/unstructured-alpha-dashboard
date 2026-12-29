@@ -1048,6 +1048,16 @@ crash_numbers = Table(
     Column("crash",   String(8), nullable=False),
 )
 
+# Every stock on record through the same five crashes (cron/measure_crashes.py), for the
+# public /crash pages. Public price data; safe to truncate. Brand-new: create_all().
+crash_history = Table(
+    "crash_history", metadata,
+    Column("ticker",      String(16), primary_key=True),
+    Column("measured_on", String(10), nullable=False),
+    Column("through",     String(10), nullable=False),    # newest close used
+    Column("data",        Text, nullable=False),          # utils/crash_history.measure(), as JSON
+)
+
 # Investor Pro: the morning action email. Opt-in, and once per action.
 desk_alert_optin = Table(
     "desk_alert_optin", metadata,

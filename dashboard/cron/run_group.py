@@ -43,6 +43,9 @@ GROUPS = {
         # minutes): each company's next earnings date for "the week ahead"
         # (utils/week_ahead.py). Last, so a slow Yahoo never delays the checks.
         "cron.refresh_earnings_calendar",
+        # Every stock through five crashes, for the public /crash pages. Fills in
+        # over the first runs, then does almost nothing (each stock monthly).
+        "cron.measure_crashes",
     ),
     # Both weekly, both warm data before a visitor asks for it. The stock
     # library goes first: it has a memory guard, and the pre-warm after it

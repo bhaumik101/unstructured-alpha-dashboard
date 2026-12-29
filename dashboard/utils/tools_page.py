@@ -16,6 +16,8 @@ from utils.force_pages import ALL_FORCES
 
 # (href, title, what it answers, group). The groups are the page's sections.
 _TOOLS = (
+    ("/crash", "Crash lookup", "How far any stock fell in 2008, 2018, 2020, 2022 and 2025, against the "
+     "S&P 500, and when it got back.", "look"),
     ("/xray", "Portfolio X-ray", "Click the stocks and funds you own and see, in seconds, how the mix has "
      "moved with rates, inflation, the dollar, oil and credit.", "try"),
     ("/exposure", "Stocks", "Every stock on record against rates, inflation, the dollar, oil and credit. "
@@ -57,6 +59,7 @@ GROUPS = (("look", "Look it up", "Every reading on record, by stock, by sector, 
 
 # One small line icon per tool, drawn in currentColor.
 _ICON = {
+    "/crash": '<path d="M4 6l5 4 3-2 4 8 4 2"/><path d="M20 13v5h-5"/>',
     "/exposure": '<path d="M4 6h16M4 12h16M4 18h10"/>',
     "/sectors": '<rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/>'
                 '<rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/>',

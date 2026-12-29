@@ -105,3 +105,4 @@ html { background: #05070c; scroll-behavior: auto; } body { background: #05070c 
   .lab-two, .dr, .lab-checks, .lab-prices { grid-template-columns: 1fr; } .lab-price-pro { order: -1; } .cl-next .lab-btn { width: 100%; text-align: center; } .lab-close .lab-btn { width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) { .lab *, .lab *::before, .lab *::after { animation: none !important; transition: none !important; } }
+.lab-look { margin: 28px var(--gut) 0; font-size: clamp(17px, 1.5vw, 20px); color: var(--dim); } .lab-look a { color: #ffd200; font-weight: 700; text-underline-offset: 4px; }

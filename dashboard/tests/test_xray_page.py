@@ -43,7 +43,7 @@ def test_the_link_format_is_the_one_the_app_parses():
     assert rows == [{"ticker": "JPM", "weight_pct": 42.9}, {"ticker": "TLT", "weight_pct": 50.0}]
 
 
-def test_served_listed_and_first_on_the_nav(client):  # noqa: F811
+def test_served_listed_and_high_on_the_nav(client):  # noqa: F811
     from utils.exposure_pages import NAV
     c, _one, lib, M = client
     assert lib.record(_one("BANK"), "Bank")
@@ -51,4 +51,4 @@ def test_served_listed_and_first_on_the_nav(client):  # noqa: F811
     r = c.get("/xray")
     assert r.status_code == 200 and '"BANK"' in r.text and 'page:"X-ray"' in r.text
     assert "/xray</loc>" in c.get("/sitemap.xml").text
-    assert NAV[0] == ("/xray", "X-ray")
+    assert NAV[:2] == (("/crash", "Crashes"), ("/xray", "X-ray"))
