@@ -14,7 +14,7 @@ const AMOUNTS = [10_000, 50_000, 250_000];
 const MAX = 10;
 
 type Pos = { t: string; value: number; r: Record<string, number[]> };
-type Scene = { five(s: object[], limit: number, note: string): void; view(v: string): void; destroy(): void };
+type Scene = { works(): boolean; five(s: object[], limit: number, note: string): void; view(v: string): void; destroy(): void };
 const nums = (s: string) => s.split(' ').map((x) => Number(x) / 1000);
 const BY = Object.fromEntries(STOCKS.map((s) => [s.t, { ...s, r: Object.fromEntries(Object.entries(s.c).map(([k, v]) => [k, nums(v)])) }]));
 const dates = Object.fromEntries(Object.entries(DATES).map(([k, v]) =>
@@ -98,6 +98,7 @@ export default function CrashLab({ onOpen, children }: { onOpen: () => void; chi
 /** The whole account through all five crashes, before and after the trades, under one glass limit. */
 export function FiveCrashes() {
   const [fixed, setFixed] = useState(false);
+  const [flat, setFlat] = useState(false);
   const host = useRef<HTMLDivElement>(null);
   const scene = useRef<Scene | null>(null);
   const { before, after, limit, n } = useMemo(() => {
@@ -113,7 +114,8 @@ export function FiveCrashes() {
   useEffect(() => {
     let gone = false, t = 0;
     const el = host.current;
-    if (!el || !document.createElement('canvas').getContext('webgl2')) return;
+    if (!el) return;
+    if (!document.createElement('canvas').getContext('webgl2')) { const id = window.setTimeout(() => setFlat(true)); return () => window.clearTimeout(id); }
     const io = new IntersectionObserver(([e]) => {
       if (!e.isIntersecting) return;
       io.disconnect();
@@ -123,6 +125,7 @@ export function FiveCrashes() {
         scene.current = m.createScene(el, { still, market: false }) as Scene;
         scene.current.view('five');
         scene.current.five(before, limit / 50_000, usd(limit));
+        if (!scene.current.works()) { scene.current.destroy(); scene.current = null; setFlat(true); return; }
         t = window.setTimeout(() => setFixed(true), 4200);
       }).catch(() => {});
     }, { rootMargin: '200px' });
@@ -133,11 +136,11 @@ export function FiveCrashes() {
 
   return (
     <div className="fv">
-      <div className="fv-room" ref={host} />
-      <table className="sr-only"><caption>Most lost in each crash</caption><tbody>
+      <div className="fv-room" ref={host} hidden={flat} />
+      <table className={flat ? 'fv-flat' : 'sr-only'}><caption>Most lost in each crash</caption><tbody>
         {before.map((b, i) => <tr key={b.year}><th scope="row">{b.year}</th><td>before {b.note}</td><td>after {after[i].note}</td></tr>)}
       </tbody></table>
-      <div className="cs-see fv-see" role="group" aria-label="Before or after the trades">
+      <div className="cs-see fv-see" hidden={flat} role="group" aria-label="Before or after the trades">
         <button type="button" aria-pressed={!fixed} onClick={() => setFixed(false)}>Before</button>
         <button type="button" aria-pressed={fixed} onClick={() => setFixed(true)}>After {n} trades</button>
       </div>

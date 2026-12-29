@@ -145,6 +145,14 @@ def test_returning_people_go_straight_to_the_app_and_can_get_back():
 
 def test_the_flat_view_survives_a_browser_without_webgl():
     js = (SRC / "crash-stage.js").read_text(encoding="utf-8")
+    # On 2026-12-29 a browser that granted WebGL and drew nothing got a black landing with no headline.
+    for f in ("components/crash/crash-stage.js", "components/forces/forces.js", "unstructured-alpha-web/app/HeroFall.tsx", "unstructured-alpha-web/app/CrashLab.tsx"):
+        assert ".works()" in (ROOT / f).read_text(encoding="utf-8"), f
+    hero = (ROOT / "unstructured-alpha-web/app/HeroFall.tsx").read_text(encoding="utf-8")
+    assert hero.index(".works()") < hero.index("setLive(!!scene.current)")
+    # The page wrapper is also called is-live, so a bare .is-live rule hid the headline on every machine.
+    css = (ROOT / "unstructured-alpha-web/app/landing.css").read_text(encoding="utf-8")
+    assert ".hf.is-live .hf-pin h1 { opacity: 0; }" in css and "} .is-live .hf-pin h1" not in css
     assert "getContext('webgl2')" in js and "onLost" in js and ".catch(() => {})" in js
     assert ".has-3d .cs-floor { display: none; }" in (SRC / "crash-stage.css").read_text(encoding="utf-8")
 

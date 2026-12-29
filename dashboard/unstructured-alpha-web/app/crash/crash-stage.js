@@ -248,6 +248,8 @@ export function mount(root, props, on = {}) {
       if (dead) return;
       const test = document.createElement('canvas'); if (!test.getContext('webgl2')) return;
       scene = m.createScene(room, { still, onLost: () => { scene = null; root.classList.remove('has-3d'); see.hidden = true; five = false; draw(); }, ...(props.view || {}) });
+      draw();
+      if (scene && !scene.works()) { scene.destroy(); scene = null; draw(); return; }
       root.classList.add('has-3d'); root.__scene = scene; draw();
     }).catch(() => {});
   }
