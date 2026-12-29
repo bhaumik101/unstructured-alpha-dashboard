@@ -869,6 +869,7 @@ def sitemap_xml():
         urls.extend(when_sitemap_urls(_exposure_stocks(), BASE_URL))
     except Exception:
         pass
+    urls.append(f"  <url><loc>{BASE_URL}/tax-loss</loc><changefreq>monthly</changefreq><priority>0.9</priority></url>")   # www's own page
     try:
         from utils import crash_pages as _cp
         urls.extend(_cp.sitemap_urls(_crashes(), BASE_URL, _fund_set()))

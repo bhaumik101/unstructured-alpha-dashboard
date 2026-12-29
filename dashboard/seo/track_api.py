@@ -51,7 +51,7 @@ ALLOWED_TOOLS = frozenset({"learn", "quiz", "guess", "explore", "xray", "crash_l
 from utils.exposure_pages import ALL_PAGE_LABELS  # noqa: E402  (the public tool pages)
 
 ALLOWED_PAGES = frozenset(
-    {"Landing", "Uranium", "Pricing", "How It Works", "Other"} | ALL_PAGE_LABELS
+    {"Landing", "Uranium", "Tax loss", "Pricing", "How It Works", "Other"} | ALL_PAGE_LABELS
 )
 
 MAX_BODY_BYTES = 2_048
