@@ -82,10 +82,10 @@ def action_html(a: dict) -> str:
             f'<div class="udk-after"><span>After: <b class="ok">{escape(a["after"])}</b></span>{tax}</div>{note}</div>')
 
 
-def sheet_html(orders: List[dict], cash: float) -> str:
+def sheet_html(orders: List[dict], cash: float, paused: bool = False) -> str:
     if not orders:
         return ('<div class="udk"><div class="udk-sheet"><h3>Crash repair trades</h3>'
-                '<div class="udk-foot">None needed. You are inside your crash limit.</div></div></div>')
+                f'<div class="udk-foot">{"Not worked out yet." if paused else "None needed. You are inside your crash limit."}</div></div></div>')
     rows = "".join(f'<div class="udk-row"><b>Sell {ap.fmt_shares(o["shares"])} {escape(o["ticker"])}</b>'
                    f'<b class="r">{usd(o["dollars"])}</b><span>{escape("; ".join(o["rules"]))}</span>'
                    f'<span class="r">last ${o["price"]:,.2f}</span></div>' for o in orders)
@@ -118,7 +118,7 @@ def table_html(positions: List[dict]) -> str:
         e = p.get("earnings")
         rep = ap._nice(date.fromisoformat(e["date"])) + ("" if e.get("confirmed") else " (est.)") if e else "—"
         rows.append(f'<tr><td><b>{escape(p["ticker"])}</b><small>{escape(p["name"])}</small></td><td>{ap.fmt_shares(p["shares"])}</td>'
-                    f'<td>${p["price"]:,.2f}</td><td>{usd(p["value"])}</td><td>{p["weight"]:.1f}%</td>{gain}'
+                    f'<td>${p["price"]:,.2f}</td><td>{usd(p["value"])}</td><td>{"—" if p["weight"] is None else format(p["weight"], ".1f") + "%"}</td>{gain}'
                     + (f'<td>{"$" + format(p["exit_line"], ",.2f") if p["exit_line"] else "—"}</td>' if lines else "")
                     + f'<td>{escape(rep)}</td></tr>')
     return ('<div class="udk"><div class="udk-scroll"><table class="udk-tab"><thead><tr><th>Holding</th><th>Shares</th><th>Last close</th>'

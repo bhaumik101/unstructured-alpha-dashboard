@@ -103,16 +103,28 @@ def worst(ps: Iterable[Mapping], key: str) -> dict:
     return {"loss": max(0.0, path[day]) if path else 0.0, "day": day}
 
 
+def coverage(ps: Iterable[Mapping], key: str) -> float:
+    """The share of the holdings' value that has prices for this crash, 0 to 1. Cash isn't a holding."""
+    ps = list(ps)
+    total = sum(p["value"] for p in ps)
+    return sum(p["value"] for p in _covered(ps, key)) / total if total else 0.0
+
+
+def cover_pct(x: float) -> str:
+    """Never rounds a gap away: 99.7% covered is 99%, not 100%."""
+    return "100%" if x >= 0.99999 else "under 1%" if 0 < x < 0.01 else f"{math.floor(100 * x + 1e-9)}%"
+
+
 def crash_number(ps: List[Mapping]) -> Optional[dict]:
     total = sum(p["value"] for p in ps)
     best = None
     for key, *_ in CRASHES:
-        cov = sum(p["value"] for p in _covered(ps, key))
-        if not total or cov / total < MIN_COVER:
+        cov = coverage(ps, key)
+        if not total or cov < MIN_COVER:
             continue
         loss = worst(ps, key)["loss"]
         if best is None or loss > best["loss"]:
-            best = {"key": key, "loss": loss, "coverage": cov / total}
+            best = {"key": key, "loss": loss, "coverage": cov}
     return best
 
 
@@ -169,8 +181,12 @@ def orders(ps: List[Mapping], key: str, limit: float, mode: str = "fewest") -> d
 
 
 def stage_positions(positions: Iterable[Mapping], paths: Mapping[str, dict]) -> List[dict]:
-    """Priced holdings in the shape both engines take, largest first."""
+    """Holdings in the shape both engines take, largest first. One with a known size but no
+    price keeps its place in the total and is in no crash, so it lowers the coverage."""
+    positions = list(positions)
     rows = [{"t": p["ticker"], "value": round(p["shares"] * p["price"], 2), "held": p["shares"], "price": round(p["price"], 4),
              "r": paths.get(p["ticker"]) or {}} for p in positions
             if p.get("shares") and p.get("price") and math.isfinite(p["shares"] * p["price"])]
+    rows += [{"t": p["ticker"], "value": round(p["known_value"], 2), "held": 0, "price": 0, "r": {}} for p in positions
+             if not p.get("price") and p.get("known_value")]
     return sorted(rows, key=lambda r: -r["value"])

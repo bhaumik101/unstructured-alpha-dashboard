@@ -197,3 +197,32 @@ def test_a_tax_sale_bigger_than_the_trim_stays_its_own_choice():
 
 def test_the_trailing_exit_is_off_until_someone_chooses_it():
     assert ap.Rules().exit_atr == 0 and ap.PRESETS["Balanced"].exit_atr == 0 and ap.PRESETS["Careful"].exit_atr == 0
+
+
+# ── one price missing ───────────────────────────────────────────────────────
+
+GAP = [pos("AAA", 10, 100), pos("BBB", 90, None)]           # $1,000 of a $10,000 account; BBB's price didn't load
+
+
+def test_a_missing_price_never_makes_a_small_holding_look_like_the_whole_account():
+    """Reported 2026-12-29: this said "AAA is 100% of your account" and to sell 8 shares."""
+    whole = plan([pos("AAA", 10, 100), pos("BBB", 90, 100, fund=True)], ap.Rules(max_position_pct=20))
+    assert whole["actions"] == [] and whole["partial"] == [] and round(whole["positions"][-1]["weight"]) == 10
+    p = plan(GAP, ap.Rules(max_position_pct=20))
+    assert p["actions"] == [] and p["orders"] == [] and p["partial"] == ["BBB"]
+    assert p["positions"][0]["weight"] is None and p["clear"] == []           # not "inside your limit" either
+
+
+def test_earnings_risk_waits_too_but_rules_about_one_stock_do_not():
+    soon = {"AAA": {"date": "2026-12-30", "confirmed": True}}
+    m = {"AAA": {"worst": 30.0, "typical": 9.0, "n": 8}}
+    assert ("earnings", "AAA") in kinds(plan([pos("AAA", 10, 100)], earnings=soon, moves=m))
+    assert kinds(plan(GAP, earnings=soon, moves=m)) == []
+    loss = [pos("AAA", 10, 100, cost=400), pos("BBB", 90, None)]
+    assert kinds(plan(loss, ap.Rules(max_position_pct=20, min_harvest_loss=500, taxable=True))) == [("tax", "AAA")]
+
+
+def test_a_holding_known_by_its_dollars_keeps_the_total_right_and_none_held_is_no_gap():
+    p = plan([pos("AAA", 10, 100), {"ticker": "BBB", "shares": None, "price": None, "known_value": 9000.0}], ap.Rules(max_position_pct=20))
+    assert p["total"] == 10_000 and p["partial"] == [] and p["actions"] == [] and p["positions"][0]["weight"] == 10
+    assert plan([pos("AAA", 10, 100), pos("OLD", 0, None)])["partial"] == []

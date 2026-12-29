@@ -14,14 +14,19 @@ from typing import Callable, Dict, List
 from utils import action_plan as ap
 
 
+# Rules measured against the whole account. With a price missing they are neither broken nor met.
+SHARE_RULES = ("size", "earnings", "crash")
+
+
 def plan_for(user_id: int, today: date) -> dict:
     """The account's saved holdings against its saved rules, or {} if it has neither."""
     from utils import desk_data as dd
     from utils import desk_store as ds
     from utils.portfolio_workspace import get_default_holdings
     rules, cash = ds.load_rules(user_id)
-    rows = [r for r in get_default_holdings(user_id) if r.get("shares")]
-    if rules is None or not rows:
+    # A holding saved without a share count stays in the list: dropping it would shrink the account.
+    rows = get_default_holdings(user_id)
+    if rules is None or not any(r.get("shares") for r in rows):
         return {}
     frames = dd.bars([r["ticker"] for r in rows], today)
     if not frames:
@@ -31,6 +36,7 @@ def plan_for(user_id: int, today: date) -> dict:
     plan = ap.build_plan(pos, rules, today, cash=cash, ohlc=frames, earnings=nexts, moves=moves)
     plan["saved_on"] = max(str(r.get("updated_at") or "")[:10] for r in rows)
     plan["priced"] = set(frames)
+    plan["paused"] = SHARE_RULES if plan["partial"] else ()
     _crash(plan, pos, rules, cash, user_id, today)
     return plan
 
@@ -39,7 +45,7 @@ def _crash(plan: dict, pos: list, rules: ap.Rules, cash: float, user_id: int, to
     """Record today's crash number and, over the reader's limit, add the repair as one action."""
     from utils import crash_test as ct
     from utils import desk_store as ds
-    if rules.max_crash_loss <= 0:
+    if rules.max_crash_loss <= 0 or plan["partial"]:        # part of the account is unknown: no number, no trades
         return
     ps = ct.stage_positions(pos, ct.history([p["ticker"] for p in pos]).get("paths") or {})
     n = ct.crash_number(ps)
@@ -56,7 +62,8 @@ def _crash(plan: dict, pos: list, rules: ap.Rules, cash: float, user_id: int, to
     plan["actions"].insert(0, {
         "key": "crash:ALL", "kind": "crash", "ticker": "", "optional": False, "by": None, "note": "", "shares": 0, "dollars": fix["sold"],
         "title": f"Your {ct.YEAR[key]} crash loss is ${loss:,.0f}, over your ${rules.max_crash_loss:,.0f} limit",
-        "why": f"That is what today's holdings would have lost in the {ct.YEAR[key]} crash.",
+        "why": f"That is what today's holdings would have lost in the {ct.YEAR[key]} crash. "
+               f"It covers {ct.cover_pct(ct.coverage(ps, key))} of their value.",
         "sells": [f"{ap.fmt_shares(o['shares'])} {o['t']}" for o in fix["orders"]], "after": f"the same crash costs ${fix['loss']:,.0f}"})
 
 
@@ -99,7 +106,8 @@ def run(send: Callable[[str, dict, str], bool], today: date, app_base: str,
             now = {a["key"]: a for a in p["actions"] if not a["optional"]}
             seen = ds.sent_keys(uid)
             # Only a ticker priced today can be said to have resolved.
-            ds.rearm(uid, [k for k in seen - set(now) if k.split(":")[1] in p.get("priced", ())])
+            ds.rearm(uid, [k for k in seen - set(now) if k.split(":")[1] in p.get("priced", ())
+                           and k.split(":")[0] not in p.get("paused", ())])
             hidden = ds.hidden_keys(uid, today)
             new = [a for k, a in now.items() if k not in seen and k not in hidden]
             if not new:

@@ -2,7 +2,7 @@
 // and the trades that keep it. Plain DOM, no framework, so the landing page and the app run the same
 // file. The 3D scene (crash-3d.js) loads after the numbers; without WebGL the flat columns stay.
 
-import { CRASHES, covered, crashNumber, lossPath, orders, worst } from './crash-engine.js';
+import { CRASHES, covered, coverage, coverPct, crashNumber, lossPath, orders, worst } from './crash-engine.js';
 
 const usd = (v) => `$${Math.round(Math.abs(v)).toLocaleString('en-US')}`;
 const pct = (v) => `${Math.round(v * 100)}%`;
@@ -19,6 +19,7 @@ function dateAt(c, i, n, dates) {
 /**
  * props: {positions, cash, dates, market: {key: [ratios]}, limit (dollars) | limitPct, mode, crash, locked, autoplay,
  *   wait: stand whole until someone presses the button (or 7 seconds pass), scene: () => import('./crash-3d.js'), view: scene options}
+ *   partial: [tickers with no price today]: the account's size is unknown, so dollars only, no trades,
  * on: {change(state), use(), crash()}
  */
 export function mount(root, props, on = {}) {
@@ -64,7 +65,8 @@ export function mount(root, props, on = {}) {
 
   const C = () => CRASHES.find((c) => c.key === key);
   const total = () => P.positions.reduce((a, p) => a + p.value, 0) + (P.cash || 0);
-  const plan = () => orders(P.positions, key, limit, mode);
+  const part = () => (P.partial && P.partial.length ? P.partial : null);
+  const plan = () => (part() ? { orders: [], after: P.positions, sold: 0, loss: worst(P.positions, key).loss } : orders(P.positions, key, limit, mode));
 
   function tell() {
     if (!on.change) return;
@@ -104,7 +106,7 @@ export function mount(root, props, on = {}) {
       tabs.innerHTML = '';
       CRASHES.forEach((x) => {
         const b = el('button'); b.type = 'button'; b.dataset.k = x.key;
-        b.append(el('b', '', x.year), el('span', '', x.name), el('em'));
+        b.append(el('b', '', x.year), el('span', '', x.name), el('em'), el('small'));
         b.onclick = () => { choose(x.key, true); tell(); };
         tabs.append(b);
       });
@@ -112,7 +114,8 @@ export function mount(root, props, on = {}) {
     [...tabs.children].forEach((b) => {
       const has = covered(P.positions, b.dataset.k).length > 0, l = worst(P.positions, b.dataset.k).loss;
       b.setAttribute('aria-pressed', String(b.dataset.k === key)); b.disabled = !has;
-      b.lastChild.textContent = has ? `−${pct(sum ? l / sum : 0)}` : 'no history';
+      b.children[2].textContent = !has ? 'no history' : part() ? `−\u2060${usd(l)}` : `−${pct(sum ? l / sum : 0)}`;
+      b.lastChild.textContent = part() ? 'coverage unknown' : `Covers ${coverPct(coverage(P.positions, b.dataset.k))}`;
     });
 
     const i = Math.min(day, Math.max(0, path.length - 1));
@@ -122,7 +125,9 @@ export function mount(root, props, on = {}) {
     const mine = sum ? now / sum : 0;
     vs.textContent = mk == null ? `${pct(mine)} of the account`
       : `Down ${pct(mine)} of ${usd(sum)}. The S&P 500 was down ${pct(1 - mk)}.`;
+    const lead = part() ? `On the ${usd(sum)} we can price today. ` : `Covers ${coverPct(coverage(P.positions, key))} of your holdings. `;
     if (mine < 0) vs.textContent = `Up ${pct(-mine)}. The S&P 500 was down ${pct(1 - (mk || 1))}.`;
+    vs.textContent = lead + (part() ? (mk == null ? '' : `The S&P 500 was down ${pct(1 - mk)}.`) : vs.textContent);
 
     const rows = shown.filter((x) => x.value > 0.5).map((x) => ({
       t: x.t, v: x.value, h: x.r && x.r[key] ? x.r[key][Math.min(day, x.r[key].length - 1)] : null }));
@@ -152,7 +157,7 @@ export function mount(root, props, on = {}) {
     scrub.value = day; scrub.setAttribute('aria-valuetext', when.textContent);
 
     const none = P.positions.filter((x) => x.value > 0 && !(x.r && x.r[key]));
-    gone.textContent = none.length ? `${none.map((x) => x.t).join(', ')} had no price history in ${c.year}, so ${usd(none.reduce((a, x) => a + x.value, 0))} of this account isn't in the loss.` : '';
+    gone.textContent = part() ? `${part().join(', ')} ${part().length === 1 ? 'has' : 'have'} no price today, so this is not your whole account.` : none.length ? `${none.map((x) => x.t).join(', ')} had no price history in ${c.year}, so ${usd(none.reduce((a, x) => a + x.value, 0))} of this account isn't in the loss.` : '';
 
     views.forEach(([v, b]) => b.setAttribute('aria-pressed', String(v === five)));
     root.classList.toggle('is-five', five);
@@ -160,8 +165,10 @@ export function mount(root, props, on = {}) {
     qv.textContent = usd(limit); dial.value = sum ? Math.round((100 * limit) / sum) : 0;
     dial.setAttribute('aria-valuetext', `${usd(limit)}, ${pct(sum ? limit / sum : 0)} of the account`);
     modes.forEach(([k, b]) => b.setAttribute('aria-pressed', String(k === mode)));
-    list.innerHTML = '';
-    if (!p.orders.length) {
+    list.innerHTML = ''; q.hidden = how.hidden = !!part(); save.hidden = !!part(); see.hidden = !scene || !!part();
+    if (part()) {
+      list.append(el('p', 'cs-done', `Trades are paused. Without a price for ${part().join(', ')}, they would be sized against the wrong total.`));
+    } else if (!p.orders.length) {
       list.append(el('p', 'cs-done', `Inside your limit. ${c.year} would have cost you ${usd(before)}.`));
     } else {
       list.append(el('p', 'cs-done', `${p.orders.length === 1 ? 'One trade takes' : `${p.orders.length} trades take`} the same crash from −\u2060${usd(before)} to −\u2060${usd(p.loss)}.`));
@@ -197,7 +204,8 @@ export function mount(root, props, on = {}) {
     g.fillStyle = bg; g.fillRect(0, 0, W, H); g.fillStyle = '#ffd200';
     g.font = '800 128px Archivo, sans-serif'; g.fillText(`−${pct(sum ? w.loss / sum : 0)}`, 56, 168);
     g.fillStyle = '#fff'; g.font = '700 34px Archivo, sans-serif'; g.fillText(`My portfolio in the ${c.year} crash`, 60, 226);
-    if (m) g.fillText(`S&P 500: −${pct(1 - Math.min(...m))}`, 60, 270);
+    const cov = coverage(P.positions, key), note = [m ? `S&P 500: −${pct(1 - Math.min(...m))}` : '', cov < 0.99999 ? `Covers ${coverPct(cov)} of my holdings` : ''].filter(Boolean).join('. ');
+    if (note) g.fillText(note, 60, 270);
     g.save();
     const all = [...covered(P.positions, key).map((p) => ({ t: p.t, v: p.value, h: p.r[key][w.day] })), ...(P.cash ? [{ t: 'Cash', v: P.cash, h: 1 }] : [])];
     const top = Math.max(1, ...all.map((a) => a.h)); let x = 60;
@@ -240,7 +248,7 @@ export function mount(root, props, on = {}) {
       if (dead) return;
       const test = document.createElement('canvas'); if (!test.getContext('webgl2')) return;
       scene = m.createScene(room, { still, onLost: () => { scene = null; root.classList.remove('has-3d'); see.hidden = true; five = false; draw(); }, ...(props.view || {}) });
-      root.classList.add('has-3d'); see.hidden = false; root.__scene = scene; draw();
+      root.classList.add('has-3d'); root.__scene = scene; draw();
     }).catch(() => {});
   }
   return { update(next) { P = { ...P, ...next }; start(false); tell(); }, destroy() { dead = true; clearTimeout(waiting); clearTimeout(hold); if (scene) scene.destroy(); cancelAnimationFrame(raf); root.innerHTML = ''; } };

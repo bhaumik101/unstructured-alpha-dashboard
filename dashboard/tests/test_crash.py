@@ -122,7 +122,7 @@ def test_pro_is_emailed_the_day_the_crash_passes_the_limit(monkeypatch):
     today = date(2026, 12, 28)
 
     def run(limit):
-        plan = {"actions": [], "priced": set()}
+        plan = {"actions": [], "priced": set(), "partial": []}
         da._crash(plan, pos, ap.Rules(max_crash_loss=limit).clean(), 0.0, 1, today)
         return plan["actions"]
 
@@ -147,3 +147,34 @@ def test_the_flat_view_survives_a_browser_without_webgl():
     js = (SRC / "crash-stage.js").read_text(encoding="utf-8")
     assert "getContext('webgl2')" in js and "onLost" in js and ".catch(() => {})" in js
     assert ".has-3d .cs-floor { display: none; }" in (SRC / "crash-stage.css").read_text(encoding="utf-8")
+
+
+def test_coverage_is_the_share_of_holdings_and_never_rounds_a_gap_away():
+    ps = [{"t": "A", "value": 997, "r": {"y08": [1, .5]}}, {"t": "B", "value": 3, "r": {}}]
+    assert ct.coverage(ps, "y08") == .997 and ct.cover_pct(.997) == "99%" and ct.coverage(ps, "y20") == 0
+    assert [ct.cover_pct(x) for x in (1.0, .84, .004, 0, .29)] == ["100%", "84%", "under 1%", "0%", "29%"]
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="needs node")
+def test_both_languages_word_coverage_the_same(tmp_path):
+    (tmp_path / "engine.mjs").write_bytes((SRC / "crash-engine.js").read_bytes())
+    xs = [i / 997 for i in range(998)]
+    f = tmp_path / "c.mjs"
+    f.write_text(f"import {{ coverPct }} from './engine.mjs'; console.log(JSON.stringify({json.dumps(xs)}.map(coverPct)));")
+    assert json.loads(subprocess.run(["node", "--no-warnings", str(f)], capture_output=True, text=True).stdout) == [ct.cover_pct(x) for x in xs]
+
+
+def test_a_holding_with_a_size_but_no_price_lowers_coverage_and_is_never_sold():
+    paths = {"AAA": {"y08": [1.0, .4]}}
+    ps = ct.stage_positions([{"ticker": "AAA", "shares": 60, "price": 100}, {"ticker": "BBB", "shares": None, "price": None, "known_value": 4000.0}], paths)
+    assert ct.coverage(ps, "y08") == .6 and [o["t"] for o in ct.orders(ps, "y08", 0)["orders"]] == ["AAA"]
+
+
+def test_no_crash_number_and_no_trades_while_a_price_is_missing(monkeypatch):
+    from utils import desk_store as ds
+    monkeypatch.setattr(ds, "record_crash", lambda *a: pytest.fail("recorded a number for part of an account"))
+    monkeypatch.setattr(ct, "history", lambda _t: {"paths": {"AAA": {"y08": [1.0, .4]}}})
+    pos = [{"ticker": "AAA", "shares": 100.0, "price": 100.0}, {"ticker": "BBB", "shares": 5.0, "price": None}]
+    plan = {"actions": [], "priced": set(), "partial": ["BBB"]}
+    da._crash(plan, pos, ap.Rules(max_crash_loss=100).clean(), 0.0, 1, date(2026, 12, 28))
+    assert plan["actions"] == [] and plan["priced"] == set()

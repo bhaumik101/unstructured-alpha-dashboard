@@ -80,7 +80,8 @@ def is_fund(ticker: str, name: str = "") -> bool:
 def price_positions(rows: Iterable[dict], frames: Dict[str, pd.DataFrame],
                     account: Optional[float] = None) -> List[dict]:
     """Rows with a price, a name and a fund flag. A row given only as a weight
-    becomes shares of `account` dollars; without that it stays unpriced."""
+    becomes shares of `account` dollars; without that it stays unpriced. A weight whose
+    price is missing still has a known size, `known_value`, so totals stay right."""
     from utils import holding_names as hn
     out = []
     for r in rows:
@@ -90,12 +91,13 @@ def price_positions(rows: Iterable[dict], frames: Dict[str, pd.DataFrame],
         shares = r.get("shares")
         if not shares and price and account and r.get("weight_pct"):
             shares = round(float(r["weight_pct"]) / 100 * account / price, 3)
+        known = float(r["weight_pct"]) / 100 * account if not shares and not price and account and r.get("weight_pct") else None
         try:
             name = r.get("name") or hn.full_name(t)
         except Exception:
             name = ""
         fund = r["is_fund"] if r.get("is_fund") is not None else is_fund(t, name)
-        out.append({**r, "ticker": t, "shares": shares, "price": price, "name": name, "is_fund": bool(fund)})
+        out.append({**r, "ticker": t, "shares": shares, "price": price, "name": name, "is_fund": bool(fund), "known_value": known})
     return out
 
 

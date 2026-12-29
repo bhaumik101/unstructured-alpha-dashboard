@@ -33,15 +33,25 @@ export function worst(positions, key) {
   return { loss: path.length ? Math.max(0, path[day]) : 0, day, days: path.length };
 }
 
+/** The share of the holdings' value with prices for this crash, 0 to 1. Cash isn't a holding. */
+export function coverage(positions, key) {
+  const all = positions.reduce((a, p) => a + p.value, 0);
+  return all ? covered(positions, key).reduce((a, p) => a + p.value, 0) / all : 0;
+}
+
+/** Never rounds a gap away: 99.7% covered is 99%, not 100%. */
+export function coverPct(x) {
+  return x >= 0.99999 ? '100%' : x > 0 && x < 0.01 ? 'under 1%' : `${Math.floor(100 * x + 1e-9)}%`;
+}
+
 /** The crash that hurts this mix most. It has to cover most of the account to count. */
 export function crashNumber(positions) {
-  const all = positions.reduce((a, p) => a + p.value, 0);
   let best = null;
   for (const c of CRASHES) {
-    const cov = covered(positions, c.key).reduce((a, p) => a + p.value, 0);
-    if (!all || cov / all < 0.5) continue;
+    const cov = coverage(positions, c.key);
+    if (cov < 0.5) continue;
     const w = worst(positions, c.key);
-    if (!best || w.loss > best.loss) best = { key: c.key, loss: w.loss, coverage: cov / all };
+    if (!best || w.loss > best.loss) best = { key: c.key, loss: w.loss, coverage: cov };
   }
   return best;
 }

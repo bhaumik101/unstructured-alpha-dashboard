@@ -78,15 +78,18 @@ def _keep(preset: ap.Rules) -> ap.Rules:
 def _use(rows: list, cash: float, source: str, *, save: bool) -> None:
     """Make these the holdings on the desk, and keep them if there is an account."""
     S.update(desk_rows=rows, desk_cash=float(cash or 0), desk_source=source, desk_edit=False)
-    for k in ("desk_ticket", "crash_state", "crash_init"):
+    for k in ("desk_ticket", "crash_state", "crash_init", "desk_unsaved"):
         S.pop(k, None)
     if save and uid:
         try:
             from utils.portfolio_workspace import replace_default_holdings
             frames = dd.bars([r["ticker"] for r in rows], today)
-            priced = [p for p in dd.price_positions(rows, frames) if p.get("price") and p.get("shares")]
-            total = sum(p["price"] * p["shares"] for p in priced)
-            if total > 0:
+            priced = dd.price_positions(rows, frames)
+            S["desk_unsaved"] = [p["ticker"] for p in priced if not (p.get("price") and p.get("shares"))]
+            total = sum(p["price"] * p["shares"] for p in priced if p["ticker"] not in S["desk_unsaved"])
+            # Saving replaces the whole portfolio, so it waits until every holding can be weighed:
+            # leaving one out would delete it from the account.
+            if total > 0 and not S["desk_unsaved"]:
                 replace_default_holdings(uid, [{"ticker": p["ticker"], "shares": p["shares"], "cost_basis": p.get("cost_basis"),
                                                 "weight_pct": 100 * p["price"] * p["shares"] / total} for p in priced])
                 ds.save_rules(uid, S["desk_rules"], cash)
@@ -285,6 +288,13 @@ cash = float(S.get("desk_cash") or 0) if rows else 2500.0
 plan = ap.build_plan(pos, rules, today, cash=cash, ohlc=frames, earnings=nexts, moves=moves)
 record_once("desk_plan_shown", dedupe_key="sample" if is_sample else "own", sample=is_sample, actions=len(plan["actions"]))
 
+if plan["partial"]:
+    _miss = ", ".join(plan["partial"])
+    st.warning(f"No price for {_miss} today, so your account's real size isn't known. Anything measured against it is paused: "
+               "position size, earnings risk, crash trades and your crash number. If the ticker is wrong or no longer trades, "
+               "fix it under Edit holdings.")
+if S.get("desk_unsaved"):
+    st.warning(f"Not saved to your account yet: {', '.join(S['desk_unsaved'])} had no price. Your last saved portfolio is unchanged.")
 if S.get("desk_unread"):
     st.warning("Not understood, so left out: " + "; ".join(S["desk_unread"][:6]))
 if is_sample:
@@ -297,21 +307,26 @@ if S.get("desk_left_out") and S.get("desk_source") == "broker":
 with st.spinner("Loading five crashes of real prices…"):
     past = ct.history([p["ticker"] for p in pos])
 stage = ct.stage_positions(pos, past.get("paths") or {})
-number = ct.crash_number(stage) if past else None
+number = ct.crash_number(stage) if past and not plan["partial"] else None
 crash_orders: list = []
+tested = False             # "none needed" is only true once the test has run on the whole account
 if not past or not any(ct._covered(stage, k) for k in ct.YEAR):
     st.warning("Crash-era prices can't be read right now, so the crash test is resting. The rest of this page works.")
 else:
     total = sum(p["value"] for p in stage) + cash
     # What the stage opens on. Fixed until the holdings change: feeding a dragged limit
     # back in as a new prop would rebuild the stage under the reader's thumb.
-    init = S.setdefault("crash_init", {"limit": min(rules.max_crash_loss, total) if rules.max_crash_loss else round(total * 0.25),
-                                       "mode": rules.crash_mode, "crash": rules.crash or None})
+    init = S.get("crash_init") or {"limit": min(rules.max_crash_loss, total) if rules.max_crash_loss else round(total * 0.25),
+                                       "mode": rules.crash_mode, "crash": rules.crash or None}
+    if not plan["partial"]:                  # a limit set from part of the account must not outlive the gap
+        S["crash_init"] = init
     got = crash_stage(
         props={"positions": stage, "cash": round(cash, 2), "dates": past["dates"], "market": past["market"],
-               "locked": bool(not is_sample and not is_pro), **init},
+               "locked": bool(not is_sample and not is_pro), "partial": plan["partial"], **init},
         upgrade="/upgrade-to-pro?utm_source=app&utm_medium=desk&utm_campaign=crash_repair", key="crash_stage", default=None)
     record_once("crash_stage_shown", dedupe_key="sample" if is_sample else "own", sample=is_sample)
+    if plan["partial"]:
+        got = None
     if got and got != S.get("crash_state"):
         first = "crash_state" not in S
         S["crash_state"] = got
@@ -322,13 +337,15 @@ else:
             record("crash_limit_set", crash=got["crash"], mode=got["mode"])
     if got and got.get("crash") in ct.YEAR:
         # Worked out again here, not taken from the browser: these become orders.
+        tested = True
         crash_orders = ct.orders(stage, got["crash"], float(got.get("limit") or 0), got.get("mode") or "fewest")["orders"]
     if uid and not is_sample and number:
         before = ds.last_crash(uid, today)
         ds.record_crash(uid, today, number["loss"], total, number["key"])
         if before:
             d = number["loss"] - before["loss"]
-            st.markdown(f"**Your crash number is −${number['loss']:,.0f}**, the most these holdings would have lost in any of the five. "
+            st.markdown(f"**Your crash number is −${number['loss']:,.0f}**, the most these holdings would have lost in any of the five "
+                        f"({ct.YEAR[number['key']]}, covering {ct.cover_pct(number['coverage'])} of them). "
                         + (f"That's ${abs(d):,.0f} {'worse' if d > 0 else 'better'} than on {ap._nice(date.fromisoformat(before['day']))}."
                            if abs(d) >= 1 else "It hasn't moved since you last looked."))
 
@@ -349,9 +366,9 @@ sheet = [{"ticker": o["t"], "name": "", "side": "SELL", "shares": o["shares"], "
 
 main, side = st.columns([1.9, 1], gap="medium")
 with main:
-    st.markdown("## Also worth doing" if live else "## Nothing else to do")
+    st.markdown("## Also worth doing" if live else "## Nothing else to do" if not plan["partial"] else "## Some checks are paused")
     if not live:
-        st.write("Every other limit you set is met.")
+        st.write("Every other limit you set is met." if not plan["partial"] else "They start again once every holding has a price.")
     for i, a in enumerate(open_):
         with st.container(border=True, key=f"desk_act_{i}"):
             st.markdown(dui.action_html(a), unsafe_allow_html=True)
@@ -382,7 +399,7 @@ with main:
                        "/upgrade-to-pro?utm_source=app&utm_medium=desk&utm_campaign=locked_actions", type="primary")
 
 with side:
-    st.markdown(dui.sheet_html(sheet, cash), unsafe_allow_html=True)
+    st.markdown(dui.sheet_html(sheet, cash, paused=not tested), unsafe_allow_html=True)
     if sheet:
         st.download_button("Download these trades (CSV)", ap.orders_csv(sheet), file_name=f"crash-repair-{today}.csv", mime="text/csv",
                            key="desk_csv", width="stretch", on_click=lambda: record("desk_csv", n=len(sheet)))

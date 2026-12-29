@@ -195,7 +195,8 @@ def shares_to_shed(held: float, price: float, excess: float) -> float:
 # ── the plan ────────────────────────────────────────────────────────────────
 
 def _positions(rows: Iterable[Mapping]) -> tuple:
-    out, bad = [], []
+    """(priced holdings, holdings of unknown size, holdings with a size but no price as {ticker: dollars})"""
+    out, bad, sized = [], [], {}
     for r in rows or []:
         t = str(r.get("ticker") or "").upper().strip()
         if not t:
@@ -205,7 +206,11 @@ def _positions(rows: Iterable[Mapping]) -> tuple:
         except (TypeError, ValueError):
             sh = px = 0.0
         if not (math.isfinite(sh) and math.isfinite(px) and sh > 0 and px > 0):
-            bad.append(t)
+            known = r.get("known_value")
+            if known and math.isfinite(float(known)) and known > 0:
+                sized[t] = float(known)
+            elif r.get("shares") is None or sh != 0:        # an explicit 0 shares is not a holding
+                bad.append(t)
             continue
         c = r.get("cost_basis")
         try:
@@ -214,42 +219,46 @@ def _positions(rows: Iterable[Mapping]) -> tuple:
             c = None
         out.append({"ticker": t, "shares": sh, "price": px, "value": sh * px, "name": str(r.get("name") or ""),
                     "cost_basis": c if c and c > 0 else None, "is_fund": bool(r.get("is_fund"))})
-    return out, bad
+    return out, bad, sized
 
 
 def build_plan(positions: Iterable[Mapping], rules: Rules, today: date, *, cash: float = 0.0,
                ohlc: Optional[Mapping[str, pd.DataFrame]] = None,
                earnings: Optional[Mapping[str, dict]] = None,
                moves: Optional[Mapping[str, dict]] = None) -> dict:
-    """{"actions", "orders", "positions", "total", "cash", "clear", "skipped"}.
+    """{"actions", "orders", "positions", "total", "cash", "clear", "skipped", "partial"}.
+
+    partial names holdings whose size isn't known (no price today). The account's total is then
+    unknown too, so every rule that is a share of the account waits: measured against the priced
+    part alone, $1,000 of a $10,000 account reads as 100% of it. Weights are None for the same reason.
 
     positions: {ticker, shares, price, cost_basis (per share), name, is_fund}
     earnings:  {ticker: {"date", "confirmed"}}; moves: earnings_moves() per ticker.
     """
     rules = rules.clean()
     ohlc, earnings, moves = ohlc or {}, earnings or {}, moves or {}
-    pos, unpriced = _positions(positions)
+    pos, partial, sized = _positions(positions)
     cash = max(0.0, float(cash or 0))
-    total = sum(p["value"] for p in pos) + cash
-    skipped = [{"ticker": t, "why": "no recent price or share count"} for t in unpriced]
+    total = sum(p["value"] for p in pos) + sum(sized.values()) + cash
+    skipped = [{"ticker": t, "why": "no recent price or share count"} for t in (*partial, *sized)]
     clear: List[str] = []
     actions: List[dict] = []
     if total <= 0 or not pos:
-        return {"actions": [], "orders": [], "positions": [], "total": 0.0, "cash": cash, "clear": [], "skipped": skipped}
+        return {"actions": [], "orders": [], "positions": [], "total": 0.0, "cash": cash, "clear": [], "skipped": skipped, "partial": partial}
 
     cap = rules.max_position_pct / 100 * total
     event_cap = rules.max_event_loss_pct / 100 * total
     limit_note = f"{rules.max_event_loss_pct:g}% of the account"
 
     for p in pos:
-        p["weight"] = 100 * p["value"] / total
+        p["weight"] = None if partial else 100 * p["value"] / total
         p["exit_line"] = exit_line(ohlc.get(p["ticker"]), rules.exit_atr) if not p["is_fund"] else None
         e = earnings.get(p["ticker"])
         p["earnings"] = e if e and e.get("date") else None
 
     # 1. One company over the size limit. Funds are exempt: a broad fund at 60%
     #    is not the risk this rule is about.
-    over = [p for p in pos if not p["is_fund"] and p["value"] > cap * 1.0005]
+    over = [p for p in pos if not p["is_fund"] and p["value"] > cap * 1.0005 and not partial]
     for p in over:
         n = shares_to_shed(p["shares"], p["price"], p["value"] - cap)
         actions.append(_action("size", p, n, at_stake=p["value"] - cap, rule=f"No company over {rules.max_position_pct:g}%",
@@ -258,11 +267,11 @@ def build_plan(positions: Iterable[Mapping], rules: Rules, today: date, *, cash:
                                    f"It is ${p['value'] - cap:,.0f} over.",
                                after=f"{100 * (p['value'] - n * p['price']) / total:.1f}% of the account"))
     singles = [p for p in pos if not p["is_fund"]]
-    if singles and not over:
+    if singles and not over and not partial:
         clear.append(f"No company is over your {rules.max_position_pct:g}% limit")
 
     # 2. An earnings report whose bad case costs more than the reader allows.
-    soon = [p for p in singles if p["earnings"]
+    soon = [p for p in singles if p["earnings"] and not partial
             and today.isoformat() <= p["earnings"]["date"] <= (today + timedelta(days=EVENT_DAYS)).isoformat()]
     fine = []
     for p in soon:
@@ -338,7 +347,7 @@ def build_plan(positions: Iterable[Mapping], rules: Rules, today: date, *, cash:
 
     actions.sort(key=lambda a: (a["optional"], -(a["at_stake"]), a["by"] or "9999", a["ticker"]))
     return {"actions": actions, "orders": to_orders(actions, pos), "positions": sorted(pos, key=lambda p: -p["value"]),
-            "total": total, "cash": cash, "clear": clear, "skipped": skipped}
+            "total": total, "cash": cash, "clear": clear, "skipped": skipped, "partial": partial}
 
 
 def _action(kind: str, p: dict, shares: float, *, at_stake: float, rule: str, title: str, why: str, after: str,

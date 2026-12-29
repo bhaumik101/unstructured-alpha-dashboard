@@ -139,3 +139,35 @@ def test_a_broker_connection_is_sold_only_where_it_works():
     assert "{BROKER_LIVE && <li>" in page
     for p in ("65_Pricing.py", "29_Upgrade.py"):
         assert "_broker_live()" in (ROOT / "pages" / p).read_text(encoding="utf-8")
+
+
+def test_a_day_with_a_missing_price_does_not_send_the_same_action_again(one_person):
+    box, send = one_person
+    go = lambda d, p: desk_alerts.run(send, d, "x", plan=lambda u, t: p)
+    go(MON, _plan("size:AAA"))
+    go(date(2026, 12, 29), {**_plan(), "priced": {"AAA"}, "paused": desk_alerts.SHARE_RULES})   # AAA priced, BBB not
+    assert go(date(2026, 12, 30), _plan("size:AAA"))["sent"] == 0
+
+
+def test_the_morning_check_counts_a_holding_it_cannot_size(monkeypatch, db_):
+    from utils import desk_data as dd
+    from utils import portfolio_workspace as pw
+    monkeypatch.setattr(pw, "get_default_holdings", lambda _u: [{"ticker": "AAA", "shares": 10, "weight_pct": 10}, {"ticker": "BBB", "shares": None, "weight_pct": 90}])
+    monkeypatch.setattr(ds, "load_rules", lambda _u: (ap.Rules(max_position_pct=20, max_crash_loss=50), 0.0))
+    f = pd.DataFrame({k: np.full(300, 100.0) for k in ("Open", "High", "Low", "Close", "Volume")}, index=pd.bdate_range(end="2026-12-28", periods=300))
+    monkeypatch.setattr(dd, "bars", lambda t, d: {"AAA": f})
+    monkeypatch.setattr(dd, "earnings_context", lambda *a: ({}, {}, {}))
+    p = desk_alerts.plan_for(1, MON)
+    assert p["partial"] == ["BBB"] and p["actions"] == [] and p["paused"] == desk_alerts.SHARE_RULES
+
+
+def test_the_trade_sheet_says_none_needed_only_when_the_test_ran():
+    assert "None needed" in dui.sheet_html([], 0) and "None needed" not in dui.sheet_html([], 0, paused=True)
+    page = (Path(__file__).resolve().parent.parent / "pages" / "75_Desk.py").read_text(encoding="utf-8")
+    assert "paused=not tested" in page and page.index('if plan["partial"]:\n        got = None') < page.index("tested = True")
+
+
+def test_saving_waits_rather_than_deleting_a_holding_without_a_price():
+    page = (Path(__file__).resolve().parent.parent / "pages" / "75_Desk.py").read_text(encoding="utf-8")
+    save = page.index("replace_default_holdings(uid")
+    assert 'if total > 0 and not S["desk_unsaved"]:' in page[save - 200:save] and "Your last saved portfolio is unchanged" in page
