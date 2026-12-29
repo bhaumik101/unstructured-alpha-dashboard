@@ -162,8 +162,13 @@ def twins(closes: Mapping[str, pd.Series], tickers: Sequence[str]) -> List[tuple
     frame = pd.DataFrame({t: closes[t].pct_change() for t in tickers if closes.get(t) is not None}).iloc[-252:]
     out = []
     cols = list(frame.columns)
+    # One matrix first: a hundred holdings are 4,950 pairs, and nearly all are nowhere close.
+    near = frame.corr(min_periods=TWIN_MIN_DAYS).to_numpy() >= TWIN_CORR - 1e-6 if cols else None
     for i, a in enumerate(cols):
-        for b in cols[i + 1:]:
+        for j in range(i + 1, len(cols)):
+            if not near[i, j]:
+                continue
+            b = cols[j]
             pair = frame[[a, b]].dropna()
             if len(pair) < TWIN_MIN_DAYS or not (pair.std() > 0).all():
                 continue

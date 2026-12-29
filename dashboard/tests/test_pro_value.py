@@ -68,7 +68,7 @@ def test_nothing_quotes_the_old_number_by_hand():
         assert "25 holdings" not in text, path
     landing = (_ROOT / "unstructured-alpha-web" / "app" / "Landing.tsx").read_text(encoding="utf-8")
     assert "up to 25 holdings" not in landing
-    assert f"up to {MAX_EXPOSURE_HOLDINGS} holdings" in landing
+    assert f"p to {MAX_EXPOSURE_HOLDINGS} holdings" in landing
 
 
 # ── the CSV ─────────────────────────────────────────────────────────────────

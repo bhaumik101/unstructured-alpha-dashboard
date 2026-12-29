@@ -144,7 +144,7 @@ export default function Landing() {
             <h3>Free</h3>
             <p className="lab-amt">$0</p>
             <ul>
-              <li>Your real holdings through all five crashes</li>
+              <li>Your whole account, up to 100 holdings, through all five crashes</li>
               <li>The first repair trade</li>
               <li>The top two of the other checks</li>
               <li>Price charts with earnings days marked</li>
@@ -162,7 +162,7 @@ export default function Landing() {
               <li>An email the day it passes your limit</li>
               {BROKER_LIVE && <li>Your broker connected, and sell orders you approve</li>}
               <li>Every other check, not just the top two</li>
-              <li>Bigger accounts: 25 holdings here, and up to 60 holdings in the exposure report</li>
+              <li>Up to 60 holdings in the exposure report, instead of 15</li>
               <li>Your holdings&rsquo; earnings dates in your own calendar</li>
             </ul>
             <a className="lab-btn" href={appUrl("/pricing", "pro_plan")} onClick={() => recordAppOpen("pro_plan")}>Try Pro free for 7 days</a>

@@ -10,7 +10,7 @@ from typing import Iterable
 from sqlalchemy import delete, select
 
 from utils.db import engine, portfolio_holdings, portfolios, upsert_stmt
-from utils.guards import MAX_EXPOSURE_HOLDINGS, MAX_PORTFOLIO_HOLDINGS
+from utils.guards import MAX_ACCOUNT_HOLDINGS, MAX_EXPOSURE_HOLDINGS, MAX_PORTFOLIO_HOLDINGS
 
 
 DEFAULT_PORTFOLIO_NAME = "My Portfolio"
@@ -148,7 +148,11 @@ def get_default_holdings(user_id: int, *, create: bool = False) -> list[dict]:
 
 def replace_default_holdings(user_id: int, rows: Iterable[dict]) -> list[dict]:
     """Atomically replace a user's default portfolio with validated positions."""
-    normalized = normalize_holdings(rows)
+    rows = list(rows or [])
+    if len({str(r.get("ticker") or "").upper().strip() for r in rows}) > MAX_ACCOUNT_HOLDINGS:
+        # Keeping the first hundred would quietly delete the rest of someone's account.
+        raise ValueError(f"A portfolio can hold up to {MAX_ACCOUNT_HOLDINGS} holdings.")
+    normalized = normalize_holdings(rows, limit=MAX_ACCOUNT_HOLDINGS)
     portfolio = get_or_create_default_portfolio(int(user_id))
     now = _now()
     with engine.begin() as conn:

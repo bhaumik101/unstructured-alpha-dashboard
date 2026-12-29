@@ -47,14 +47,28 @@ def test_a_dead_database_signs_the_visitor_out_instead_of_crashing_the_page():
     ("NVDA 40 @ 112.50", ("NVDA", 40, 112.5)), ("voo 25", ("VOO", 25, None)), ("BRK.B, 3, 401.2", ("BRK-B", 3, 401.2)),
     ("AAPL 1,200 shares at $171", ("AAPL", 1200, 171)), ("SHOP 2.5", ("SHOP", 2.5, None))])
 def test_holdings_text(line, want):
-    (r,), bad = dd.parse_positions_text(line, 15)
+    (r,), bad = dd.parse_positions_text(line)
     assert (r["ticker"], r["shares"], r["cost_basis"]) == want and not bad
 
 
 def test_holdings_text_names_what_it_left_out_and_survives_a_round_trip():
-    rows, bad = dd.parse_positions_text("AAPL\nMSFT 0\nhello world\nKO 5 @ 60\nPEP 1\n", 1)
-    assert [r["ticker"] for r in rows] == ["KO"] and bad[:3] == ["AAPL", "MSFT 0", "hello world"] and "PEP" in bad[3]
-    assert dd.parse_positions_text(dd.positions_text(rows), 15)[0] == rows
+    rows, bad = dd.parse_positions_text("AAPL\nMSFT 0\nhello world\nKO 5 @ 60\n")
+    assert [r["ticker"] for r in rows] == ["KO"] and bad == ["AAPL", "MSFT 0", "hello world"]
+    assert dd.parse_positions_text(dd.positions_text(rows))[0] == rows
+
+
+def test_two_lots_of_one_stock_add_up():
+    rows, bad = dd.parse_positions_text("AAPL 10 @ 100\nKO 1\nAAPL 30 @ 200\nKO 2 @ 60")
+    assert not bad and [(r["ticker"], r["shares"], r["cost_basis"]) for r in rows] == [("AAPL", 40, 175), ("KO", 3, None)]
+
+
+def test_no_holding_is_dropped_for_being_small():
+    """A broker account over the plan's limit lost its smallest holdings, and with them the account's real size."""
+    text = "\n".join(f"T{chr(65 + i // 26)}{chr(65 + i % 26)} {i + 1}" for i in range(80))
+    assert len(dd.parse_positions_text(text)[0]) == 80
+    page = (ROOT / "pages" / "75_Desk.py").read_text(encoding="utf-8")
+    assert "[:limit]" not in page and "FREE_MAX_HOLDINGS" not in page
+    assert page.count("> MAX_ACCOUNT_HOLDINGS") == 3          # link, typed, broker: refused whole, never cut short
 
 
 def test_rules_and_dismissals_are_kept(db_):
