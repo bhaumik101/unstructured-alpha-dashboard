@@ -135,3 +135,7 @@ def test_a_copy_taken_mid_run_is_not_kept_all_day(monkeypatch):
     M._exposure_cache[("crashes",)] = (time.monotonic() - 3700, val)
     assert len(M._crashes()) == 100                                 # an hour on, the whole set
     M._exposure_cache.pop(("crashes",), None)
+
+
+def test_a_survivor_never_shows_a_total_loss():
+    assert (cp.pct(.003), cp.moved(.003), cp.pct(.45), cp.pct(1.07)) == ("−99%", "fell 99%", "−55%", "+7%")
