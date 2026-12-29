@@ -32,6 +32,9 @@ MAX_PORTFOLIO_HOLDINGS = _cap("MAX_PORTFOLIO_HOLDINGS", 25)   # each = 1 full sc
 # 0.06s, 60 holdings 0.13s. The old cap was sized for work this product does
 # not do, and it was the only thing Investor Pro had to sell.
 MAX_EXPOSURE_HOLDINGS  = _cap("MAX_EXPOSURE_HOLDINGS", 60)
+# The crash test and a saved portfolio: the whole account, free or Pro. Leaving the smallest
+# holdings out would change the total every limit is measured against. One batched price request.
+MAX_ACCOUNT_HOLDINGS   = _cap("MAX_ACCOUNT_HOLDINGS", 100)
 MAX_SAVED_PORTFOLIOS   = _cap("MAX_SAVED_PORTFOLIOS", 3)      # per Pro account;
 # the Advisor pilot is unlimited — see utils.billing.saved_portfolio_limit. Pro
 # keeps a few because an individual investor has a few; running a book of

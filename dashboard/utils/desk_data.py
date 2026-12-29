@@ -24,7 +24,7 @@ SAMPLE: Tuple[Tuple[str, float, float], ...] = (
 )
 
 
-@st.cache_data(ttl=1800, show_spinner=False, max_entries=60)
+@st.cache_data(ttl=1800, show_spinner=False, max_entries=25)
 def _bars_cached(tickers: tuple, day: str) -> Dict[str, pd.DataFrame]:
     import yfinance as yf
 
@@ -160,7 +160,7 @@ def earnings_context(tickers: Iterable[str], frames: Dict[str, pd.DataFrame], to
 _LINE = re.compile(r"^\$?([A-Za-z][A-Za-z0-9.\-]{0,9})[\s,:]+([\d,]*\.?\d+)(?:\s*(?:shares?|sh))?(?:[\s,]*(?:@|at)?\s*\$?([\d,]*\.?\d+))?\s*$", re.I)
 
 
-def parse_positions_text(text: str, limit: int) -> tuple:
+def parse_positions_text(text: str) -> tuple:
     """("NVDA 40 @ 182.10" per line) -> (rows, lines not understood). Cost is optional."""
     rows: Dict[str, dict] = {}
     bad = []
@@ -175,11 +175,13 @@ def parse_positions_text(text: str, limit: int) -> tuple:
             continue
         cost = float(m.group(3).replace(",", "")) if m.group(3) else None
         t = m.group(1).upper().replace(".", "-")
+        if t in rows:                         # a second lot adds to the first; its cost is the average of both
+            a = rows[t]
+            both = a["cost_basis"] and cost
+            cost = round((a["cost_basis"] * a["shares"] + cost * shares) / (a["shares"] + shares), 4) if both else None
+            shares = round(a["shares"] + shares, 6)
         rows[t] = {"ticker": t, "shares": shares, "cost_basis": cost, "is_fund": None}
-    kept = list(rows.values())
-    if len(kept) > limit:
-        bad += [f"{r['ticker']} (over the {limit}-holding limit)" for r in kept[limit:]]
-    return kept[:limit], bad
+    return list(rows.values()), bad
 
 
 def positions_text(rows: Iterable[dict]) -> str:

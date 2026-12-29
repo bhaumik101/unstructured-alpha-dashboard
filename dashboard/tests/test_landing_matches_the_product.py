@@ -3,7 +3,7 @@
 import re
 from pathlib import Path
 
-from utils.guards import MAX_EXPOSURE_HOLDINGS, MAX_PORTFOLIO_HOLDINGS
+from utils.guards import MAX_ACCOUNT_HOLDINGS, MAX_EXPOSURE_HOLDINGS
 
 _ROOT = Path(__file__).resolve().parent.parent
 WEB = _ROOT / "unstructured-alpha-web"
@@ -21,7 +21,9 @@ def test_every_link_goes_somewhere_that_exists():
 
 
 def test_the_plan_limits_are_the_apps():
-    assert f"{MAX_PORTFOLIO_HOLDINGS} holdings here, and up to {MAX_EXPOSURE_HOLDINGS} holdings" in PAGE
+    from utils.report_ui import FREE_MAX_HOLDINGS
+    assert f"Up to {MAX_EXPOSURE_HOLDINGS} holdings in the exposure report, instead of {FREE_MAX_HOLDINGS}" in PAGE
+    assert f"Your whole account, up to {MAX_ACCOUNT_HOLDINGS} holdings" in PAGE
     desk = (_ROOT / "pages" / "75_Desk.py").read_text(encoding="utf-8")
     assert "crash_orders = crash_orders[:1]" in desk and "FREE_ACTIONS = 2" in desk
     assert "The first repair trade" in PAGE and "The top two of the other checks" in PAGE

@@ -27,7 +27,7 @@ from utils import desk_store as ds  # noqa: E402
 from utils import desk_ui as dui  # noqa: E402
 from utils import report_ui as ui  # noqa: E402
 from utils.crash_stage import stage as crash_stage  # noqa: E402
-from utils.guards import MAX_PORTFOLIO_HOLDINGS  # noqa: E402
+from utils.guards import MAX_ACCOUNT_HOLDINGS  # noqa: E402
 from utils.header import render_header  # noqa: E402
 from utils.week_ahead import today_ny  # noqa: E402
 
@@ -55,8 +55,10 @@ try:
     is_pro = bool(effective_is_pro(user))
 except Exception:
     is_pro = False
-limit = MAX_PORTFOLIO_HOLDINGS if is_pro else ui.FREE_MAX_HOLDINGS
 today = today_ny()
+
+TOO_MANY = (f"That's {{n}} holdings and the crash test takes up to {MAX_ACCOUNT_HOLDINGS}. Testing only some of them would get your "
+            "account's size wrong, so nothing was changed.")
 
 st.html('<div class="udk"><h1 class="udk-h1">Crash your portfolio. Then fix it.</h1></div>')
 
@@ -77,7 +79,7 @@ def _keep(preset: ap.Rules) -> ap.Rules:
 
 def _use(rows: list, cash: float, source: str, *, save: bool) -> None:
     """Make these the holdings on the desk, and keep them if there is an account."""
-    S.update(desk_rows=rows, desk_cash=float(cash or 0), desk_source=source, desk_edit=False)
+    S.update(desk_rows=rows, desk_cash=float(cash or 0), desk_source=source, desk_edit=False, desk_too_many=0)
     for k in ("desk_ticket", "crash_state", "crash_init", "desk_unsaved"):
         S.pop(k, None)
     if save and uid:
@@ -120,7 +122,10 @@ is_sample = not S.get("desk_rows")
 _h = str(st.query_params.get(ui.HOLDINGS_PARAM, "") or "")
 if _h and S.get("desk_link") != _h:
     S["desk_link"] = _h
-    _linked = ui.parse_holdings_param(_h)[:limit]
+    _linked = ui.parse_holdings_param(_h)
+    S["desk_too_many"] = len(_linked) if len(_linked) > MAX_ACCOUNT_HOLDINGS else 0
+    if S["desk_too_many"]:
+        _linked = []
     if _linked:
         try:
             S["desk_account_size"] = min(1e9, max(100.0, float(st.query_params.get("amount") or 10_000)))
@@ -162,8 +167,10 @@ if S.get("desk_edit"):
             cash_in = st.number_input("Cash in the account ($)", min_value=0.0, step=100.0, value=float(S.get("desk_cash") or 0))
             go = st.form_submit_button("Show my actions", type="primary")
         if go:
-            rows, bad = dd.parse_positions_text(text, limit)
-            if rows:
+            rows, bad = dd.parse_positions_text(text)
+            if len(rows) > MAX_ACCOUNT_HOLDINGS:
+                S["desk_too_many"] = len(rows)
+            elif rows:
                 S["desk_unread"] = bad
                 _use(rows, cash_in, "typed", save=True)
                 record("desk_holdings_entered", n=len(rows), signed_in=bool(uid))
@@ -229,14 +236,13 @@ def _broker_panel() -> None:
                 h = broker.holdings(uid, acc["id"])
                 if not h["positions"]:
                     st.warning("That account has no stocks or funds in it.")
+                elif len(h["positions"]) > MAX_ACCOUNT_HOLDINGS:
+                    S["desk_too_many"] = len(h["positions"])
                 else:
                     rows = sorted(h["positions"], key=lambda p: -((p["price"] or 0) * p["shares"]))
-                    if len(rows) > limit:
-                        st.toast(f"Using the {limit} largest of {len(rows)} holdings.")
-                    if h["left_out"]:
-                        S["desk_left_out"] = h["left_out"]
+                    S["desk_left_out"] = h["left_out"]
                     S["desk_account"] = acc
-                    _use(rows[:limit], h["cash"], "broker", save=True)
+                    _use(rows, h["cash"], "broker", save=True)
                     S["desk_broker_open"] = False
                     record("broker_synced", n=len(rows))
                     st.rerun()
@@ -295,6 +301,8 @@ if plan["partial"]:
                "fix it under Edit holdings.")
 if S.get("desk_unsaved"):
     st.warning(f"Not saved to your account yet: {', '.join(S['desk_unsaved'])} had no price. Your last saved portfolio is unchanged.")
+if S.get("desk_too_many"):
+    st.error(TOO_MANY.format(n=S["desk_too_many"]))
 if S.get("desk_unread"):
     st.warning("Not understood, so left out: " + "; ".join(S["desk_unread"][:6]))
 if is_sample:

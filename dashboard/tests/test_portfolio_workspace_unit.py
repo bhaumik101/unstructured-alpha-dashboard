@@ -64,6 +64,14 @@ def test_saved_portfolio_is_private_and_replacement_is_atomic():
     assert replaced[0]["weight_pct"] == pytest.approx(100.0)
 
 
+def test_a_big_account_is_saved_whole_or_not_at_all():
+    rows = [{"ticker": f"B{chr(65 + i // 26)}{chr(65 + i % 26)}", "weight": 1, "shares": 1} for i in range(101)]
+    assert len(replace_default_holdings(9101, rows[:100])) == 100
+    with pytest.raises(ValueError):
+        replace_default_holdings(9101, rows)
+    assert len(get_default_holdings(9101)) == 100
+
+
 def test_invalid_negative_weight_is_rejected_without_overwriting_saved_data():
     replace_default_holdings(9101, [{"ticker": "AAPL", "weight": 100}])
     with pytest.raises(ValueError):

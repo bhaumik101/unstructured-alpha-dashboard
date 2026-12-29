@@ -41,7 +41,7 @@ MAX_GAP = 5           # trading days a holding may be missing inside a crash (ha
 
 # ── prices ──────────────────────────────────────────────────────────────────
 
-@st.cache_data(ttl=86400, show_spinner=False, max_entries=60)
+@st.cache_data(ttl=86400, show_spinner=False, max_entries=25)
 def _closes_cached(tickers: tuple) -> pd.DataFrame:
     """Adjusted closes from the first crash on. History doesn't change, so a day's cache is plenty."""
     import yfinance as yf
