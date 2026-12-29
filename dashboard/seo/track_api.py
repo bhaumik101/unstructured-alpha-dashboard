@@ -64,6 +64,7 @@ MAX_BODY_BYTES = 2_048
 ALLOWED_ACTIONS = frozenset({
     "hero_sample",
     "hero_own",
+    "taxes",
     "report_sample",
     "week_ahead",
     "pro_plan",

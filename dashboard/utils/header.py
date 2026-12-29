@@ -3085,6 +3085,7 @@ def _render_topnav() -> None:
        href here must have a matching url_path in app.py. -->
   <div class="ua-tnav-links" id="ua-tnav-links">
     <a class="ua-tnav-item" href="/desk">Crash test</a>
+    <a class="ua-tnav-item" href="/taxes">Taxes</a>
     <a class="ua-tnav-item" href="/" data-paths="/">Report</a>
     <a class="ua-tnav-item" href="/stock">Stocks</a>
 

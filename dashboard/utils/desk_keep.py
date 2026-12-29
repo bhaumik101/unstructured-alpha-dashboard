@@ -69,3 +69,24 @@ def claim(S, uid: Optional[int], today: date, *, asked: bool = False) -> str:
         return "missing"
     S["desk_rows"], S["desk_saved"], S["desk_source"] = got["rows"], uid, "broker" if S.get("desk_source") == "broker" else "saved"
     return "saved"
+
+
+def open_desk(S, uid: Optional[int]) -> None:
+    """The account's rules and holdings into the session, once per sign-in. The crash test and Taxes share them."""
+    from utils import desk_store as ds
+    if S.get("desk_loaded_for", "none") != uid:
+        S["desk_loaded_for"] = uid
+        saved_rules, saved_cash = ds.load_rules(uid) if uid else (None, 0.0)
+        if saved_rules:
+            S["desk_rules"], S["desk_rules_set"] = saved_rules, True
+        if uid and "desk_rows" not in S:
+            try:
+                from utils.portfolio_workspace import get_default_holdings
+                kept = get_default_holdings(uid)
+            except Exception:
+                kept = []
+            if kept:
+                S.update(desk_rows=[{k: r.get(k) for k in ("ticker", "shares", "cost_basis", "weight_pct")} | {"is_fund": None}
+                                    for r in kept], desk_cash=saved_cash, desk_source="saved",
+                         desk_saved=uid if all(r.get("shares") for r in kept) else None)
+    S.setdefault("desk_rules", ap.PRESETS["Balanced"])

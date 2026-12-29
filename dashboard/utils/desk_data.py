@@ -24,6 +24,12 @@ SAMPLE: Tuple[Tuple[str, float, float], ...] = (
 )
 
 
+# The Taxes page's sample: two winners and three losers.
+TAX_SAMPLE: Tuple[Tuple[str, float, float], ...] = (
+    ("MSFT", 0.30, 0.80), ("NVDA", 0.24, 0.62), ("NKE", 0.17, 1.24), ("TGT", 0.15, 1.19), ("PFE", 0.14, 1.16),
+)
+
+
 @st.cache_data(ttl=1800, show_spinner=False, max_entries=25)
 def _bars_cached(tickers: tuple, day: str) -> Dict[str, pd.DataFrame]:
     import yfinance as yf
@@ -110,10 +116,10 @@ def hand_over(holdings: Iterable[dict]) -> None:
         st.session_state.pop(k, None)
 
 
-def sample_positions(frames: Dict[str, pd.DataFrame]) -> List[dict]:
+def sample_positions(frames: Dict[str, pd.DataFrame], sample: Tuple = SAMPLE) -> List[dict]:
     """A made-up $50,000 account at real prices. The page labels it a sample."""
     out = []
-    for t, w, paid in SAMPLE:
+    for t, w, paid in sample:
         f = frames.get(t)
         if f is None or not len(f):
             continue

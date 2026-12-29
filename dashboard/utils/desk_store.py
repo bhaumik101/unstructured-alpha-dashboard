@@ -141,3 +141,46 @@ def rearm(user_id: int, keys: Iterable[str]) -> None:
     t = db.desk_alerts_sent
     with db.engine.begin() as conn:
         conn.execute(delete(t).where(and_(t.c.user_id == int(user_id), t.c.action_key.in_(keys))))
+
+
+# ── tax swaps (utils/tax_swaps.py) ──────────────────────────────────────────
+
+def swaps(user_id: int) -> list:
+    t = db.tax_swaps
+    try:
+        with db.engine.connect() as conn:
+            return [dict(r._mapping) for r in conn.execute(select(t).where(t.c.user_id == int(user_id)).order_by(t.c.sold_on.desc(), t.c.id.desc()))]
+    except Exception:
+        return []
+
+
+def add_swap(user_id: int, o: dict, fund_price: float, today: date) -> bool:
+    try:
+        with db.engine.begin() as conn:
+            conn.execute(db.tax_swaps.insert().values(
+                user_id=int(user_id), ticker=o["ticker"], shares=float(o["shares"]), sold_on=today.isoformat(), price=float(o["price"]), loss=round(float(o["loss"]), 2),
+                standin=o["standin"], standin_shares=float(o["value"]) / fund_price, standin_price=float(fund_price), back_on=o["back_on"], status="away"))
+        return True
+    except Exception:
+        return False
+
+
+def close_swap(user_id: int, swap_id: int, status: str, today: date, result: Optional[float] = None) -> bool:
+    """status "back" (sold the fund, bought the stock) or "kept" (staying in the fund)."""
+    t = db.tax_swaps
+    try:
+        with db.engine.begin() as conn:
+            return conn.execute(t.update().where(and_(t.c.id == int(swap_id), t.c.user_id == int(user_id), t.c.status == "away")).values(
+                status=status, closed_on=today.isoformat(), back_result=result)).rowcount == 1
+    except Exception:
+        return False
+
+
+def drop_swap(user_id: int, swap_id: int) -> bool:
+    """Entered by mistake."""
+    t = db.tax_swaps
+    try:
+        with db.engine.begin() as conn:
+            return conn.execute(delete(t).where(and_(t.c.id == int(swap_id), t.c.user_id == int(user_id)))).rowcount == 1
+    except Exception:
+        return False

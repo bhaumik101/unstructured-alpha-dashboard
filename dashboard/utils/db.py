@@ -1058,6 +1058,26 @@ crash_history = Table(
     Column("data",        Text, nullable=False),          # utils/crash_history.measure(), as JSON
 )
 
+# A loss taken, the fund held meanwhile, and the day to go back (utils/tax_swaps.py).
+# Entered by the reader; nothing here is a broker record. Brand-new: create_all().
+tax_swaps = Table(
+    "tax_swaps", metadata,
+    Column("id",             Integer, primary_key=True, autoincrement=True),
+    Column("user_id",        Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True),
+    Column("ticker",         String(16), nullable=False),
+    Column("shares",         Float, nullable=False),
+    Column("sold_on",        String(10), nullable=False),
+    Column("price",          Float, nullable=False),
+    Column("loss",           Float, nullable=False),
+    Column("standin",        String(16), nullable=False),
+    Column("standin_shares", Float, nullable=False),
+    Column("standin_price",  Float, nullable=False),
+    Column("back_on",        String(10), nullable=False),
+    Column("status",         String(8), nullable=False),      # away | back | kept
+    Column("closed_on",      String(10)),
+    Column("back_result",    Float),                          # gain (+) or loss (−) on the fund when it was sold
+)
+
 # Investor Pro: the morning action email. Opt-in, and once per action.
 desk_alert_optin = Table(
     "desk_alert_optin", metadata,

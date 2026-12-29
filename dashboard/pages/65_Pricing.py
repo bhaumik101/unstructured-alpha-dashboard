@@ -81,7 +81,8 @@ free_col, pro_col = _tiers.columns(2)
 with free_col:
     st.markdown(_tier("Free", "$0", "No card needed", [
         "Your holdings through five real crashes, and the first repair trade",
-        "The top two of the other checks: earnings nights, tax losses, duplicate funds",
+        "The losses you could use on this year's taxes, and the biggest swap",
+        "The top two of the other checks: earnings nights, oversized positions, duplicate funds",
         "Candlestick charts with earnings days marked",
         f"Exposure report for one portfolio, up to {ui.FREE_MAX_HOLDINGS} holdings",
         "Holdings behind each exposure",
@@ -106,6 +107,7 @@ with pro_col:
         "Every crash repair trade, with share counts, and every other check",
         "Your crash number, worked out again every trading morning",
         "An email the day it passes your limit",
+        "Every tax loss worth taking, all year, with the day you can buy back",
         # Sold only where it works: the connection needs its keys (docs/BROKER_SETUP.md).
         *(["Your broker, synced: real positions and cost basis, and sell orders you approve"] if _broker_live() else []),
         "The weeks ahead: four weeks of earnings and releases, in your Sunday email",

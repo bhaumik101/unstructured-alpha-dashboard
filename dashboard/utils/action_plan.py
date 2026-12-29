@@ -52,6 +52,10 @@ class Rules:
     max_crash_loss: float = 0.0        # dollars the account may lose in a replayed crash; 0 = not set
     crash: str = ""                    # which crash (utils/crash_test.py CRASHES); "" = the worst of them
     crash_mode: str = "fewest"         # "fewest" dollars moved, or "even" across everything
+    tax_rate: float = 22.0             # federal rate on other income; utils/tax_swaps.py
+    gain_rate: float = 15.0            # rate on gains already taken
+    tax_gains: float = 0.0             # gains taken so far in tax_year
+    tax_year: int = 0                  # last year's gains don't count against this year's losses
 
     def clean(self) -> "Rules":
         def cl(v, lo, hi, d):
@@ -64,7 +68,8 @@ class Rules:
                      cl(self.exit_atr, 0, 10, 0.0),
                      cl(self.min_harvest_loss, 0, 1e7, 200.0), bool(self.taxable),
                      cl(self.max_crash_loss, 0, 1e10, 0.0), str(self.crash or "")[:8],
-                     "even" if self.crash_mode == "even" else "fewest")
+                     "even" if self.crash_mode == "even" else "fewest", cl(self.tax_rate, 0, 50, 22.0), cl(self.gain_rate, 0, 50, 15.0),
+                     cl(self.tax_gains, 0, 1e9, 0.0), int(cl(self.tax_year, 0, 9999, 0)))
 
 
 PRESETS: Dict[str, Rules] = {
@@ -348,7 +353,7 @@ def build_plan(positions: Iterable[Mapping], rules: Rules, today: date, *, cash:
                     f"the loss counts against {today.year} gains.",
                 after=f"${loss:,.0f} of losses realised", by=eoy.isoformat(), optional=True,
                 note=f"Wash-sale rule: buying it back (or having bought more) within 30 days either side disallows the loss. "
-                     f"Sold today, that runs to {_nice(today + timedelta(days=30))}."))
+                     f"Sold today, that runs to {_nice(today + timedelta(days=30))}. The Taxes page has a fund to hold until then."))
 
     actions.sort(key=lambda a: (a["optional"], -(a["at_stake"]), a["by"] or "9999", a["ticker"]))
     return {"actions": actions, "orders": to_orders(actions, pos), "positions": sorted(pos, key=lambda p: -p["value"]),

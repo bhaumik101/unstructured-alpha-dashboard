@@ -75,7 +75,8 @@ def _allowed(action: str) -> bool:
 
 def _keep(preset: ap.Rules) -> ap.Rules:
     """A preset changes the other limits, never the crash limit or the kind of account."""
-    return replace(preset, taxable=rules.taxable, max_crash_loss=rules.max_crash_loss, crash=rules.crash, crash_mode=rules.crash_mode)
+    return replace(rules, max_position_pct=preset.max_position_pct, max_event_loss_pct=preset.max_event_loss_pct,
+                   exit_atr=preset.exit_atr, min_harvest_loss=preset.min_harvest_loss)
 
 
 def _use(rows: list, cash: float, source: str, *, save: bool) -> None:
@@ -96,22 +97,7 @@ def _upgrade(campaign: str) -> None:
 
 
 # ── the reader's rules and holdings ─────────────────────────────────────────
-if S.get("desk_loaded_for", "none") != uid:
-    S["desk_loaded_for"] = uid
-    saved_rules, saved_cash = ds.load_rules(uid) if uid else (None, 0.0)
-    if saved_rules:
-        S["desk_rules"], S["desk_rules_set"] = saved_rules, True
-    if uid and "desk_rows" not in S:
-        try:
-            from utils.portfolio_workspace import get_default_holdings
-            kept = get_default_holdings(uid)
-        except Exception:
-            kept = []
-        if kept:
-            S.update(desk_rows=[{k: r.get(k) for k in ("ticker", "shares", "cost_basis", "weight_pct")} | {"is_fund": None}
-                                for r in kept], desk_cash=saved_cash, desk_source="saved",
-                     desk_saved=uid if all(r.get("shares") for r in kept) else None)
-S.setdefault("desk_rules", ap.PRESETS["Balanced"])
+keep.open_desk(S, uid)
 rules: ap.Rules = S["desk_rules"]
 is_sample = not S.get("desk_rows")
 
@@ -201,7 +187,7 @@ if S.get("desk_rules_open"):
             harvest = a.number_input("Point out losses over ($, 0 = off)", 0.0, 100000.0, float(rules.min_harvest_loss), 50.0)
             taxable = b.checkbox("This is a taxable account", value=rules.taxable, help="Leave off for an IRA or 401(k): losses there can't be used.")
             if st.form_submit_button("Save my rules", type="primary"):
-                rules = S["desk_rules"] = ap.Rules(size, event, exit_k, harvest, taxable, rules.max_crash_loss, rules.crash, rules.crash_mode).clean()
+                rules = S["desk_rules"] = replace(rules, max_position_pct=size, max_event_loss_pct=event, exit_atr=exit_k, min_harvest_loss=harvest, taxable=taxable).clean()
                 S["desk_rules_set"], S["desk_rules_open"] = True, False
                 if uid and not ds.save_rules(uid, rules, S.get("desk_cash") or 0):
                     st.toast("Couldn't save to your account just now. They apply on this page.")
