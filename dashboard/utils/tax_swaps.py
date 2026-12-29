@@ -19,7 +19,7 @@
 from __future__ import annotations
 
 import json
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from functools import lru_cache
 from pathlib import Path
 from typing import Iterable, List, Mapping, Optional, Sequence
@@ -51,8 +51,33 @@ def back_on(sold: date) -> date:
     return d
 
 
+def _close_hour(d: date) -> int:
+    """1pm the day after Thanksgiving, and on trading days July 3 and December 24."""
+    short = (d.month, d.day) in ((7, 3), (12, 24)) or (d.month == 11 and d.weekday() == 4 and 23 <= d.day <= 29)
+    return 13 if short else 16
+
+
+def sale_day(now: datetime) -> date:
+    """The day an order placed now would trade. After the close that is the next session, and
+    counting from today instead would put the go-back date a day early, inside the window."""
+    d = now.date()
+    if now.hour >= _close_hour(d):
+        d += timedelta(days=1)
+    while not ap.is_trading_day(d):
+        d += timedelta(days=1)
+    return d
+
+
+def last_session(now: datetime) -> date:
+    """The latest day a sale already made could have happened."""
+    d = now.date() if (now.hour, now.minute) >= (9, 30) else now.date() - timedelta(days=1)
+    while not ap.is_trading_day(d):
+        d -= timedelta(days=1)
+    return d
+
+
 def sessions_left(today: date) -> int:
-    """Trading days left to sell in this tax year, today included."""
+    """Trading days left to sell in this tax year, `today` included."""
     end, d, n = ap.last_trading_day_of_year(today), today, 0
     while d <= end:
         n += ap.is_trading_day(d)

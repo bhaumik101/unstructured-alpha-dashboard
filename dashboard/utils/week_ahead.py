@@ -37,11 +37,15 @@ SINCE = "2015"
 EMAIL_AMOUNT = 10_000
 
 
-def today_ny() -> date:
-    """Today in New York, where every date here is set (the server runs on UTC)."""
+def now_ny():
     from datetime import datetime
     from zoneinfo import ZoneInfo
-    return datetime.now(ZoneInfo("America/New_York")).date()
+    return datetime.now(ZoneInfo("America/New_York"))
+
+
+def today_ny() -> date:
+    """Today in New York, where every date here is set (the server runs on UTC)."""
+    return now_ny().date()
 
 
 def _force_meta() -> Dict[str, object]:
