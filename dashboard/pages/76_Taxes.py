@@ -8,6 +8,7 @@ Arithmetic: utils/tax_swaps.py. Evidence: utils/data/tax_study.json.
 from __future__ import annotations
 
 from dataclasses import replace
+from datetime import timedelta
 
 import streamlit as st
 
@@ -26,7 +27,7 @@ from utils import tax_ui as tui  # noqa: E402
 from utils.guards import MAX_ACCOUNT_HOLDINGS  # noqa: E402
 from utils.header import render_header  # noqa: E402
 from utils.sector_pages import sector_by_ticker  # noqa: E402
-from utils.week_ahead import today_ny  # noqa: E402
+from utils.week_ahead import now_ny  # noqa: E402
 
 render_header("Taxes")
 for css in (ui.REPORT_CSS, dui.DESK_CSS, tui.TAX_CSS):
@@ -49,12 +50,13 @@ try:
     is_pro = bool(effective_is_pro(user))
 except Exception:
     is_pro = False
-today = today_ny()
+now = now_ny()
+today, day = now.date(), tx.sale_day(now)      # `day`: when a sale ordered now would trade
 
 keep.open_desk(S, uid)
 rules: ap.Rules = S["desk_rules"]
-if rules.tax_year != today.year and rules.tax_gains:          # last year's gains are last year's
-    rules = S["desk_rules"] = replace(rules, tax_gains=0.0, tax_year=today.year)
+if rules.tax_year != day.year and rules.tax_gains:          # last year's gains are last year's
+    rules = S["desk_rules"] = replace(rules, tax_gains=0.0, tax_year=day.year)
 
 
 def _upgrade(campaign: str) -> None:
@@ -106,13 +108,13 @@ if not price:
     st.error("Prices aren't coming through right now, so no loss can be worked out. Please try again in a few minutes.")
     st.stop()
 pos = dd.sample_positions(frames, dd.TAX_SAMPLE) if is_sample else dd.price_positions(rows, frames, S.get("desk_worth"))
-found = tx.find(pos, sector_by_ticker(), today, swaps) if rules.taxable or is_sample else []
-taken = max(0.0, tx.year_total(swaps, today.year))
+found = tx.find(pos, sector_by_ticker(), day, swaps) if rules.taxable or is_sample else []
+taken = max(0.0, tx.year_total(swaps, day.year))
 if is_sample:
     st.html('<div class="udk"><p class="udk-note"><b>Sample account.</b> Made-up holdings and costs, real prices. Enter yours to see your own number.</p></div>')
 elif not rules.taxable:
     st.info("This account is marked as an IRA or 401(k), where losses can't be used. Change that under Other limits on the crash test.")
-st.html(tui.hero_html(found, tx.worth(sum(o["loss"] for o in found), taken, rules), taken, rules, today))
+st.html(tui.hero_html(found, tx.worth(sum(o["loss"] for o in found), taken, rules), taken, rules, day))
 missing = [p["ticker"] for p in pos if p.get("shares") and not p.get("price")]
 nocost = [p["ticker"] for p in pos if p.get("price") and not p.get("cost_basis")]
 if missing or nocost:
@@ -123,10 +125,10 @@ with st.expander("My tax rates"):
     a, b, c = st.columns(3)
     r1 = a.selectbox("Federal rate on my income", tx.ORDINARY_RATES, index=min(range(len(tx.ORDINARY_RATES)), key=lambda i: abs(tx.ORDINARY_RATES[i] - rules.tax_rate)),
                      format_func=lambda v: f"{v}%", key="tax_r1", help="Your bracket. In 2026 a single filer's 22% bracket ends at $105,700 of taxable income.")
-    g = b.number_input(f"Gains I've already taken in {today.year} ($)", 0.0, 1e9, float(rules.tax_gains), 500.0, key="tax_g")
+    g = b.number_input(f"Gains I've already taken in {day.year} ($)", 0.0, 1e9, float(rules.tax_gains), 500.0, key="tax_g")
     r2 = c.selectbox("Rate on those gains", tx.GAIN_RATES, index=min(range(len(tx.GAIN_RATES)), key=lambda i: abs(tx.GAIN_RATES[i] - rules.gain_rate)),
                      format_func=lambda v: f"{v}%", key="tax_r2", help="Held over a year: 0%, 15% or 20%, by income. Held less, gains are taxed at your income rate, so this understates the saving.")
-    new = replace(rules, tax_rate=float(r1), gain_rate=float(r2), tax_gains=float(g), tax_year=today.year if g else rules.tax_year)
+    new = replace(rules, tax_rate=float(r1), gain_rate=float(r2), tax_gains=float(g), tax_year=day.year if g else rules.tax_year)
     if new != rules:
         S["desk_rules"] = new
         if uid:
@@ -177,10 +179,13 @@ if found:
         with st.container(border=True, key=f"tax_card_{o['ticker'].replace('-', '_')}"):
             st.html(tui.swap_html(o, w, price.get(o["standin"] or "", 0.0)))
             if not is_sample and o["standin"] and price.get(o["standin"]):
-                if st.button("I made this swap" if uid else "Sign in to track this swap", key=f"tax_did_{o['ticker']}", type="primary"):
+                b1, b2, _ = st.columns([1, 1, 1.6] if uid else [0.01, 1, 2], vertical_alignment="bottom")
+                sold = b1.date_input("Day I sold", value=tx.last_session(now), min_value=today - timedelta(days=60), max_value=today,
+                                     key=f"tax_day_{o['ticker']}", help="The go-back date counts from this day.") if uid else None
+                if b2.button("I made this swap" if uid else "Sign in to track this swap", key=f"tax_did_{o['ticker']}", type="primary", width="stretch"):
                     if not uid:
                         _upgrade("tax_track")
-                    if ds.add_swap(uid, o, price[o["standin"]], today):
+                    if ds.add_swap(uid, {**o, "back_on": tx.back_on(sold).isoformat()}, price[o["standin"]], sold):
                         _apply(tx.rows_after_swap(rows, o, price[o["standin"]]))
                         record("tax_swap_made")
                         st.rerun()

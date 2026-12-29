@@ -164,10 +164,11 @@ def _frames(prices):
     return {t: pd.DataFrame({k: float(v) for k in ("Open", "High", "Low", "Close", "Volume")}, index=i) for t, v in prices.items()}
 
 
-def _open(monkeypatch, uid, rows, day, prices, pro=True):
+def _open(monkeypatch, uid, rows, day, prices, pro=True, hour=11):
     from streamlit.testing.v1 import AppTest
     from utils import billing, desk_data, header, week_ahead
-    monkeypatch.setattr(week_ahead, "today_ny", lambda: day)
+    from datetime import datetime
+    monkeypatch.setattr(week_ahead, "now_ny", lambda: datetime(day.year, day.month, day.day, hour))
     monkeypatch.setattr(desk_data, "bars", lambda tickers, today: {t: f for t, f in _frames(prices).items() if t in tickers})
     monkeypatch.setattr(billing, "effective_is_pro", lambda u: pro)
     monkeypatch.setattr(header, "render_header", lambda *a, **k: None)
@@ -216,3 +217,31 @@ def test_every_page_since_the_redesign_has_the_product_look():
     from utils.legacy_pages import LEGACY_PAGE_FILES
     for f in (Path(__file__).parents[1] / "pages").glob("[6-9][0-9]_*.py"):
         assert is_product_page(str(f)) or f.name in LEGACY_PAGE_FILES, f.name
+
+
+def test_after_the_close_dates_count_from_the_next_session():
+    from datetime import datetime as D
+    assert tx.sale_day(D(2026, 12, 29, 15, 59)) == date(2026, 12, 29)
+    assert tx.sale_day(D(2026, 12, 29, 18, 40)) == date(2026, 12, 30)
+    assert tx.sale_day(D(2026, 12, 31, 17)) == date(2027, 1, 4)              # next year's loss
+    assert tx.sale_day(D(2026, 12, 24, 14)) == date(2026, 12, 28)            # 1pm close
+    assert tx.sale_day(D(2026, 11, 27, 14)) == date(2026, 11, 30)
+    assert tx.last_session(D(2026, 12, 29, 8)) == date(2026, 12, 28)
+    assert tx.last_session(D(2026, 12, 29, 18)) == date(2026, 12, 29)
+    for h in range(24):                                                     # never inside the window, whenever it is read
+        s = tx.sale_day(D(2026, 12, 29, h))
+        assert (tx.back_on(s) - s).days > 30
+
+
+def test_the_page_after_hours(monkeypatch):
+    from utils import db
+    db.init_db()
+    with db.engine.begin() as c:
+        uid = c.execute(db.users.insert().values(email="late@t.co", password_hash="x", created_at="2026-01-01")).inserted_primary_key[0]
+    rows = [{"ticker": "NKE", "shares": 100, "cost_basis": 100.0, "is_fund": None}]
+    at = _open(monkeypatch, uid, rows, T, {"NKE": 60.0, "XLY": 120.0}, hour=18)
+    html = " ".join(str(getattr(h, "body", "") or h.proto) for h in at.get("html"))
+    assert "2 trading days left" in html and "Mon Feb 1" in html
+    at.button(key="tax_did_NKE").click().run()                              # sold earlier today
+    s = ds.swaps(uid)[0]
+    assert (s["sold_on"], s["back_on"]) == ("2026-12-29", "2027-01-29")

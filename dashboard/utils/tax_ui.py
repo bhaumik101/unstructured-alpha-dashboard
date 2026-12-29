@@ -41,14 +41,14 @@ def nice(iso: str) -> str:
 def hero_html(found: Sequence[Mapping], worth: float, taken: float, rules: ap.Rules, today: date) -> str:
     total = sum(o["loss"] for o in found)
     left = tx.sessions_left(today)
-    clock = (f'<span class="utx-clock">{"Today is the last day" if left == 1 else f"{left} trading days left"} to use losses on {today.year} taxes</span>'
+    clock = (f'<span class="utx-clock">{"Last trading day" if left == 1 else f"{left} trading days left"} to use losses on {today.year} taxes</span>'
              if today.month == 12 else "")
     if found:
         n = len(found)
-        a = (f'<p>Losses you could use today</p><div class="utx-n">{usd(total)}</div>'
+        a = (f'<p>Losses you could use now</p><div class="utx-n">{usd(total)}</div>'
              f'<p>In {n} {"holding" if n == 1 else "holdings"} at least 10% under what you paid.</p>{clock}')
     else:
-        a = ('<p>Losses you could use today</p><div class="utx-n">$0</div>'
+        a = ('<p>Losses you could use now</p><div class="utx-n">$0</div>'
              f'<p>Nothing is 10% and {usd(tx.MIN_LOSS)} under what you paid. That can change on any bad week.</p>{clock}')
     over = max(0.0, taken + total - rules.tax_gains - tx.ORDINARY_CAP)
     carry = f' About {usd(min(over, total))} would carry to later years.' if over >= 1 and found else ""
