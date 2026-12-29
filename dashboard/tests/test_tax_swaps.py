@@ -209,3 +209,10 @@ def test_free_sees_the_total_and_one_swap(monkeypatch):
     at = _open(monkeypatch, None, rows, T, {"NKE": 60.0, "PFE": 80.0, "XLY": 120.0, "XLV": 100.0}, pro=False)
     keys = {b.key for b in at.button}
     assert "tax_did_NKE" in keys and "tax_did_PFE" not in keys and "tax_up" in keys
+
+
+def test_every_page_since_the_redesign_has_the_product_look():
+    from utils.app_theme import is_product_page
+    from utils.legacy_pages import LEGACY_PAGE_FILES
+    for f in (Path(__file__).parents[1] / "pages").glob("[6-9][0-9]_*.py"):
+        assert is_product_page(str(f)) or f.name in LEGACY_PAGE_FILES, f.name

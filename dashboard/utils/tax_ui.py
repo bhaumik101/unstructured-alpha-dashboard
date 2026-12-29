@@ -12,6 +12,7 @@ from utils import tax_swaps as tx
 from utils.desk_ui import usd
 
 TAX_CSS = """<style>
+.stApp .udk .udk-h1{text-wrap:balance;}[data-testid="stElementContainer"]:has(>[data-testid="stHeading"]){margin-bottom:12px;}
 .utx-hero{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px;margin:6px 0 16px;}
 .utx-big{padding:26px 28px;border:1px solid var(--line);border-radius:20px;background:var(--card);box-shadow:inset 0 1px 0 rgba(255,255,255,.34),0 40px 80px -48px #000;}
 .utx-big p{color:var(--ink2);font-size:var(--f3);line-height:1.5;}.utx-n{font-size:clamp(3.1rem,7.4vw,6rem);line-height:.95;font-weight:850;font-stretch:125%;letter-spacing:-.05em;margin:6px 0 10px;}
@@ -86,7 +87,7 @@ def study_html() -> str:
     bars = "".join(f'<div class="utx-yr" title="{y}: {usd(a)} all year, {usd(d)} in December"><div class="utx-pair"><i class="a" style="height:{100 * a / top:.0f}%"></i>'
                    f'<i style="height:{100 * d / top:.0f}%"></i></div>{y[2:] if len(y) == 4 else y}</div>' for y, (a, d) in s["by_year"].items())
     rows = "; ".join(f"{y}: {usd(a)} against {usd(d)}" for y, (a, d) in s["by_year"].items())
-    return (f'<div class="udk"><div class="udk-sheet"><h2>All year caught {n["all_year"] / n["december"]:.1f} times what December did</h2>'
+    return (f'<div class="udk"><div class="udk-sheet"><h3>All year caught {n["all_year"] / n["december"]:.1f} times what December did</h3>'
             f'<div class="utx-years" role="img" aria-label="Net losses per $100,000, all year against December. {escape(rows)}">{bars}</div>'
             f'<div class="utx-key"><span><i class="a"></i>Checked every week: {usd(n["all_year"])} a year</span><span><i></i>Checked once, in December: {usd(n["december"])}</span></div>'
             f'<div class="udk-foot"><span>Net losses per $100,000, in {s["portfolios_per_year"]} made-up 10-stock accounts a year at real prices, 2016 to 2026. Ahead in {n["ahead"]} of {n["years"]} years. '
