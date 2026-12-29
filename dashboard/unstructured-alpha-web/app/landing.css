@@ -817,3 +817,33 @@
 .lp-week-list li { grid-template-columns: minmax(0, 1.4fr) minmax(0, 0.8fr) 72px; }
 .lp-week-day { color: var(--lp-ink-3); }
 .lp-week-release { margin-top: 14px; }
+
+/* ── the desk in the hero, and what it catches (2026-12-28) ─────────────── */
+.hd { margin: 0; background: #101824; border: 1px solid #2b3b52; border-radius: 16px; color: #f3f6fa; overflow: hidden;
+  box-shadow: 0 40px 90px -50px rgba(0, 0, 0, 0.9); }
+.hd-top { display: flex; justify-content: space-between; gap: 12px; padding: 16px 22px; border-bottom: 1px solid #263448; }
+.hd-top span { color: #a8b5c7; font-size: 14px; }
+.hd-rules { display: grid; gap: 18px; padding: 20px 22px; border-bottom: 1px solid #263448; }
+.hd-rules label > span { display: flex; justify-content: space-between; gap: 16px; font-size: 14px; color: #c3cddb; }
+.hd-rules label b { color: #f3f6fa; font-size: 16px; white-space: nowrap; }
+.hd-rules input { width: 100%; height: 28px; margin: 4px 0 0; accent-color: #6ce5d2; cursor: grab; }
+.hd-orders { padding: 6px 22px; min-height: 232px; }
+.hd-order { padding: 14px 0; border-bottom: 1px solid #1d2a3c; }
+.hd-order:last-child { border-bottom: 0; }
+.hd-order div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.hd-order b { font-size: 24px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; }
+.hd-order em { font-style: normal; color: #a8b5c7; }
+.hd-order span, .hd-none span { font-size: 14px; color: #a8b5c7; }
+.hd-none { padding: 40px 0; display: grid; gap: 4px; }
+.hd-none b { font-size: 24px; color: #6ce5d2; }
+.hd figcaption { padding: 14px 22px; background: #0c131d; font-size: 13px; line-height: 1.5; color: #a8b5c7; }
+.lp-turns { display: grid; grid-template-columns: 1fr 1fr; gap: 0 56px; margin: 36px 0 20px; }
+.lp-turn { padding: 26px 0; border-top: 1px solid var(--lp-line); }
+.lp-turn-fact { margin: 0; color: var(--lp-ink-2); font-size: 16px; }
+.lp-turn-order { margin: 4px 0 8px; font-size: 26px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; color: var(--lp-ink); text-wrap: balance; }
+.lp-turn .lp-body { margin: 0; }
+@media (max-width: 760px) {
+  .lp-turns { grid-template-columns: 1fr; }
+  .lp-turn-order { font-size: 22px; }
+  .hd-top, .hd-rules, .hd-orders, .hd figcaption { padding-left: 16px; padding-right: 16px; }
+}

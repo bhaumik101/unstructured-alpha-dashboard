@@ -3084,12 +3084,19 @@ def _render_topnav() -> None:
        tests/test_nav_reaches_every_page.py) so old links still resolve. Every
        href here must have a matching url_path in app.py. -->
   <div class="ua-tnav-links" id="ua-tnav-links">
+    <a class="ua-tnav-item" href="/desk">Desk</a>
     <a class="ua-tnav-item" href="/" data-paths="/">Report</a>
-    <a class="ua-tnav-item" href="/compare">Compare</a>
-    <a class="ua-tnav-item" href="/scenarios">Scenarios</a>
     <a class="ua-tnav-item" href="/stock">Stocks</a>
-    <a class="ua-tnav-item" href="/catalysts">Catalysts</a>
-    <a class="ua-tnav-item" href="/what-changed">What changed</a>
+    <a class="ua-tnav-item" href="/scenarios">Scenarios</a>
+
+    <div class="ua-tnav-group">
+      <button type="button" class="ua-tnav-trigger" aria-expanded="false" aria-controls="ua-drop-explore">Explore <span class="ua-tnav-caret" aria-hidden="true">&#9660;</span></button>
+      <div class="ua-tnav-drop" id="ua-drop-explore">
+        <a href="/compare">Compare portfolios</a>
+        <a href="/catalysts">Catalysts</a>
+        <a href="/what-changed">What changed</a>
+      </div>
+    </div>
 
     <div class="ua-tnav-group">
       <button type="button" class="ua-tnav-trigger" aria-expanded="false" aria-controls="ua-drop-research">Research <span class="ua-tnav-caret" aria-hidden="true">&#9660;</span></button>
@@ -3916,7 +3923,14 @@ def render_header(page_subtitle: str = "", hero_title: str = "", hero_sub: str =
     # to a guest who has no account-linked data).
     from utils.auth_ui import get_cookies, try_restore_session, render_auth_forms, logout
     _cookies = get_cookies()
-    _hdr_user = try_restore_session(_cookies)
+    try:
+        _hdr_user = try_restore_session(_cookies)
+    except Exception:
+        # The database is unreachable. app.py already tolerates this; the header did
+        # not, so on 2026-12-28 (Neon quota spent) every returning visitor -- anyone
+        # with a remember-me cookie -- got a stack trace on every page. Signed out
+        # is the honest state, and pages that need no account still work.
+        _hdr_user = None
     _uid = (_hdr_user or {}).get("id")
 
     _account_row = st.container(key="ua_account_row")

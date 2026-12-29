@@ -113,7 +113,12 @@ def test_redesigned_nav_leads_with_the_exposure_report_and_keeps_old_routes():
     # (Methodology moved into the Research menu with the other evidence pages),
     # and "Scenarios" is two characters shorter, so the row is narrower than it
     # was at 1024px, not wider.
-    assert top_level == ["/", "/compare", "/scenarios", "/stock", "/catalysts", "/what-changed"]
+    # 2026-12-28: the Desk leads, because it is where the product ends in an
+    # order; Compare, Catalysts and What changed moved under Explore, which
+    # leaves the row one item shorter than it was.
+    assert top_level == ["/desk", "/", "/stock", "/scenarios"]
+    explore = nav.split('aria-controls="ua-drop-explore">Explore ', 1)[1].split("</div>", 1)[0]
+    assert all(f'href="{h}"' in explore for h in ("/compare", "/catalysts", "/what-changed"))
     account_menu = nav.split('aria-controls="ua-drop-account">Account ', 1)[1]
     assert 'href="/alerts"' in account_menu, "alerts must stay reachable from the nav"
 

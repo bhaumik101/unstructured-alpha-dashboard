@@ -82,13 +82,16 @@ if not st.session_state.get("_pro_page_tracked"):
 
 product_page_header(
     "Investor Pro",
-    "Everything in the free report, plus four weeks of what is coming for your holdings, "
-    "in the app and in your inbox.",
+    "Every action your limits ask for, the morning it appears, plus four weeks of what is "
+    "coming for your holdings.",
     eyebrow="Your plan",
 )
 
 params = st.query_params
 stripe_session_id = params.get("stripe_session_id", "")
+
+
+from utils.broker import configured as _broker_live  # noqa: E402
 
 
 def _what_pro_is_html(heading: str = "What Investor Pro gives you today") -> str:
@@ -100,10 +103,14 @@ def _what_pro_is_html(heading: str = "What Investor Pro gives you today") -> str
     return (
         '<div class="uar"><div class="uar-card"><div class="uar-head"><div>'
         f'<div class="uar-title">{ui.escape(heading)}</div>'
-        '<div class="uar-sub">The measurement is the same one the free report runs. '
-        'Pro keeps watch on what is coming for your holdings, and gives you more room.</div>'
+        '<div class="uar-sub">Free shows your top two actions when you look. Pro shows all of them, and '
+        'tells you when there is a new one.</div>'
         '</div></div><div class="uar-body">'
         '<ul class="uar-tier-list">'
+        '<li>Every action on your desk, with share counts and deadlines (free shows the top two)</li>'
+        '<li>An email the morning one of your limits is crossed, and none when nothing is</li>'
+        + ('<li>Your broker, synced: real positions and cost basis, and sell orders you approve</li>'
+           if _broker_live() else '') +
         '<li>The weeks ahead: four weeks of earnings dates and economic releases that have moved '
         'your holdings before, in the app and in your Sunday email (free shows the next 7 days)</li>'
         "<li>An email when a holding's earnings date is confirmed, with how much its earnings days "

@@ -5,11 +5,11 @@ import Link from 'next/link';
 import './landing.css';
 import LiveMovers from './LiveMovers';
 import LiveStats from './LiveStats';
+import HeroDesk from './HeroDesk';
 import HeroXray from './HeroXray';
 import type { XrayFeed } from './blend';
 import DailyChallenge from './DailyChallenge';
 import MarketMap from './MarketMap';
-import Flow from './Flow';
 import Desk from './Desk';
 import WeekAhead from './WeekAhead';
 import { PATHS } from './sampleData';
@@ -110,6 +110,10 @@ const EVIDENCE: { label: Evidence; body: string }[] = [
 
 const FAQ_ITEMS = [
   {
+    q: "Who decides what I should sell?",
+    a: "You do. You set the limits, and the desk does the arithmetic on them: how many shares over the line you are, and by when it matters. It never picks a stock for you, never predicts a price, and never trades without you.",
+  },
+  {
     q: "Is this a forecast?",
     a: "No. Every number describes how a portfolio has moved alongside an economic force over the past three years. Relationships change, so it is a description of exposure, not a prediction of returns. We tested whether this kind of data could predict markets and found it could not; those results are published on the research page.",
   },
@@ -135,7 +139,7 @@ const FAQ_ITEMS = [
   },
   {
     q: "Is this investment advice?",
-    a: "No. Unstructured Alpha is an educational and informational tool. It does not know your circumstances and does not recommend buying or selling anything.",
+    a: "No. Unstructured Alpha is an educational and informational tool. It does not know your full circumstances. The desk applies the limits you choose to the holdings you enter; which limits are right for you is your decision, or your adviser’s.",
   },
   {
     q: "Where does the data come from?",
@@ -481,23 +485,19 @@ function Explore() {
   );
 }
 
-// How the categories of portfolio tool differ. Described by what each answers, not by brand,
-// and with no competitor prices: listings disagree, and a wrong number would be ours.
-const COMPARE: { name: string; question: string; points: string[]; who: string; ours?: boolean }[] = [
-  { name: "Holdings X-ray tools", question: "What do I own?",
-    points: ["Asset mix, sectors and regions", "Fees and fund overlap", "No link to rates, oil or the dollar"],
-    who: "Self-directed investors" },
-  { name: "Academic factor tools", question: "How do I load on value, size and momentum?",
-    points: ["Style factors from academic data sets", "You read the regression yourself", "Little on economic forces"],
-    who: "Quant-minded investors" },
-  { name: "Advisor stress-test suites", question: "What if a recession hits?",
-    points: ["Scenario libraries for client meetings", "Priced for firms, often per seat", "Scenario shocks chosen in advance"],
-    who: "Advisory firms" },
-  { name: "Unstructured Alpha", question: "Which forces move this portfolio, through which holdings, and how sure is it?",
-    points: ["Rates, inflation, the dollar, oil and credit, from your holdings' own prices",
-             "Every number with a 90% range and an evidence label",
-             "A published out-of-sample record, failures included"],
-    who: "Self-directed investors, free to start", ours: true },
+// True once the app service has its SnapTrade keys (docs/BROKER_SETUP.md). Until then the
+// page must not sell a connection nobody can make.
+const BROKER_LIVE = false;
+
+const TURNS = [
+  { fact: "“NVIDIA is 32% of your portfolio.”", order: "Sell 30 shares. That puts it at 20%.",
+    how: "You set the most any one company can be. The desk works out the shares." },
+  { fact: "“This stock reports Thursday.”", order: "Sell 12 before Wednesday’s close.",
+    how: "Sized so its biggest recent earnings-day move can’t cost more than you said you’d accept." },
+  { fact: "“You’re down 19% on Nike.”", order: "Sell by Dec 31 to use the $1,075 loss.",
+    how: "For taxable accounts, with the wash-sale window spelled out." },
+  { fact: "“You own VOO and VTI.”", order: "Same bet twice. Keep one.",
+    how: "Two holdings that move together are one holding with extra paperwork." },
 ];
 
 export default function Landing({ xray }: { xray: XrayFeed | null }) {
@@ -526,7 +526,6 @@ export default function Landing({ xray }: { xray: XrayFeed | null }) {
             <div className="lp-nav-links">
               <a href="#how-it-works">How it works</a>
               <a href="/tools">Free tools</a>
-              <a href={`${APP_URL}/methodology`}>Methodology</a>
               <a href={`${APP_URL}/research`}>Research</a>
               <a href="#pricing">Pricing</a>
               {/* The app's own toggle: it names the theme you would switch TO.
@@ -541,8 +540,8 @@ export default function Landing({ xray }: { xray: XrayFeed | null }) {
                 <span className="lp-theme-to-dark"><span aria-hidden="true">&#9789;</span>DARK</span>
                 <span className="lp-theme-to-light"><span aria-hidden="true">&#9788;</span>LIGHT</span>
               </button>
-              <a href={sampleUrl("nav")} onClick={() => recordAppOpen("nav")}
-                 className="lp-btn lp-btn-primary lp-btn-sm">Try a sample report</a>
+              <a href={appUrl("/desk", "nav")} onClick={() => recordAppOpen("nav")}
+                 className="lp-btn lp-btn-primary lp-btn-sm">Open the desk</a>
             </div>
             <button type="button" className="lp-search lp-search-m" data-ua-palette aria-label="Search stocks, forces and tools">
               <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6" /><path d="M20 20l-4-4" /></svg>
@@ -560,24 +559,23 @@ export default function Landing({ xray }: { xray: XrayFeed | null }) {
             <a href="#pricing" onClick={() => setMobileOpen(false)}>Pricing</a>
             <a href="#faq" onClick={() => setMobileOpen(false)}>FAQ</a>
             <button type="button" onClick={toggleTheme}>Switch light / dark theme</button>
-            <a href={sampleUrl("mobile_nav")} onClick={() => recordAppOpen("mobile_nav")}>Try a sample report</a>
+            <a href={appUrl("/desk", "mobile_nav")} onClick={() => recordAppOpen("mobile_nav")}>Open the desk</a>
           </div>
         </nav>
 
         <header className="lp-wrap lp-hero">
           <div className="lp-hero-copy">
-            <p className="lp-kicker">Portfolio exposure · measured weekly</p>
-            <h1 className="lp-h1">See the <span className="lp-grad">forces</span> inside your portfolio.</h1>
+            <h1 className="lp-h1">Your portfolio, turned into a <span className="lp-grad">to-do list</span>.</h1>
             <p className="lp-lead">
-              Measure how your holdings have moved with rates, inflation, the dollar, oil and credit&mdash;with
-              the uncertainty shown.
+              Set your own limits. The desk checks every holding against them and hands you the order:
+              which stock, how many shares, and by when.
             </p>
             <div className="lp-cta-row">
-              <a href={sampleUrl("hero_sample")} onClick={() => recordAppOpen("hero_sample")}
-                 className="lp-btn lp-btn-primary">Try a sample portfolio</a>
-              <a href={appUrl("/", "hero_own")} onClick={() => recordAppOpen("hero_own")}
-                 className="lp-textlink">Use my own holdings <span aria-hidden="true">→</span></a>
+              <a href={appUrl("/desk", "hero_own")} onClick={() => recordAppOpen("hero_own")}
+                 className="lp-btn lp-btn-primary">Get my action list</a>
+              <a href="#orders" className="lp-textlink">See what it catches <span aria-hidden="true">→</span></a>
             </div>
+            <p className="lp-hero-facts">Free to start · No account needed · Your limits, your trades · Not investment advice</p>
             <form className="lp-lookup" action="/go" method="get" role="search">
               <label htmlFor="lp-lookup-t">Or look up one stock</label>
               <div className="lp-lookup-row">
@@ -586,13 +584,11 @@ export default function Landing({ xray }: { xray: XrayFeed | null }) {
                 <button type="submit" aria-label="See its exposure"><span aria-hidden="true">→</span></button>
               </div>
             </form>
-            <p className="lp-hero-facts">Free · No account for your first report · Not a forecast, not investment advice</p>
           </div>
           <div className="lp-hero-art">
-            {/* The live X-ray IS the first screen (2026-12-09): real readings rendered on the server
-                (page.tsx, refreshed hourly), so they are in the first HTML. The static sample is
-                only the fallback if the feed cannot be read. */}
-            <HeroXray initial={xray} fallback={<SamplePanel />} />
+            {/* The product in one gesture: drag a limit, the order changes (2026-12-28). The live
+                X-ray that stood here moved down to "Why it moves", still server-rendered. */}
+            <HeroDesk />
           </div>
         </header>
         <LiveStats />
@@ -600,22 +596,37 @@ export default function Landing({ xray }: { xray: XrayFeed | null }) {
 
       <main id="main">
         <Desk />
-        {/* ── Inside the sample: who carries each exposure ───────────────── */}
-        <section className="lp-section" aria-labelledby="sample-title">
-          <div className="lp-wrap lp-split">
+        {/* ── What it catches: the fact other tools stop at, and the order ── */}
+        <section id="orders" className="lp-section" aria-labelledby="orders-title">
+          <div className="lp-wrap">
+            <h2 id="orders-title" className="lp-h2">Most tools stop at the fact. This one finishes the sentence.</h2>
+            <div className="lp-turns">
+              {TURNS.map((t) => (
+                <div className="lp-turn" key={t.fact}>
+                  <p className="lp-turn-fact">{t.fact}</p>
+                  <p className="lp-turn-order">{t.order}</p>
+                  <p className="lp-body">{t.how}</p>
+                </div>
+              ))}
+            </div>
+            <p className="lp-small">Example figures. Yours come from your own holdings and limits.</p>
+          </div>
+        </section>
+
+        {/* ── Why it moves: the measured X-ray, the evidence under the desk ── */}
+        <section className="lp-section lp-tone" aria-labelledby="xray-title">
+          <div className="lp-wrap lp-split lp-split-even">
             <div>
-              <p className="lp-kicker">Inside the report</p>
-              <h2 id="sample-title" className="lp-h2">Every exposure, traced to the holdings behind it.</h2>
+              <h2 id="xray-title" className="lp-h2">And when it moves, you&rsquo;ll know why.</h2>
               <p className="lp-body">
-                In the sample, BND carries 74% of the measured rate exposure and VXUS 78% of the dollar
-                exposure. The report shows this for every force, with the evidence for each holding, so you can
-                see what to look at before you change anything.
+                Build a mix and see how it has moved with rates, inflation, the dollar, oil and credit, in
+                dollars, with a label for how much to trust each number. The full report adds 14 more forces measured beyond them
+                and traces each one to the holdings behind it.
               </p>
               <a href={sampleUrl("report_sample")} onClick={() => recordAppOpen("report_sample")}
-                 className="lp-btn lp-btn-secondary">Open the full sample report</a>
+                 className="lp-btn lp-btn-secondary">Open a sample report</a>
             </div>
-            <Flow holdings={SAMPLE.holdings}
-                  forces={SAMPLE.rows.filter((r) => r.holders.length).map((r) => ({ key: r.key, label: r.label, impact: r.impact, evidence: r.evidence }))} />
+            <div className="lp-xray-dark"><HeroXray initial={xray} fallback={<SamplePanel />} /></div>
           </div>
         </section>
 
@@ -625,29 +636,27 @@ export default function Landing({ xray }: { xray: XrayFeed | null }) {
         {/* ── How it works ──────────────────────────────────────────────── */}
         <section id="how-it-works" className="lp-section">
           <div className="lp-wrap">
-            <p className="lp-kicker">How it works</p>
-            <h2 className="lp-h2">From holdings to a plain-English report in about a minute.</h2>
+            <h2 className="lp-h2">Two minutes from holdings to orders.</h2>
             <ol className="lp-steps">
               <li>
                 <StepArt n={1} />
-                <span className="lp-step-n">01</span>
-                <h3 className="lp-h3">Enter holdings</h3>
-                <p className="lp-body">Paste tickers with weights, upload a CSV, or start from a sample. Stocks and ETFs both work.</p>
-              </li>
-              <li>
-                <StepArt n={2} />
-                <span className="lp-step-n">02</span>
-                <h3 className="lp-h3">We measure</h3>
-                <p className="lp-body">Three years of weekly returns are compared with weekly changes in five core economic series from the Federal Reserve, and 14 more forces measured beyond them, with the stock market accounted for.</p>
+                <h3 className="lp-h3">Add what you own</h3>
+                <p className="lp-body">{BROKER_LIVE
+                  ? "Connect your broker, or paste tickers and share counts."
+                  : "Paste tickers and share counts, with what you paid if you know it."}</p>
               </li>
               <li>
                 <StepArt n={3} />
-                <span className="lp-step-n">03</span>
-                <h3 className="lp-h3">You read it plainly</h3>
-                <p className="lp-body">Each exposure shows its size, a 90% range, the weeks of data used, the holdings behind it, and how strong the evidence is.</p>
+                <h3 className="lp-h3">Set your limits</h3>
+                <p className="lp-body">How much in one company, how much on one earnings report, how much on a new trade. Start from a preset and change anything.</p>
+              </li>
+              <li>
+                <StepArt n={2} />
+                <h3 className="lp-h3">Act, or don&rsquo;t</h3>
+                <p className="lp-body">Orders with share counts and deadlines when a limit is crossed. Nothing when it isn&rsquo;t. Pro emails you the morning one appears.</p>
               </li>
             </ol>
-            <h3 className="lp-h3 lp-caps-title">One measurement, four ways to use it</h3>
+            <h3 className="lp-h3 lp-caps-title">And the research underneath</h3>
             <div className="lp-caps">
               <a className="lp-cap" href={`${APP_URL}/`}>
                 <Mini kind="report" />
@@ -774,61 +783,37 @@ export default function Landing({ xray }: { xray: XrayFeed | null }) {
         </section>
 
         {/* ── Pricing ───────────────────────────────────────────────────── */}
-        {/* ── How it compares: by category, honestly (docs/MARKET_SWOT.md, 2026-12-09) ── */}
-        <section className="lp-section lp-tone" aria-labelledby="cmp-title">
-          <div className="lp-wrap">
-            <p className="lp-kicker">How it compares</p>
-            <h2 id="cmp-title" className="lp-h2">Built for a question the usual tools don&rsquo;t ask.</h2>
-            <p className="lp-body lp-narrow">
-              Most portfolio tools answer what you own, or how you load on academic style factors. Firms pay
-              for scenario suites. None of these is built to trace your holdings to the economic forces that
-              move them, with a confidence label on every number.
-            </p>
-            <div className="lp-cmp" role="table" aria-label="How portfolio tools compare">
-              {COMPARE.map((c) => (
-                <div key={c.name} className={`lp-cmp-col${c.ours ? " lp-cmp-ours" : ""}`} role="row">
-                  <div className="lp-cmp-name" role="rowheader">{c.name}</div>
-                  <div className="lp-cmp-q" role="cell">&ldquo;{c.question}&rdquo;</div>
-                  <ul role="cell">{c.points.map((p) => <li key={p}>{p}</li>)}</ul>
-                  <div className="lp-cmp-who" role="cell">{c.who}</div>
-                </div>
-              ))}
-            </div>
-            <p className="lp-small lp-cmp-note">
-              Categories, not products: compare any tool you use against the question it answers.
-            </p>
-          </div>
-        </section>
-
         <section id="pricing" className="lp-section">
           <div className="lp-wrap">
-            <p className="lp-kicker">Pricing</p>
-            <h2 className="lp-h2">Early-access pricing</h2>
-            <p className="lp-body lp-narrow">These prices are being tested with early users and may change.</p>
+            <h2 className="lp-h2">Free shows your top two. Pro shows them all, the morning they appear.</h2>
+            <p className="lp-body lp-narrow">Early-access prices. They may change.</p>
             <div className="lp-prices">
               <div className="lp-price">
                 <div className="lp-price-name">Free</div>
                 <div className="lp-price-amount">$0</div>
-                <div className="lp-small">No card, no account for your first report</div>
-                <a href={appUrl("/", "free_plan")} onClick={() => recordAppOpen("free_plan")}
+                <div className="lp-small">No card, no account to try it</div>
+                <a href={appUrl("/desk", "free_plan")} onClick={() => recordAppOpen("free_plan")}
                    className="lp-btn lp-btn-secondary">Start free</a>
                 <ul>
+                  <li>The desk&rsquo;s top two actions, with share counts</li>
+                  <li>Charts and a position sizer for new trades</li>
                   <li>Exposure report for one portfolio, up to 15 holdings</li>
                   <li>Holdings behind each exposure</li>
                   <li>The week ahead: earnings and releases that have moved your holdings, next 7 days</li>
-                  <li>Range and evidence label on every number</li>
                   <li>Save one portfolio with a free account</li>
                   <li>A weekly email when its exposures change</li>
-                  <li>Public methodology and research record</li>
                 </ul>
               </div>
               <div className="lp-price lp-price-feature">
                 <div className="lp-price-name">Investor Pro</div>
                 <div className="lp-price-amount">$20<span className="lp-small"> / month</span></div>
-                <div className="lp-small">Cancel anytime</div>
+                <div className="lp-small">7 days free · cancel anytime</div>
                 <a href={appUrl("/pricing", "pro_plan")} onClick={() => recordAppOpen("pro_plan")}
-                   className="lp-btn lp-btn-primary">See Investor Pro</a>
+                   className="lp-btn lp-btn-primary">Try Pro free</a>
                 <ul>
+                  <li><b>Every action, not just the top two</b></li>
+                  <li><b>An email the morning one of your limits is crossed</b></li>
+                  {BROKER_LIVE && <li><b>Your broker, synced: real positions, and sell orders you approve</b></li>}
                   <li>The weeks ahead: four weeks of earnings and releases, in your Sunday email</li>
                   <li>An email when a holding&rsquo;s earnings date is confirmed</li>
                   <li>Your holdings&rsquo; earnings dates in your own calendar</li>
@@ -871,11 +856,11 @@ export default function Landing({ xray }: { xray: XrayFeed | null }) {
         <section className="lp-closing">
           <div className="lp-closing-stars"><MarketMap backdrop /></div>
           <div className="lp-wrap lp-closing-inner">
-            <h2 className="lp-h2">See what a portfolio is exposed to.</h2>
-            <p className="lp-body">Start with a sample, or paste your own holdings. It takes about a minute.</p>
+            <h2 className="lp-h2">What would your list say today?</h2>
+            <p className="lp-body">Paste your holdings and find out. No account, about two minutes.</p>
             <div className="lp-cta-row">
-              <a href={sampleUrl("closing")} onClick={() => recordAppOpen("closing")}
-                 className="lp-btn lp-btn-primary">Try a sample portfolio</a>
+              <a href={appUrl("/desk", "closing")} onClick={() => recordAppOpen("closing")}
+                 className="lp-btn lp-btn-primary">Get my action list</a>
             </div>
           </div>
         </section>
@@ -886,6 +871,7 @@ export default function Landing({ xray }: { xray: XrayFeed | null }) {
           <div className="lp-footer-brand">UNSTRUCTURED <span>ALPHA</span></div>
           <div className="lp-footer-links">
             <a href={appUrl("/", "footer")} onClick={() => recordAppOpen("footer")}>Exposure report</a>
+            <a href={appUrl("/desk", "footer")}>Desk</a>
             <a href={`${APP_URL}/methodology`}>Methodology</a>
             <a href={`${APP_URL}/research`}>Research</a>
             <a href="#pricing">Pricing</a>

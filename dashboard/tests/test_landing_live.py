@@ -115,4 +115,4 @@ def test_the_explore_block_holds_map_movers_tools_and_quiz_as_tabs():
     for comp in ("<LiveMovers />", "<DailyChallenge />", "<MarketMap />"):
         assert page.count(comp) == 1
     assert 'aria-labelledby="map-title"' not in page and 'aria-labelledby="free-title"' not in page
-    assert "One measurement, four ways to use it" in page and 'id="tools"' not in page
+    assert "And the research underneath" in page and 'id="tools"' not in page

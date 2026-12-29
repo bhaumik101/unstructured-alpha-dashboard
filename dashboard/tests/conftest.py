@@ -107,6 +107,7 @@ os.environ["UNSTRUCTURED_ALPHA_DATABASE_URL"] = f"sqlite:///{_TEST_DB_PATH}"
 ROUTED_PAGES = [
     "pages/home_page.py",
     "pages/74_Catalysts.py",
+    "pages/75_Desk.py",
     "pages/1_Signal_Dashboard.py",
     "pages/2_Today_Digest.py",
     "pages/3_Ticker_Deep_Dive.py",

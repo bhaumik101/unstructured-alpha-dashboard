@@ -223,7 +223,9 @@ TOUR_JS = r"""
   // a newcomer's first front-page visit once the builder is on screen.
   function boot(){
     var s = load();
-    if (s && typeof s.i === 'number' && !s.done) { start(s.i); return true; }
+    // Only on the front page, where its steps are: resumed anywhere else, its overlay
+    // blocked every click on a page it has nothing to point at (found on /desk, 2026-12-28).
+    if (s && typeof s.i === 'number' && !s.done) { if (!front()) return true; start(s.i); return true; }
     var seen = null; try { seen = localStorage.getItem('ua-last-portfolio'); } catch (e) {}
     if (!s && !seen && front() && q('.st-key-uar_build') && !/[?&](h|sample)=/.test(location.search)) { start(0); return true; }
     return false;

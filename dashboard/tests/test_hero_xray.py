@@ -41,13 +41,14 @@ def test_the_starter_mixes_are_the_xray_pages():
     assert [(n, " ".join(re.findall(r'"([A-Z]+)"', ts))) for n, ts in hero] == list(xp.PRESETS)
 
 
-def test_the_hero_is_the_live_xray_rendered_on_the_server_with_the_dated_sample_as_fallback():
-    """2026-12-09: the first screen is the product. The live X-ray is the hero, with the
+def test_the_xray_section_is_rendered_on_the_server_with_the_dated_sample_as_fallback():
+    """2026-12-09: real readings on arrival. (2026-12-28: the Action Desk took the hero; the
+    X-ray moved to its own section.) The live X-ray has the
     starter mixes' readings rendered on the server (page.tsx, hourly) so they are in the
     first HTML; the dated static sample shows only if the feed cannot be read."""
     assert "if (!feed) return <>{fallback}</>;" in HERO and "useState<XrayFeed | null>(initial)" in HERO
     page = (WEB / "app" / "Landing.tsx").read_text(encoding="utf-8")
-    hero = page[page.index('<header className="lp-wrap lp-hero">'):page.index("<LiveStats />")]
+    hero = page[page.index('aria-labelledby="xray-title"'):page.index("<WeekAhead ")]
     assert "<HeroXray initial={xray} fallback={<SamplePanel />} />" in hero
     assert "Sample report · data through {SAMPLE.asOf}" in page and 'asOf: "' in page
     assert page.count("<HeroXray") == 1                       # the duplicate "Try it now" section is gone

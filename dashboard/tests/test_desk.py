@@ -56,7 +56,7 @@ def test_the_desk_shows_only_to_a_returning_visitor_and_never_on_the_server():
     assert "useSyncExternalStore(subscribe, snapshot, () => null)" in comp
     assert "if (!d || !d.returning) return null;" in comp
     page = (WEB / "Landing.tsx").read_text(encoding="utf-8")
-    assert "<Desk />" in page and page.index("<Desk />") < page.index('aria-labelledby="sample-title"')
+    assert "<Desk />" in page and page.index("<Desk />") < page.index('aria-labelledby="orders-title"')
 
 
 def test_the_palette_offers_only_pages_that_exist():

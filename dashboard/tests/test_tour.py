@@ -95,3 +95,11 @@ def test_the_card_stays_readable_in_the_light_theme():
     for sel in ("html body .uat-card h2.uat-h{color:#fff!important", "html body .uat-card p.uat-p{color:",
                 "html body .uat-card button.uat-next{color:#04201c!important", "html body .uat-card .uat-links a{color:"):
         assert sel in css, sel
+
+
+def test_a_tour_in_progress_never_blocks_another_page():
+    """2026-12-28: started on the report, it resumed on /desk and its overlay ate every click."""
+    from utils import tour
+    js = next(v for v in vars(tour).values() if isinstance(v, str) and "function boot()" in v)
+    boot = js[js.index("function boot()"):]
+    assert boot.index("if (!front()) return true;") < boot.index("start(s.i)")

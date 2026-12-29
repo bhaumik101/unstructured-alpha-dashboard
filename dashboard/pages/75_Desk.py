@@ -1,0 +1,449 @@
+"""The Action Desk — your holdings and your rules in, orders out.
+
+Works with no account and no database (a sample, or a pasted list). An account
+keeps it; Investor Pro adds every action, the morning email and the broker.
+Arithmetic: utils/action_plan.py. Broker: utils/broker.py. Wording: utils/desk_ui.py.
+"""
+
+from __future__ import annotations
+
+import os
+from datetime import date
+
+import streamlit as st
+
+from utils.css_files import css_link  # noqa: E402
+
+st.set_page_config(page_title="Desk — Unstructured Alpha", layout="wide")
+
+from utils import action_plan as ap  # noqa: E402
+from utils import broker  # noqa: E402
+from utils import desk_chart as chart  # noqa: E402
+from utils import desk_data as dd  # noqa: E402
+from utils import desk_store as ds  # noqa: E402
+from utils import desk_ui as dui  # noqa: E402
+from utils import report_ui as ui  # noqa: E402
+from utils.app_theme import product_page_header  # noqa: E402
+from utils.guards import MAX_PORTFOLIO_HOLDINGS  # noqa: E402
+from utils.header import render_header  # noqa: E402
+from utils.week_ahead import today_ny  # noqa: E402
+
+FREE_ACTIONS = 2
+APP_BASE = os.environ.get("APP_BASE_URL", "https://app.unstructuredalpha.com").rstrip("/")
+
+render_header("Desk")
+st.markdown(css_link(ui.REPORT_CSS), unsafe_allow_html=True)
+st.markdown(css_link(dui.DESK_CSS), unsafe_allow_html=True)
+try:
+    from utils.instrumentation import record, record_once
+except Exception:
+    def record(*_a, **_k):
+        return None
+
+    def record_once(*_a, **_k):
+        return None
+record_once("desk_viewed")
+
+S = st.session_state
+user = S.get("user")
+uid = int(user["id"]) if user and user.get("id") else None
+try:
+    from utils.billing import effective_is_pro
+    is_pro = bool(effective_is_pro(user))
+except Exception:
+    is_pro = False
+limit = MAX_PORTFOLIO_HOLDINGS if is_pro else ui.FREE_MAX_HOLDINGS
+today = today_ny()
+
+product_page_header("Your desk", "What to sell, how many shares and by when, worked out from limits you set.",
+                    eyebrow="Action desk")
+
+
+def _allowed(action: str) -> bool:
+    try:
+        from utils.ratelimit import guard
+        ok, _ = guard(action)
+        return ok
+    except Exception:
+        return True
+
+
+def _use(rows: list, cash: float, source: str, *, save: bool) -> None:
+    """Make these the holdings on the desk, and keep them if there is an account."""
+    S.update(desk_rows=rows, desk_cash=float(cash or 0), desk_source=source, desk_edit=False)
+    S.pop("desk_ticket", None)
+    if save and uid:
+        try:
+            from utils.portfolio_workspace import replace_default_holdings
+            frames = dd.bars([r["ticker"] for r in rows], today)
+            priced = [p for p in dd.price_positions(rows, frames) if p.get("price") and p.get("shares")]
+            total = sum(p["price"] * p["shares"] for p in priced)
+            if total > 0:
+                replace_default_holdings(uid, [{"ticker": p["ticker"], "shares": p["shares"], "cost_basis": p.get("cost_basis"),
+                                                "weight_pct": 100 * p["price"] * p["shares"] / total} for p in priced])
+                ds.save_rules(uid, S["desk_rules"], cash)
+        except Exception:
+            st.toast("Couldn't save to your account just now. Your desk still works.")
+
+
+# ── the reader's rules and holdings ─────────────────────────────────────────
+if S.get("desk_loaded_for", "none") != uid:
+    S["desk_loaded_for"] = uid
+    saved_rules, saved_cash = ds.load_rules(uid) if uid else (None, 0.0)
+    if saved_rules:
+        S["desk_rules"], S["desk_rules_set"] = saved_rules, True
+    if uid and "desk_rows" not in S:
+        try:
+            from utils.portfolio_workspace import get_default_holdings
+            kept = get_default_holdings(uid)
+        except Exception:
+            kept = []
+        if kept:
+            S.update(desk_rows=[{k: r.get(k) for k in ("ticker", "shares", "cost_basis", "weight_pct")} | {"is_fund": None}
+                                for r in kept], desk_cash=saved_cash, desk_source="saved")
+S.setdefault("desk_rules", ap.PRESETS["Balanced"])
+rules: ap.Rules = S["desk_rules"]
+is_sample = not S.get("desk_rows")
+
+# ── coming back from the broker's sign-in page ──────────────────────────────
+if st.query_params.get("broker") == "connected":
+    del st.query_params["broker"]
+    S["desk_broker_open"] = True
+    record("broker_connected")
+
+# ── where holdings come from ────────────────────────────────────────────────
+bar1, bar2, bar3, _sp = st.columns([1.25, 1.35, 1.1, 2.3])
+if bar1.button("Enter my holdings" if is_sample else "Edit holdings", type="primary" if is_sample else "secondary",
+               key="desk_enter", width="stretch"):
+    S["desk_edit"] = not S.get("desk_edit", False)
+    S["desk_broker_open"] = S["desk_rules_open"] = False
+if bar2.button("Connect my broker", key="desk_connect", width="stretch"):
+    S["desk_broker_open"] = not S.get("desk_broker_open", False)
+    S["desk_edit"] = S["desk_rules_open"] = False
+    record("broker_opened")
+if bar3.button("My rules", key="desk_rules_btn", width="stretch"):
+    S["desk_rules_open"] = not S.get("desk_rules_open", False)
+    S["desk_edit"] = S["desk_broker_open"] = False
+
+if S.get("desk_edit"):
+    with st.container(border=True):
+        st.markdown("### Your holdings")
+        with st.form("desk_form", border=False):
+            text = st.text_area("One per line: ticker, shares, and what you paid per share if you know it.",
+                                value=dd.positions_text(S.get("desk_rows") or []),
+                                placeholder="NVDA 40 @ 112.50\nVOO 25\nAAPL 30 @ 171", height=170)
+            cash_in = st.number_input("Cash in the account ($)", min_value=0.0, step=100.0, value=float(S.get("desk_cash") or 0))
+            go = st.form_submit_button("Show my actions", type="primary")
+        if go:
+            rows, bad = dd.parse_positions_text(text, limit)
+            if rows:
+                S["desk_unread"] = bad
+                _use(rows, cash_in, "typed", save=True)
+                record("desk_holdings_entered", n=len(rows), signed_in=bool(uid))
+                st.rerun()              # everything above was drawn for the holdings before these
+            else:
+                st.error("Add at least one holding with a share count, for example: AAPL 30")
+
+if S.get("desk_rules_open"):
+    with st.container(border=True):
+        st.markdown("### My rules")
+        st.caption("Pick a starting point, then change anything. The desk only ever applies what you set here.")
+        pcols = st.columns(3)
+        for col, (name, preset) in zip(pcols, ap.PRESETS.items()):
+            col.caption(f"{preset.max_position_pct:g}% in one company, {preset.max_event_loss_pct:g}% on one report"
+                        + (", trailing exits on" if preset.exit_atr else ""))
+            if col.button(name, key=f"desk_preset_{name}", width="stretch",
+                          type="primary" if rules == ap.Rules(**{**ap.rules_to_dict(preset), "taxable": rules.taxable}) else "secondary"):
+                rules = S["desk_rules"] = ap.Rules(**{**ap.rules_to_dict(preset), "taxable": rules.taxable})
+                S["desk_rules_set"] = True
+                S["desk_rules_v"] = S.get("desk_rules_v", 0) + 1
+                if uid:
+                    ds.save_rules(uid, rules, S.get("desk_cash") or 0)
+                st.rerun()
+        with st.form(f"desk_rules_form_{S.get('desk_rules_v', 0)}", border=False):
+            a, b = st.columns(2)
+            size = a.number_input("Most of my account in one company (%)", 1.0, 100.0, float(rules.max_position_pct), 1.0)
+            event = b.number_input("Most I'll risk on one earnings report (% of account)", 0.1, 25.0, float(rules.max_event_loss_pct), 0.1)
+            risk = a.number_input("Most I'll lose if a new trade hits its stop (% of account)", 0.1, 10.0, float(rules.trade_risk_pct), 0.1)
+            exit_k = b.number_input("Trailing exit, in average daily ranges below the 22-day high (0 = off)", 0.0, 10.0, float(rules.exit_atr), 0.5)
+            harvest = a.number_input("Point out losses over ($, 0 = off)", 0.0, 100000.0, float(rules.min_harvest_loss), 50.0)
+            taxable = b.checkbox("This is a taxable account", value=rules.taxable, help="Leave off for an IRA or 401(k): losses there can't be used.")
+            if st.form_submit_button("Save my rules", type="primary"):
+                rules = S["desk_rules"] = ap.Rules(size, event, risk, exit_k, harvest, taxable).clean()
+                S["desk_rules_set"], S["desk_rules_open"] = True, False
+                if uid and not ds.save_rules(uid, rules, S.get("desk_cash") or 0):
+                    st.toast("Couldn't save to your account just now. They apply on this page.")
+                record("desk_rules_saved")
+                st.rerun()
+
+
+def _broker_panel() -> None:
+    st.markdown("### Connect my broker")
+    if not broker.configured():
+        st.info("Broker connections are being switched on. Until then, enter your holdings; every action works the same.")
+        return
+    if not uid:
+        st.write("Create a free account or sign in (top right) first, so the connection belongs to you.")
+        return
+    if not is_pro:
+        st.write("Investor Pro reads your real positions, cost basis and cash from Robinhood, Schwab, Fidelity and other "
+                 "supported brokers, and can send the sell orders you approve.")
+        st.link_button("Try Pro free for 7 days", "/upgrade-to-pro?utm_source=app&utm_medium=desk&utm_campaign=broker", type="primary")
+        return
+    try:
+        registered = broker.is_registered(uid)
+        if registered and "desk_accounts" not in S and _allowed("broker_sync"):
+            S["desk_accounts"] = broker.accounts(uid)
+        accounts = S.get("desk_accounts") or []
+        for acc in accounts:
+            left, right = st.columns([4, 1])
+            state = "sign-in expired, connect again" if acc["disabled"] else "can send orders" if acc["can_trade"] else "read only"
+            left.write(f"**{acc['broker']}** · {acc['name']}{' (paper)' if acc['paper'] else ''} · {state}")
+            if right.button("Use this", key=f"desk_acc_{acc['id']}", width="stretch", disabled=acc["disabled"]) and _allowed("broker_sync"):
+                h = broker.holdings(uid, acc["id"])
+                if not h["positions"]:
+                    st.warning("That account has no stocks or funds in it.")
+                else:
+                    rows = sorted(h["positions"], key=lambda p: -((p["price"] or 0) * p["shares"]))
+                    if len(rows) > limit:
+                        st.toast(f"Using the {limit} largest of {len(rows)} holdings.")
+                    if h["left_out"]:
+                        S["desk_left_out"] = h["left_out"]
+                    S["desk_account"] = acc
+                    _use(rows[:limit], h["cash"], "broker", save=True)
+                    S["desk_broker_open"] = False
+                    record("broker_synced", n=len(rows))
+                    st.rerun()
+        st.caption("You sign in on SnapTrade's page, never here. We store an encrypted access key, and no order is ever sent "
+                   "without your click.")
+        c1, c2, _ = st.columns([1.4, 1.1, 3])
+        if c1.button("Add a broker" if accounts else "Choose my broker", type="primary", key="desk_new_broker", width="stretch") and _allowed("broker_sync"):
+            S["desk_portal"] = broker.connect_url(uid, f"{APP_BASE}/desk?broker=connected")
+            S.pop("desk_accounts", None)
+        if registered and c2.button("Disconnect", key="desk_disconnect", width="stretch"):
+            broker.disconnect(uid)
+            for k in ("desk_accounts", "desk_portal", "desk_account"):
+                S.pop(k, None)
+            st.rerun()
+        if S.get("desk_portal"):
+            st.link_button("Open the secure sign-in page", S["desk_portal"], type="primary")
+    except broker.BrokerError as exc:
+        st.error(str(exc))
+    except Exception:
+        st.error("Your account couldn't be reached just now. Nothing was changed; please try again in a few minutes.")
+
+
+if S.get("desk_broker_open"):
+    with st.container(border=True):
+        _broker_panel()
+
+# ── the plan ────────────────────────────────────────────────────────────────
+rows = S.get("desk_rows") or []
+tickers = [r["ticker"] for r in rows] if rows else [t for t, _, _ in dd.SAMPLE]
+sig = (tuple(sorted(tickers)), today)
+if S.get("desk_sig") != sig and not _allowed("desk_plan"):
+    st.warning("That's a lot of portfolios in a short time. Please wait a few minutes and try again.")
+    st.stop()
+S["desk_sig"] = sig
+with st.spinner("Pricing your holdings and checking your rules…"):
+    frames = dd.bars(tickers, today)
+if not frames:
+    st.error("Prices aren't available right now, so there is nothing to work from. Please try again in a few minutes.")
+    ui.render_report_footer()
+    st.stop()
+
+account = None
+if rows and any(not r.get("shares") for r in rows):
+    account = st.number_input("Your saved portfolio has percentages only. What is the account worth ($)?", 100.0, 1e9,
+                              float(S.get("desk_account_size") or 10_000), 500.0, key="desk_account_size")
+pos = dd.price_positions(rows, frames, account) if rows else dd.sample_positions(frames)
+nexts, moves, edays = dd.earnings_context([p["ticker"] for p in pos if not p["is_fund"]], frames, today)
+cash = float(S.get("desk_cash") or 0) if rows else 2500.0
+plan = ap.build_plan(pos, rules, today, cash=cash, ohlc=frames, earnings=nexts, moves=moves)
+record_once("desk_plan_shown", dedupe_key="sample" if is_sample else "own", sample=is_sample, actions=len(plan["actions"]))
+
+if S.get("desk_unread"):
+    st.warning("Not understood, so left out: " + "; ".join(S["desk_unread"][:6]))
+if is_sample:
+    st.markdown('<div class="udk"><div class="udk-note"><b>Sample account.</b> Made-up holdings at real prices, on the '
+                'Balanced rules. Enter yours to see your own actions.</div></div>', unsafe_allow_html=True)
+elif not S.get("desk_rules_set"):
+    st.markdown('<div class="udk"><div class="udk-note"><b>These are the Balanced starting rules, not yours yet.</b> '
+                'Open My rules to set your own limits.</div></div>', unsafe_allow_html=True)
+if S.get("desk_left_out") and S.get("desk_source") == "broker":
+    st.caption("Not covered here: " + ", ".join(S["desk_left_out"][:8]) + ". Options, shorts and non-dollar holdings are left out of the totals.")
+
+st.markdown(dui.kpis_html(plan, today), unsafe_allow_html=True)
+
+hidden = (ds.hidden_keys(uid, today) if uid else set()) | S.get("desk_hidden", set())
+if is_sample:
+    hidden = set()
+raw = [a for a in plan["actions"] if a["key"] not in hidden]
+live = ap.one_per_stock(raw)
+open_ = live if (is_pro or is_sample) else live[:FREE_ACTIONS]
+locked = live[len(open_):]
+_shown = {k for a in open_ for k in a["keys"]}
+orders = ap.to_orders([a for a in raw if a["key"] in _shown])
+
+main, side = st.columns([1.9, 1], gap="medium")
+with main:
+    st.markdown("## What to do" if live else "## Nothing to do today")
+    if not live:
+        st.write("Every rule you set is met. The checks are on the right.")
+    for i, a in enumerate(open_):
+        with st.container(border=True, key=f"desk_act_{i}"):
+            st.markdown(dui.action_html(a), unsafe_allow_html=True)
+            c1, c2, c3, _ = st.columns([1, 1, 1.2, 1.6])
+            showing = S.get("desk_card_chart") == a["key"]
+            if c1.button("Hide chart" if showing else "See chart", key=f"desk_see_{a['key']}", width="stretch"):
+                S["desk_card_chart"] = None if showing else a["key"]
+                record("desk_card_chart", kind=a["kind"])
+                st.rerun()
+            if not is_sample:
+                for col, label, state in ((c2, "Done", "done"), (c3, "Skip a week", "skipped")):
+                    if col.button(label, key=f"desk_{state}_{a['key']}", width="stretch"):
+                        S["desk_hidden"] = S.get("desk_hidden", set()) | set(a["keys"])
+                        for k in a["keys"] if uid else ():
+                            ds.mark(uid, k, state, today)
+                        record("desk_action", state=state, kind=a["kind"])
+                        st.rerun()
+            if showing and a["ticker"] in frames:
+                p_ = next(p for p in plan["positions"] if p["ticker"] == a["ticker"])
+                chart.render(a["ticker"], chart.payload(
+                    frames[a["ticker"]], earnings_days=edays.get(a["ticker"], ()),
+                    lines=[{"kind": "cost", "label": "Your cost", "price": p_["cost_basis"]},
+                           {"kind": "exit", "label": "Exit line", "price": p_["exit_line"]}]), height=300)
+    if locked:
+        st.markdown(dui.locked_html(locked), unsafe_allow_html=True)
+        record_once("desk_locked_shown", n=len(locked))
+        st.link_button("See all of them, free for 7 days",
+                       "/upgrade-to-pro?utm_source=app&utm_medium=desk&utm_campaign=locked_actions", type="primary")
+
+with side:
+    st.markdown(dui.sheet_html(orders, cash), unsafe_allow_html=True)
+    if orders:
+        st.download_button("Download orders (CSV)", ap.orders_csv(orders), file_name=f"orders-{today}.csv", mime="text/csv",
+                           key="desk_csv", width="stretch", on_click=lambda: record("desk_csv", n=len(orders)))
+    st.markdown(dui.checks_html(plan), unsafe_allow_html=True)
+    if uid and is_pro and not is_sample:
+        on = S.setdefault("desk_alerts_on", ds.get_alerts(uid))
+        want = st.checkbox("Email me the morning a rule needs a decision", value=on, key="desk_alerts_box",
+                           help="Trading days only, and only when something new appears.")
+        if want != on:
+            if ds.set_alerts(uid, want) and (not want or ds.save_rules(uid, rules, cash)):
+                S["desk_alerts_on"] = want
+                record("desk_alerts_on" if want else "desk_alerts_off")
+                st.caption("Saved.")
+            else:
+                st.caption("Couldn't save that just now. Please try again.")
+    elif not is_sample:
+        st.caption("Investor Pro emails you the morning a rule needs a decision, so you don't have to check."
+                   + ("" if uid else " A free account keeps this portfolio."))
+
+# ── sending an order to the broker ──────────────────────────────────────────
+acc = S.get("desk_account")
+if is_pro and uid and S.get("desk_source") == "broker" and acc and acc["can_trade"]:
+    st.markdown(f"## Send to {acc['broker']}")
+    held = {r["ticker"]: r for r in rows}
+    with st.container(border=True, key="desk_ticket_box"):
+        by_t = {o["ticker"]: o for o in orders}
+        t = st.selectbox("Holding", list(held), index=list(held).index(orders[0]["ticker"]) if orders else 0, key="desk_t")
+        c1, c2, c3 = st.columns(3)
+        kind = c1.radio("Order", ["Market", "Limit", "Stop"], horizontal=True, key="desk_kind",
+                        help="Stop places a protective sell that waits at the broker until you cancel it.")
+        most = float(held[t]["shares"])
+        n = c2.number_input("Shares to sell", 0.0, most, min(most, float(by_t[t]["shares"])) if t in by_t else most, key=f"desk_n_{t}")
+        line = next((p["exit_line"] for p in plan["positions"] if p["ticker"] == t), None)
+        px_now = float(held[t]["price"] or 0)
+        px = None
+        if kind != "Market":
+            px = c3.number_input("Limit price" if kind == "Limit" else "Stop price", 0.0, value=float(
+                (line if kind == "Stop" and line and line < px_now else px_now * (0.9 if kind == "Stop" else 1)) or 0), key=f"desk_px_{t}_{kind}")
+        if st.button("Preview order", key="desk_preview") and _allowed("broker_order"):
+            S.pop("desk_ticket", None)
+            try:
+                S["desk_ticket"] = broker.preview(uid, acc["id"], held[t], n, kind, px)
+            except broker.BrokerError as exc:
+                st.error(str(exc))
+            except Exception:
+                st.error("That couldn't be previewed just now. Nothing was sent.")
+        tk = S.get("desk_ticket")
+        # Only the order exactly as previewed can be sent.
+        if tk and (tk["ticker"], tk["shares"], tk["order_type"], tk["account_id"]) == (t, float(n), kind, acc["id"]) \
+                and (px is None or tk["price"] == round(float(px), 2)):
+            at = f" at ${tk['price']:,.2f}" if tk["price"] else " at the market price"
+            st.markdown(f"**Sell {ap.fmt_shares(tk['shares'])} {tk['ticker']}{at}** in {acc['broker']} · {acc['name']}"
+                        + (" (paper)" if acc["paper"] else "")
+                        + (f". Commission about ${tk['commission']:,.2f}" if tk["commission"] is not None else "")
+                        + (f". Cash after about ${tk['cash_after']:,.0f}" if tk["cash_after"] is not None else "")
+                        + (". Stays open until filled or cancelled." if kind == "Stop" else ". Expires at today's close."))
+            if st.button(f"Send this order to {acc['broker']}", type="primary", key="desk_send") and _allowed("broker_order"):
+                S.pop("desk_ticket", None)          # one click, one order, whatever happens next
+                try:
+                    done = broker.place(uid, tk)
+                    record("broker_order_sent", kind=kind)
+                    st.success(f"Sent. {acc['broker']} answered: {str(done['status']).replace('_', ' ').lower()}.")
+                except broker.OrderUnknown as exc:
+                    st.warning(str(exc))
+                except broker.BrokerError as exc:
+                    st.error(str(exc))
+                except Exception:
+                    st.warning("Something went wrong on our side. Check your broker before sending it again.")
+
+# ── charts, a new trade, every holding ──────────────────────────────────────
+st.markdown("## Chart")
+names = [p["ticker"] for p in plan["positions"]]
+pick_col, look_col = st.columns([2.4, 1])
+other = look_col.text_input("Any other ticker", key="desk_other", placeholder="e.g. MSFT", max_chars=10).strip().upper().replace(".", "-")
+first = open_[0]["ticker"] if open_ else names[0]
+pick = pick_col.radio("Holding to chart", names, index=names.index(first), horizontal=True, key=f"desk_pick_{first}", label_visibility="collapsed")
+sym = other or pick
+if sym not in frames and _allowed("desk_plan"):
+    frames = {**frames, **dd.bars([sym], today)}
+    n2, m2, d2 = dd.earnings_context([sym], frames, today)
+    nexts, moves, edays = {**nexts, **n2}, {**moves, **m2}, {**edays, **d2}
+f = frames.get(sym)
+if f is None:
+    st.info(f"No price history found for {sym}.")
+else:
+    here = next((p for p in plan["positions"] if p["ticker"] == sym), None)
+    last = float(f["Close"].iloc[-1])
+    line = ap.exit_line(f, rules.exit_atr or 3.0)      # a starting point for a stop even with the rule off
+    lines = []
+    if here and here["cost_basis"]:
+        lines.append({"kind": "cost", "label": "Your cost", "price": here["cost_basis"]})
+    chart_box = st.container()
+    st.markdown(f"## Size a new {sym} trade")
+    s1, s2, s3 = st.columns([1, 1, 2.2])
+    entry = s1.number_input("Entry price", 0.0, value=round(last, 2), key=f"desk_entry_{sym}")
+    stop = s2.number_input("Stop price", 0.0, value=round(line if line and line < last else last * 0.92, 2), key=f"desk_stop_{sym}",
+                           help="Starts three average daily ranges below the 22-day high. Change it to where your idea is wrong.")
+    sized = ap.size_trade(plan["total"], entry, stop, rules, held_value=here["value"] if here and not here["is_fund"] else 0.0)
+    e = nexts.get(sym)
+    warn = None
+    if e and sized.get("shares") and sym in moves:
+        warn = (f"{sym} next reports {ap._nice(date.fromisoformat(e['date']))}. Its biggest recent earnings-day move, "
+                f"{moves[sym]['worst']:.1f}%, would move this position ${sized['cost'] * moves[sym]['worst'] / 100:,.0f}.")
+    s3.markdown(dui.size_html(sym, sized, warn), unsafe_allow_html=True)
+    changed = abs(entry - round(last, 2)) > 0.005 or S.get(f"desk_draw_{sym}")
+    if changed and sized["ok"]:
+        lines += [{"kind": "entry", "label": "Entry", "price": entry}, {"kind": "stop", "label": "Stop", "price": stop},
+                  {"kind": "target", "label": "2R", "price": sized["targets"][1][1]}]
+    elif rules.exit_atr and line and not (here and here["is_fund"]):
+        lines.append({"kind": "exit", "label": "Exit line", "price": line})
+    s1.checkbox("Draw on chart", key=f"desk_draw_{sym}")
+    with chart_box:
+        chart.render(sym, chart.payload(f, earnings_days=edays.get(sym, ()), next_report=(e or {}).get("date"), lines=lines))
+        st.caption(f"Daily prices from Yahoo Finance through {ui.fmt_date(str(f.index[-1])[:10])}, adjusted for splits and dividends. "
+                   "E marks an earnings day and the stock's move that day.")
+
+st.markdown("## Every holding")
+st.markdown(dui.table_html(plan["positions"]), unsafe_allow_html=True)
+if rows and st.button("See which economic forces move this portfolio", key="desk_to_report"):
+    S["uar_holdings"] = [{"ticker": p["ticker"], "weight_pct": 100 * p["value"] / (plan["total"] - cash)} for p in plan["positions"]]
+    S.update(uar_name="Your portfolio", uar_editing=False)
+    st.switch_page("pages/60_Exposure_Report.py")
+
+st.caption("The desk applies limits you choose to holdings you enter. It is not a forecast and not personalised investment or tax "
+           "advice, and it doesn't know your full circumstances. Prices are the last daily close; check a live price before you trade.")
+ui.render_report_footer()

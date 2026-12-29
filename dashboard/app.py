@@ -80,6 +80,8 @@ pg = st.navigation(
             # Redesign 2026-09-14: the exposure report is the default page. The
             # old signal Home stays routable at /home for existing links.
             st.Page("pages/60_Exposure_Report.py", title="Exposure report", default=True),
+            # 2026-12-28: where the product ends in an order (utils/action_plan.py).
+            st.Page("pages/75_Desk.py",         title="Desk", url_path="desk"),
             st.Page("pages/61_What_Changed.py", title="What changed", url_path="what-changed"),
             st.Page("pages/66_Compare.py",     title="Compare portfolios", url_path="compare"),
             st.Page("pages/67_Portfolios.py",  title="Your portfolios", url_path="portfolios"),

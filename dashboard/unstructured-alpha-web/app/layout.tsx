@@ -8,16 +8,19 @@ const SITE_URL = "https://www.unstructuredalpha.com";
 const OG_IMAGE = `${SITE_URL}/og-image.png`;
 
 const DESCRIPTION =
-  "See which economic forces a portfolio is exposed to — interest rates, inflation, the dollar, oil and credit spreads — with the uncertainty shown on every number. Free to start. Not a forecast.";
+  "Set your own limits and see what they ask you to do: which holding to trim, how many shares and by when. Charts, position sizing, earnings risk and exposure to rates, oil and the dollar. Free to start. Not a forecast.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "Unstructured Alpha — Portfolio exposure to economic forces",
+    default: "Unstructured Alpha — Your portfolio, turned into a to-do list",
     template: "%s | Unstructured Alpha",
   },
   description: DESCRIPTION,
   keywords: [
+    "position size calculator",
+    "portfolio risk rules",
+    "earnings risk calculator",
     "portfolio exposure",
     "interest rate sensitivity",
     "inflation exposure",
@@ -38,7 +41,7 @@ export const metadata: Metadata = {
     type: "website",
     url: SITE_URL,
     siteName: "Unstructured Alpha",
-    title: "Unstructured Alpha — See what your portfolio is exposed to",
+    title: "Your portfolio, turned into a to-do list",
     description: DESCRIPTION,
     images: [
       {
@@ -53,7 +56,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     site: "@UnstructuredAlpha",
     creator: "@UnstructuredAlpha",
-    title: "Unstructured Alpha — See what your portfolio is exposed to",
+    title: "Your portfolio, turned into a to-do list",
     description: DESCRIPTION,
     images: [OG_IMAGE],
   },
