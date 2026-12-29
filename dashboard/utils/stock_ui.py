@@ -154,10 +154,10 @@ STOCK_CSS = """<style>
 @media (max-width:700px){.usl-table{display:block;overflow-x:auto;}}
 
 .usl-land{margin:4px 0 16px;padding:14px 16px 12px;border-radius:16px;border:1px solid rgba(148,180,210,.18);
-  background:radial-gradient(100% 140% at 50% 0%,rgba(108,229,210,.07),transparent 60%),rgba(255,255,255,.025);
+  background:radial-gradient(100% 140% at 50% 0%,rgba(255,210,0,.07),transparent 60%),rgba(255,255,255,.025);
   -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:inset 0 1px 0 rgba(255,255,255,.06);}
 .usl-lhead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:6px 12px;margin-bottom:8px;}
-.usl-lk{font-size:var(--uar-t-micro,.74rem);font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ux-teal,#6ce5d2);}
+.usl-lk{font-size:var(--uar-t-micro,.74rem);font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ux-teal,#ffd200);}
 .usl-lstat{font-size:var(--uar-t-sm,.82rem);color:var(--uar-ink-2,#b7c3d4);}
 .usl-lstat b{font-size:var(--uar-t-val,1.02rem);color:var(--uar-ink,#e8edf5);}
 .usl-laxis,.usl-lrow{display:grid;grid-template-columns:1fr minmax(120px,170px) 1fr;gap:10px;align-items:center;}

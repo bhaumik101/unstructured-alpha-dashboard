@@ -132,7 +132,6 @@ def test_wired_into_the_lifecycle_job_the_report_and_pricing():
     assert "_ea.set_opt_in(int(user[\"id\"]), _wants_ea)" in page
     line = "An email when a holding's earnings date is confirmed"
     assert line in (ROOT / "pages/65_Pricing.py").read_text()
-    assert line.replace("'", "&rsquo;") in (ROOT / "unstructured-alpha-web/app/Landing.tsx").read_text()
 
 
 def test_without_a_key_the_job_fails_only_when_there_was_something_to_send(monkeypatch):

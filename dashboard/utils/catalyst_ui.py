@@ -145,10 +145,10 @@ def sector_html(sector: str, rollup: List[dict], *, pro: bool) -> str:
 CAT_CSS = """<style>
 .ct-ups{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;margin:4px 0 12px;}
 .ct-up,.ct-card,.ct-sec{border-radius:16px;border:1px solid rgba(148,180,210,.18);
-  background:radial-gradient(120% 140% at 0% 0%,rgba(108,229,210,.07),transparent 60%),rgba(255,255,255,.025);
+  background:radial-gradient(120% 140% at 0% 0%,rgba(255,210,0,.07),transparent 60%),rgba(255,255,255,.025);
   -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:inset 0 1px 0 rgba(255,255,255,.06);}
 .ct-up{padding:10px 12px;display:flex;flex-direction:column;gap:3px;}
-.ct-up time{font-size:var(--uar-t-micro,.74rem);color:var(--ux-teal,#6ce5d2);font-weight:700;}
+.ct-up time{font-size:var(--uar-t-micro,.74rem);color:var(--ux-teal,#ffd200);font-weight:700;}
 .ct-up-k,.ct-k{color:var(--uar-ink,#e8edf5);font-weight:650;font-size:var(--uar-t-sm,.82rem);}
 .ct-up-m{font-size:var(--uar-t-micro,.74rem);color:var(--uar-ink-2,#b7c3d4);}
 .ct-up-m b,.ct-fig b{color:var(--uar-ink,#e8edf5);font-variant-numeric:tabular-nums;}
@@ -156,19 +156,19 @@ CAT_CSS = """<style>
 .ct-tag{align-self:flex-start;display:inline-block;font-size:var(--uar-t-micro,.74rem);font-weight:700;padding:1px 8px;border-radius:999px;
   border:1px solid rgba(148,180,210,.3);color:var(--uar-ink-2,#b7c3d4);margin-top:2px;}
 .ct-validated{border-color:rgba(53,201,139,.5);background:rgba(53,201,139,.12);color:var(--uar-ink,#e8edf5);}
-.ct-provisional{border-color:rgba(216,182,106,.55);background:rgba(216,182,106,.12);}
+.ct-provisional{border-color:rgba(255,210,0,.55);background:rgba(255,210,0,.12);}
 .ct-card{padding:14px 16px;margin:6px 0 12px;}
 .ct-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:6px;}
 .ct-sym{font-size:var(--uar-t-val,1.02rem);color:var(--uar-ink,#e8edf5);margin-right:8px;}
 .ct-list{display:flex;flex-direction:column;width:100%;}
 .ct-row{display:grid;grid-template-columns:26px minmax(0,1fr) minmax(200px,300px);gap:14px;align-items:center;
   padding:9px 0;border-top:1px solid var(--uar-line,rgba(148,180,210,.14));}
-.ct-n{font-weight:800;color:var(--ux-teal,#6ce5d2);font-variant-numeric:tabular-nums;}
+.ct-n{font-weight:800;color:var(--ux-teal,#ffd200);font-variant-numeric:tabular-nums;}
 .ct-fig{display:flex;flex-direction:column;gap:3px;align-items:flex-end;font-size:var(--uar-t-sm,.82rem);}
 .ct-bar{position:relative;display:block;width:100%;height:8px;border-radius:999px;background:rgba(255,255,255,.06);}
 .ct-range{position:absolute;top:0;bottom:0;border-radius:999px;background:linear-gradient(90deg,rgba(20,163,139,.45),rgba(53,201,139,.6));}
 .ct-one{position:absolute;top:-3px;bottom:-3px;width:2px;margin-left:-1px;background:var(--uar-ink-3,#8394ab);}
-.ct-dot{position:absolute;top:-2px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:#6ce5d2;
+.ct-dot{position:absolute;top:-2px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:#ffd200;
   box-shadow:0 0 0 2px rgba(11,20,36,.8);}
 .ct-lock,.ct-empty{margin-top:8px;padding:10px 12px;border-radius:12px;border:1px dashed rgba(148,180,210,.3);
   font-size:var(--uar-t-sm,.82rem);color:var(--uar-ink-2,#b7c3d4);}
@@ -177,11 +177,11 @@ CAT_CSS = """<style>
 .ct-sec{padding:12px 14px;display:flex;flex-direction:column;gap:3px;}
 .ct-big{font-size:var(--uar-t-price,1.5rem);font-weight:750;color:var(--uar-ink,#e8edf5);font-variant-numeric:tabular-nums;}
 .ct-top{font-size:var(--uar-t-micro,.74rem);color:var(--uar-ink-2,#b7c3d4);}
-.ct-top a,.ct-line a{color:var(--ux-teal,#6ce5d2);}
-.ct-line{margin:6px 0 10px;padding:9px 12px;border-radius:12px;border:1px solid rgba(108,229,210,.25);
-  background:rgba(108,229,210,.06);font-size:var(--uar-t-sm,.82rem);color:var(--uar-ink-2,#b7c3d4);}
+.ct-top a,.ct-line a{color:var(--ux-teal,#ffd200);}
+.ct-line{margin:6px 0 10px;padding:9px 12px;border-radius:12px;border:1px solid rgba(255,210,0,.25);
+  background:rgba(255,210,0,.06);font-size:var(--uar-t-sm,.82rem);color:var(--uar-ink-2,#b7c3d4);}
 .ct-line b{color:var(--uar-ink,#e8edf5);}
-.ct-line-k{font-size:var(--uar-t-micro,.74rem);text-transform:uppercase;letter-spacing:.06em;color:var(--ux-teal,#6ce5d2);font-weight:700;}
+.ct-line-k{font-size:var(--uar-t-micro,.74rem);text-transform:uppercase;letter-spacing:.06em;color:var(--ux-teal,#ffd200);font-weight:700;}
 html[data-ua-theme="light"] .ct-up,html[data-ua-theme="light"] .ct-card,html[data-ua-theme="light"] .ct-sec{background:#fff;border-color:rgba(15,23,42,.1);}
 html[data-ua-theme="light"] .ct-up-k,html[data-ua-theme="light"] .ct-k,html[data-ua-theme="light"] .ct-sym,
 html[data-ua-theme="light"] .ct-up-m b,html[data-ua-theme="light"] .ct-fig b,html[data-ua-theme="light"] .ct-big,
@@ -191,8 +191,8 @@ html[data-ua-theme="light"] .ct-top,html[data-ua-theme="light"] .ct-line,html[da
 html[data-ua-theme="light"] .ct-sub,html[data-ua-theme="light"] .ct-muted,html[data-ua-theme="light"] .ct-on,
 html[data-ua-theme="light"] .ct-name,html[data-ua-theme="light"] .ct-foot,html[data-ua-theme="light"] .ct-fig small{color:#526176;}
 html[data-ua-theme="light"] .ct-up time,html[data-ua-theme="light"] .ct-n,html[data-ua-theme="light"] .ct-line-k,
-html[data-ua-theme="light"] .ct-top a,html[data-ua-theme="light"] .ct-line a{color:#0b6f64;}
-html[data-ua-theme="light"] .ct-bar{background:rgba(15,23,42,.07);}html[data-ua-theme="light"] .ct-dot{background:#0b7d6d;box-shadow:0 0 0 2px #fff;}
+html[data-ua-theme="light"] .ct-top a,html[data-ua-theme="light"] .ct-line a{color:#000000;}
+html[data-ua-theme="light"] .ct-bar{background:rgba(15,23,42,.07);}html[data-ua-theme="light"] .ct-dot{background:#000000;box-shadow:0 0 0 2px #fff;}
 @media (max-width:640px){.ct-row{grid-template-columns:22px 1fr;}.ct-fig{grid-column:2;align-items:flex-start;}}
 </style>"""
 
@@ -200,8 +200,8 @@ html[data-ua-theme="light"] .ct-bar{background:rgba(15,23,42,.07);}html[data-ua-
 # ── public site (seo/main.py): the next catalyst free, the ranked list in the app ──
 
 PUBLIC_CSS = """<style>
-.pcat{margin:14px 0;padding:12px 14px;border-radius:14px;border:1px solid rgba(108,229,210,.28);
-  background:rgba(108,229,210,.06);font-size:var(--ua-text-sm,.92rem);line-height:1.5;}
+.pcat{margin:14px 0;padding:12px 14px;border-radius:14px;border:1px solid rgba(255,210,0,.28);
+  background:rgba(255,210,0,.06);font-size:var(--ua-text-sm,.92rem);line-height:1.5;}
 .pcat b{font-weight:700;}.pcat small{opacity:.75;}
 .pcat-k{display:block;font-size:var(--ua-text-2xs,.72rem);text-transform:uppercase;letter-spacing:.07em;font-weight:700;color:#0b8f7d;}
 .pcat-ups{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin:12px 0;}

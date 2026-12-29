@@ -31,19 +31,47 @@ def plan_for(user_id: int, today: date) -> dict:
     plan = ap.build_plan(pos, rules, today, cash=cash, ohlc=frames, earnings=nexts, moves=moves)
     plan["saved_on"] = max(str(r.get("updated_at") or "")[:10] for r in rows)
     plan["priced"] = set(frames)
+    _crash(plan, pos, rules, cash, user_id, today)
     return plan
+
+
+def _crash(plan: dict, pos: list, rules: ap.Rules, cash: float, user_id: int, today: date) -> None:
+    """Record today's crash number and, over the reader's limit, add the repair as one action."""
+    from utils import crash_test as ct
+    from utils import desk_store as ds
+    if rules.max_crash_loss <= 0:
+        return
+    ps = ct.stage_positions(pos, ct.history([p["ticker"] for p in pos]).get("paths") or {})
+    n = ct.crash_number(ps)
+    if not n:
+        return
+    ds.record_crash(user_id, today, n["loss"], sum(p["value"] for p in ps) + cash, n["key"])
+    key = rules.crash if rules.crash in ct.YEAR else n["key"]
+    loss = ct.worst(ps, key)["loss"]
+    plan["priced"].add("ALL")
+    # 2% of room, so a limit set right at today's number doesn't email on every wobble.
+    if loss <= rules.max_crash_loss * 1.02:
+        return
+    fix = ct.orders(ps, key, rules.max_crash_loss, rules.crash_mode)
+    plan["actions"].insert(0, {
+        "key": "crash:ALL", "kind": "crash", "ticker": "", "optional": False, "by": None, "note": "", "shares": 0, "dollars": fix["sold"],
+        "title": f"Your {ct.YEAR[key]} crash loss is ${loss:,.0f}, over your ${rules.max_crash_loss:,.0f} limit",
+        "why": f"That is what today's holdings would have lost in the {ct.YEAR[key]} crash.",
+        "sells": [f"{ap.fmt_shares(o['shares'])} {o['t']}" for o in fix["orders"]], "after": f"the same crash costs ${fix['loss']:,.0f}"})
 
 
 def build_email(actions: List[dict], plan: dict, app_base: str) -> dict:
     from utils.exposure_email import H2_STYLE, NOTE_STYLE, TEXT_STYLE
     a = actions[0]
-    subject = (f"{a['title']}: your rule says sell {ap.fmt_shares(a['shares'])}" if len(actions) == 1
+    subject = (a["title"] if len(actions) == 1 and a["kind"] == "crash" else
+               f"{a['title']}: your rule says sell {ap.fmt_shares(a['shares'])}" if len(actions) == 1
                else f"{len(actions)} actions from your rules this morning")
     rows = []
     for a in actions:
         by = f" Do it by <b>{escape(ap._nice(date.fromisoformat(a['by'])))}</b>." if a["by"] else ""
         rows.append(f'<p style="margin:0 0 14px;{TEXT_STYLE}"><b>{escape(a["title"])}</b><br>{escape(a["why"])}<br>'
-                    f'Sell <b>{ap.fmt_shares(a["shares"])} {escape(a["ticker"])}</b> (about ${a["dollars"]:,.0f}). '
+                    f'Sell <b>{escape(", ".join(a["sells"]) if a.get("sells") else ap.fmt_shares(a["shares"]) + " " + a["ticker"])}</b> '
+                    f'(about ${a["dollars"]:,.0f}). '
                     f'After: {escape(a["after"])}.{by}</p>')
     html = ('<div style="max-width:600px;margin:0 auto;padding:24px;font-family:Inter,Helvetica,Arial,sans-serif;">'
             f'<h2 style="{H2_STYLE}">Your rules need a decision</h2>' + "".join(rows)

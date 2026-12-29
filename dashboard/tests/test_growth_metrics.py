@@ -29,7 +29,7 @@ PAGE = (Path(__file__).resolve().parent.parent / "unstructured-alpha-web" / "app
 def test_every_click_the_landing_reports_is_one_the_server_keeps():
     union = PAGE[PAGE.index("type AppOpenAction ="):PAGE.index(";", PAGE.index("type AppOpenAction ="))]
     sent = set(re.findall(r'"([a-z_]+)"', union))
-    assert {"hero_sample", "hero_own", "report_sample"} <= sent           # the parse found the union
+    assert {"hero_own", "pro_plan", "closing"} <= sent           # the parse found the union
     assert sent <= ALLOWED_ACTIONS, sorted(sent - ALLOWED_ACTIONS)
 
 

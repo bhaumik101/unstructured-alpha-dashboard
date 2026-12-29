@@ -12,32 +12,32 @@ from utils import action_plan as ap
 TAG = {"size": "Too big", "earnings": "Earnings", "exit": "Exit line", "twin": "Duplicate", "tax": "Tax loss"}
 
 DESK_CSS = """<style>
-.udk{--ok:#0b7d6d;--warn:#b4472d;--ink:#152033;--ink2:#3d4a5f;--ink3:#526176;--line:#dce3ec;--card:#fff;--soft:#eef2f7;--accent:#0b6f64;
-  --f1:.75rem;--f2:.82rem;--f3:.94rem;--f4:1.12rem;--f5:1.55rem;font-family:Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--ink);}
+.udk{--ok:#1c6b34;--warn:#b52a0b;--ink:#05070c;--ink2:#2c3743;--ink3:#515e6b;--line:rgba(30,60,90,.18);--card:rgba(255,255,255,.72);--soft:rgba(255,255,255,.6);--accent:#05070c;
+  --f1:.75rem;--f2:.82rem;--f3:.94rem;--f4:1.12rem;--f5:1.6rem;--f6:clamp(2.1rem,4.4vw,4.1rem);font-family:Archivo,Inter,sans-serif;font-variant-numeric:tabular-nums;color:var(--ink);}
+.stApp .udk .udk-h1{font-family:Archivo,Inter,sans-serif!important;font-size:var(--f6)!important;font-weight:850!important;font-stretch:125%;letter-spacing:-.045em!important;line-height:.98!important;margin:10px 0 18px!important;color:var(--ink)!important;padding:0!important;}
 .stApp .udk :is(div,p,span,b,small,li,h3,td,th){font-family:inherit!important;}
-html:not([data-ua-theme="light"]) .udk{--ok:#6ce5d2;--warn:#f0957d;--ink:#f3f6fa;--ink2:#c3cddb;--ink3:#a8b5c7;--line:#263448;--card:#101824;--soft:#162131;--accent:#6ce5d2;}
+html:not([data-ua-theme="light"]) .udk{--ok:#7fd99a;--warn:#ff9a7f;--ink:#fff;--ink2:#d3dde7;--ink3:#a6b4c2;--line:rgba(255,255,255,.14);--card:linear-gradient(160deg,rgba(255,255,255,.13),rgba(255,255,255,.045) 45%,rgba(255,255,255,.08));--soft:rgba(255,255,255,.08);--accent:#ffd200;}
 .udk p{margin:0;max-width:none!important;}
-.udk-kpis{margin:0 0 10px;display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--line);border-radius:14px;background:var(--card);overflow:hidden;}
-.udk-kpi{padding:14px 18px;border-left:1px solid var(--line);}.udk-kpi:first-child{border-left:0;}
-.udk-kpi span{display:block;font-size:var(--f2);color:var(--ink3);}.udk-kpi b{display:block;font-size:var(--f5);font-weight:700;letter-spacing:-.02em;line-height:1.25;}
-.udk-kpi.is-hot b{color:var(--warn);}
-.udk-note{padding:10px 14px;border-radius:12px;background:var(--soft);font-size:var(--f2);color:var(--ink2);margin:4px 0 14px;}
+.udk-note{padding:10px 14px;border-radius:18px;background:var(--soft);font-size:var(--f2);color:var(--ink2);margin:4px 0 14px;}
 .udk-act{padding:2px 2px 14px;}
-[class*="st-key-desk_act_"]{background:#fff;border:1px solid #dce3ec!important;border-radius:14px!important;padding:18px 20px!important;box-shadow:0 10px 30px -24px rgba(13,34,59,.45);}
-html:not([data-ua-theme="light"]) [class*="st-key-desk_act_"]{background:#101824;border-color:#263448!important;}
+[class*="st-key-desk_act_"]{background:rgba(255,255,255,.72);border:1px solid rgba(255,255,255,.95)!important;box-shadow:inset 0 1px 0 #fff,0 30px 60px -40px rgba(20,60,100,.6);transition:transform .35s cubic-bezier(.2,1.5,.4,1),box-shadow .3s;animation:udk-pop .6s cubic-bezier(.2,1.45,.4,1) backwards;border-radius:18px!important;padding:18px 20px!important;}
+html:not([data-ua-theme="light"]) [class*="st-key-desk_act_"]{background:linear-gradient(160deg,rgba(255,255,255,.14),rgba(255,255,255,.045) 45%,rgba(255,255,255,.085));border-color:rgba(255,255,255,.12)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.34),0 40px 80px -44px #000;}
+[class*="st-key-desk_act_"]:hover{transform:translateY(-3px);}
+@keyframes udk-pop{from{opacity:0;transform:translateY(30px) scale(.95);}}
+.udk-sheet,.udk-scroll{box-shadow:inset 0 1px 0 rgba(255,255,255,.34),0 30px 70px -44px #000;}
 .udk-act-top{display:flex;gap:10px;align-items:center;margin-bottom:6px;flex-wrap:wrap;}
 .udk-tag{font-size:var(--f1);font-weight:700;padding:3px 10px;border-radius:999px;background:var(--soft);color:var(--ink2);}
 .udk-tag.t-size,.udk-tag.t-exit,.udk-tag.t-earnings{background:color-mix(in srgb,var(--warn) 13%,transparent);color:var(--warn);}
 .udk-by{font-size:var(--f2);color:var(--ink3);margin-left:auto;}.udk-by b{color:var(--ink);}
-.udk-order{font-size:var(--f5);font-weight:720;letter-spacing:-.02em;line-height:1.2;margin:0 0 4px;}
+.udk-order{font-size:var(--f5);font-weight:800;font-stretch:112%;letter-spacing:-.02em;line-height:1.2;margin:0 0 4px;}
 .udk-order small{font-size:var(--f3);font-weight:500;color:var(--ink3);letter-spacing:0;}
 .udk-title{font-size:var(--f3);font-weight:650;color:var(--ink);}
 .udk-why{font-size:var(--f3);color:var(--ink2);line-height:1.55;}
 .udk-after{display:flex;gap:8px;font-size:var(--f2);margin-top:10px;color:var(--ink2);flex-wrap:wrap;}
 .udk-after{gap:4px 18px;}.udk-after b{color:var(--ink);font-weight:650;}.udk-after b.ok{color:var(--ok);}
-.udk-also{font-size:var(--f2);color:var(--ink2);line-height:1.5;margin-top:10px;padding:9px 12px;border-radius:10px;background:var(--soft);}.udk-also b{color:var(--ink);}
+.udk-also{font-size:var(--f2);color:var(--ink2);line-height:1.5;margin-top:10px;padding:9px 12px;border-radius:18px;background:var(--soft);}.udk-also b{color:var(--ink);}
 .udk-fine{font-size:var(--f2);color:var(--ink3);line-height:1.5;margin-top:8px;}
-.udk-sheet{margin:0 0 12px;border:1px solid var(--line);border-radius:14px;background:var(--card);overflow:hidden;}
+.udk-sheet{margin:0 0 12px;border:1px solid var(--line);border-radius:18px;background:var(--card);overflow:hidden;}
 .udk-sheet h3{margin:0;padding:14px 18px;font-size:var(--f4);font-weight:680;border-bottom:1px solid var(--line);}
 .udk-row{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:11px 18px;border-bottom:1px solid var(--line);}
 .udk-row b{font-weight:680;}.udk-row span{font-size:var(--f2);color:var(--ink3);}.udk-row .r{text-align:right;}
@@ -46,39 +46,24 @@ html:not([data-ua-theme="light"]) [class*="st-key-desk_act_"]{background:#101824
 .udk-ok li{padding:5px 0 5px 24px!important;position:relative;margin:0!important;}
 .udk-ok li:before{content:"";position:absolute;left:4px;top:.72em;width:9px;height:5px;border-left:2px solid var(--ok);border-bottom:2px solid var(--ok);transform:rotate(-45deg);}
 .udk-ok li.no:before{border:0;width:8px;height:2px;top:1em;background:var(--ink3);transform:none;}
-.udk-lock{margin-bottom:12px;border:1px dashed var(--line);border-radius:14px;padding:18px;background:var(--soft);}
+.udk-lock{margin-bottom:12px;border:1px dashed var(--line);border-radius:18px;padding:18px;background:var(--soft);}
 .udk-lock p{font-size:var(--f3);color:var(--ink2);line-height:1.55;}.udk-lock b{color:var(--ink);}
-.udk-scroll{margin-bottom:14px;overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--card);}
+.udk-scroll{margin-bottom:14px;overflow-x:auto;border:1px solid var(--line);border-radius:18px;background:var(--card);}
 .udk-tab{width:100%;border-collapse:collapse;font-size:var(--f2);}
 .udk-tab th{text-align:right;padding:10px 14px;color:var(--ink3);font-weight:600;border-bottom:1px solid var(--line);white-space:nowrap;}
 .udk-tab td{text-align:right;padding:11px 14px;border-bottom:1px solid var(--line);white-space:nowrap;}
 .udk-tab th:first-child,.udk-tab td:first-child{text-align:left;}.udk-tab tr:last-child td{border-bottom:0;}
 .udk-tab td small{display:block;color:var(--ink3);max-width:190px;overflow:hidden;text-overflow:ellipsis;}
 .udk-tab .up{color:var(--ok);}.udk-tab .dn{color:var(--warn);}
-.udk-size{margin-bottom:12px;border:1px solid var(--line);border-radius:14px;background:var(--card);padding:18px;}
+.udk-size{margin-bottom:12px;border:1px solid var(--line);border-radius:18px;background:var(--card);padding:18px;}
 .udk-size p{font-size:var(--f3);color:var(--ink2);line-height:1.6;}
-@media(max-width:760px){.udk-kpis{margin:0 0 10px;grid-template-columns:1fr 1fr;}.udk-kpi:nth-child(3){border-left:0;}.udk-kpi:nth-child(n+3){border-top:1px solid var(--line);}
-  .udk-kpi b{font-size:var(--f4);}.udk-by{margin-left:0;width:100%;}}
+@media(prefers-reduced-motion:reduce){[class*="st-key-desk_act_"]{animation:none;transition:none;}}
+@media(max-width:760px){.udk-by{margin-left:0;width:100%;}}
 </style>"""
 
 
 def usd(v: float) -> str:
     return f"{'−' if v < 0 else ''}${abs(v):,.0f}"
-
-
-def kpis_html(plan: dict, today: date) -> str:
-    todo = plan["orders"]
-    by = min((a["by"] for a in plan["actions"] if a["by"]), default=None)
-    if by:
-        n = (date.fromisoformat(by) - today).days
-        when = "Today" if n <= 0 else "Tomorrow" if n == 1 else ap._nice(date.fromisoformat(by))
-    else:
-        when = "None"
-    cells = [("Account value", usd(plan["total"]), ""), ("Orders your rules ask for", str(len(todo)), "is-hot" if todo else ""),
-             ("To sell", usd(sum(o["dollars"] for o in plan["orders"])), ""), ("Next deadline", when, "")]
-    return ('<div class="udk"><div class="udk-kpis">'
-            + "".join(f'<div class="udk-kpi {c}"><span>{escape(l)}</span><b>{escape(v)}</b></div>' for l, v, c in cells)
-            + "</div></div>")
 
 
 def action_html(a: dict) -> str:
@@ -99,13 +84,13 @@ def action_html(a: dict) -> str:
 
 def sheet_html(orders: List[dict], cash: float) -> str:
     if not orders:
-        return ('<div class="udk"><div class="udk-sheet"><h3>Order sheet</h3>'
-                '<div class="udk-foot">Nothing to sell. Every rule you set is met.</div></div></div>')
+        return ('<div class="udk"><div class="udk-sheet"><h3>Crash repair trades</h3>'
+                '<div class="udk-foot">None needed. You are inside your crash limit.</div></div></div>')
     rows = "".join(f'<div class="udk-row"><b>Sell {ap.fmt_shares(o["shares"])} {escape(o["ticker"])}</b>'
                    f'<b class="r">{usd(o["dollars"])}</b><span>{escape("; ".join(o["rules"]))}</span>'
                    f'<span class="r">last ${o["price"]:,.2f}</span></div>' for o in orders)
     got = sum(o["dollars"] for o in orders)
-    return (f'<div class="udk"><div class="udk-sheet"><h3>Order sheet</h3>{rows}'
+    return (f'<div class="udk"><div class="udk-sheet"><h3>Crash repair trades</h3>{rows}'
             f'<div class="udk-foot"><span>Cash after</span><b>{usd(cash + got)}</b></div></div></div>')
 
 
@@ -140,18 +125,3 @@ def table_html(positions: List[dict]) -> str:
             '<th>Value</th><th>Weight</th><th>Gain</th>' + ("<th>Exit line</th>" if lines else "")
             + '<th>Next report</th></tr></thead><tbody>'
             + "".join(rows) + "</tbody></table></div></div>")
-
-
-def size_html(ticker: str, s: dict, warn: Optional[str] = None) -> str:
-    if not s["ok"]:
-        return f'<div class="udk"><div class="udk-size"><p>{escape(s["why"])}</p></div></div>'
-    if s["shares"] <= 0:
-        return (f'<div class="udk"><div class="udk-size"><div class="udk-order">No room for {escape(ticker)}</div>'
-                f'<p>{escape(s["reason"])} leaves nothing to buy.</p></div></div>')
-    t = " · ".join(f"{k}R ${p:,.2f}" for k, p in s["targets"])
-    w = f'<div class="udk-fine">{escape(warn)}</div>' if warn else ""
-    return (f'<div class="udk"><div class="udk-size"><div class="udk-order">At most {s["shares"]:,} {escape(ticker)} '
-            f'<small>costs {usd(s["cost"])}</small></div><p>If the stop is hit you lose about <b>{usd(s["loss_at_stop"])}</b>. '
-            f'The position would be {s["weight"]:.1f}% of your account.</p>'
-            f'<div class="udk-fine">The limit that decided it: {escape(s["reason"])}. Prices that pay back 1, 2 and 3 times the risk: {t}. '
-            f'A stop can fill below its price when a stock gaps.</div>{w}</div></div>')

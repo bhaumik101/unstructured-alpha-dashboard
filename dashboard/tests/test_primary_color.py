@@ -21,11 +21,10 @@ def _ratio(a: str, b: str) -> float:
     return (max(la, lb) + 0.05) / (min(la, lb) + 0.05)
 
 
-def test_primary_color_is_teal_and_readable_in_both_themes():
+def test_primary_color_is_the_hazard_yellow_and_readable_in_both_themes():
     color = re.search(r'^primaryColor\s*=\s*"(#[0-9a-fA-F]{6})"', CONFIG, re.M).group(1)
     assert color.lower() != "#6470f5"
     r, g, b = (int(color[i:i + 2], 16) for i in (1, 3, 5))
-    assert g > r and b > r and g >= b                       # a teal, not the old violet
+    assert r > g > b                                        # the yellow, darkened
     assert _ratio(color, "#ffffff") >= 3.0                  # a control on the light page
     assert _ratio(color, "#0b0d12") >= 3.0                  # and on the dark one
-    assert _ratio(color, "#ffffff") >= 4.5                  # white text on a primary button

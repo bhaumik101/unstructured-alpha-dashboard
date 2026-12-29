@@ -41,10 +41,10 @@ def payload(frame: pd.DataFrame, *, earnings_days: Iterable = (), next_report: O
 
 
 PALETTES = {
-    "light": {"bg": "#ffffff", "ink": "#3d4a5f", "faint": "#526176", "grid": "#eef2f7", "line": "#dce3ec", "up": "#0b7d6d",
-              "down": "#c2553a", "on": "#0b6f64", "onink": "#ffffff"},
-    "dark": {"bg": "#101824", "ink": "#c3cddb", "faint": "#a8b5c7", "grid": "#182232", "line": "#263448", "up": "#4cc9b4",
-             "down": "#e8806a", "on": "#6ce5d2", "onink": "#04201c"},
+    "light": {"bg": "#ffffff", "ink": "#2c3743", "faint": "#515e6b", "grid": "#e6edf3", "line": "#c3ced8", "up": "#1c78b4",
+              "down": "#d9330f", "on": "#000000", "onink": "#ffd200"},
+    "dark": {"bg": "#0c121a", "ink": "#d3dde7", "faint": "#a6b4c2", "grid": "#18212c", "line": "#2b3643", "up": "#9fd8ff",
+             "down": "#ff7a55", "on": "#ffd200", "onink": "#000000"},
 }
 
 
@@ -67,11 +67,11 @@ def render(ticker: str, data: dict, *, height: int = 460) -> None:
 
 _HTML = """<!doctype html><meta charset="utf-8">
 <style>
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:500 13px/1.4 Inter,system-ui,sans-serif}
-#w{border:1px solid var(--line);border-radius:14px;overflow:hidden}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:500 13px/1.4 Archivo,Inter,system-ui,sans-serif}
+#w{border:1px solid var(--line);overflow:hidden}
 #top{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line);min-height:52px}
 #top b{font-size:15px}#read{color:var(--faint);font-variant-numeric:tabular-nums;flex:1;min-width:180px}
-button{font:inherit;font-weight:600;border:1px solid var(--line);background:transparent;color:var(--faint);border-radius:8px;padding:6px 10px;cursor:pointer;min-width:40px}
+button{font:inherit;font-weight:600;border:1px solid var(--line);background:transparent;color:var(--faint);padding:6px 10px;cursor:pointer;min-width:40px}
 button[aria-pressed=true]{background:var(--on);color:var(--onink);border-color:var(--on)}button:focus-visible{outline:2px solid var(--on);outline-offset:2px}
 #none{padding:40px;text-align:center;color:var(--faint)}
 </style>

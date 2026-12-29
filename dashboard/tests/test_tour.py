@@ -93,7 +93,7 @@ def test_the_card_stays_readable_in_the_light_theme():
     # the card's text colours must outrank them (seen live, 2026-11-24)
     css = tour.TOUR_CSS
     for sel in ("html body .uat-card h2.uat-h{color:#fff!important", "html body .uat-card p.uat-p{color:",
-                "html body .uat-card button.uat-next{color:#04201c!important", "html body .uat-card .uat-links a{color:"):
+                "html body .uat-card button.uat-next{color:#000000!important", "html body .uat-card .uat-links a{color:"):
         assert sel in css, sel
 
 

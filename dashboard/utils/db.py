@@ -1038,6 +1038,16 @@ desk_action_states = Table(
     Column("updated_at", String(32), nullable=False),
 )
 
+# The account's crash number, one row a day it was worked out (utils/crash_test.py).
+crash_numbers = Table(
+    "crash_numbers", metadata,
+    Column("user_id", Integer, ForeignKey("users.id", ondelete="CASCADE"), primary_key=True),
+    Column("day",     String(10), primary_key=True),
+    Column("loss",    Float, nullable=False),
+    Column("total",   Float, nullable=False),
+    Column("crash",   String(8), nullable=False),
+)
+
 # Investor Pro: the morning action email. Opt-in, and once per action.
 desk_alert_optin = Table(
     "desk_alert_optin", metadata,

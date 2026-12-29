@@ -19,7 +19,7 @@ _FUND_WORDS = re.compile(r"\b(ETF|ETN|FUND|INDEX|TRUST SERIES|ISHARES|VANGUARD|S
 SAMPLE_VALUE = 50_000
 # (ticker, share of the account, what the sample "paid" relative to the last close)
 SAMPLE: Tuple[Tuple[str, float, float], ...] = (
-    ("NVDA", 0.31, 0.62), ("VOO", 0.22, 0.80), ("VTI", 0.12, 0.84), ("AAPL", 0.13, 0.78),
+    ("NVDA", 0.31, 0.62), ("SPY", 0.22, 0.80), ("VTI", 0.12, 0.84), ("AAPL", 0.13, 0.78),
     ("NKE", 0.09, 1.24), ("JPM", 0.08, 0.71),
 )
 
@@ -97,6 +97,15 @@ def price_positions(rows: Iterable[dict], frames: Dict[str, pd.DataFrame],
         fund = r["is_fund"] if r.get("is_fund") is not None else is_fund(t, name)
         out.append({**r, "ticker": t, "shares": shares, "price": price, "name": name, "is_fund": bool(fund)})
     return out
+
+
+def hand_over(holdings: Iterable[dict]) -> None:
+    """Put another page's percentages on the crash test. The reader sets the account size there."""
+    st.session_state.update(
+        desk_rows=[{"ticker": h["ticker"], "weight_pct": h["weight_pct"], "shares": None, "cost_basis": None, "is_fund": None}
+                   for h in holdings], desk_cash=0.0, desk_source="link")
+    for k in ("crash_state", "crash_init", "desk_ticket"):
+        st.session_state.pop(k, None)
 
 
 def sample_positions(frames: Dict[str, pd.DataFrame]) -> List[dict]:

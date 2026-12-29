@@ -168,17 +168,6 @@ def test_the_exchange_calendar(d, trading):
     assert ap.is_trading_day(d) is trading
 
 
-def test_a_new_trade_is_sized_by_whichever_limit_binds():
-    s = ap.size_trade(100_000, 50, 45, R)
-    assert (s["shares"], s["limit"], s["loss_at_stop"]) == (200, "risk", 1000)
-    assert ap.size_trade(100_000, 50, 49.5, R)["limit"] == "size"
-    assert ap.size_trade(100_000, 50, 49.5, R)["shares"] == 400
-    assert ap.size_trade(100_000, 50, 49.5, R, held_value=20_000)["shares"] == 0
-    assert ap.size_trade(100_000, 50, 45, R, cash=1000)["shares"] == 20
-    assert not ap.size_trade(100_000, 50, 55, R)["ok"] and not ap.size_trade(0, 50, 45, R)["ok"]
-    assert s["targets"][1] == (2, 60)
-
-
 def test_rules_survive_a_round_trip_and_bad_input():
     assert ap.rules_from_dict(ap.rules_to_dict(ap.PRESETS["Careful"])) == ap.PRESETS["Careful"]
     r = ap.rules_from_dict({"max_position_pct": "nope", "max_event_loss_pct": 900, "junk": 1})

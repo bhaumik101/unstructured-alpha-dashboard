@@ -202,6 +202,13 @@ def test_the_remapper_covers_the_colours_pages_actually_emit():
     # per-site treatment (the "Analyze ticker" CTA measured 1.08:1 in light for
     # exactly this reason) and belong to the component phase, not to a colour map.
     emitted.pop("#FFFFFF", None)
+    # The lab's black and yellow are written in stylesheets that carry their own light rule
+    # beside them (or sit on black in both themes), never as inline text to remap.
+    for lab in ("#000000", "#FFD200"):
+        inline = [p.name for p in list(root.glob("pages/*.py")) + list(root.glob("utils/*.py"))
+                  if p.name != "header.py" and re.search(rf"style=[^>]{{0,200}}[^-]color:\s*{lab}", p.read_text(encoding="utf-8"), re.I)]
+        assert not inline, f"{lab} as inline text in {inline}"
+        emitted.pop(lab, None)
     # Only the ones emitted enough to matter; a single decorative use is noise.
     heavy = {h: n for h, n in emitted.items() if n >= 10}
     unmapped = {h: n for h, n in heavy.items() if h not in mapped}

@@ -89,10 +89,14 @@ def _build_runtime() -> str:
     if(q==='light'||q==='dark'){ try{ localStorage.setItem('ua-theme',q); }catch(e){} }
     var t=q;
     if(!t){ try{ t=localStorage.getItem('ua-theme'); }catch(e){} }
-    /* Light is the default since 2026-09-14: advisers print and screen-share. */
-    if(t!=='dark'){ document.documentElement.setAttribute('data-ua-theme','light'); }
+    /* Dark glass is the default since 2026-12-29, like the landing; a stored choice still wins. */
+    if(t==='light'){ document.documentElement.setAttribute('data-ua-theme','light'); }
     else { document.documentElement.removeAttribute('data-ua-theme'); }
   }catch(e){}
+  /* The home page sends anyone who has used the app straight here (unstructured-alpha-web/proxy.ts).
+     The cookie says "has been here" and nothing else; ua_remember_token is what signs them in. */
+  try{ if(/(^|\.)unstructuredalpha\.com$/.test(location.hostname)){
+    document.cookie='ua_app=1; domain=.unstructuredalpha.com; path=/; max-age=31536000; SameSite=Lax; Secure'; } }catch(e){}
   /* ── Reopen the portfolio you last measured ───────────────────────────
      A visitor measured a portfolio, closed the tab, and came back a week
      later to an empty form and the same typing again. That is the retention
@@ -552,23 +556,23 @@ def _build_splash() -> str:
 /* A skeleton of the page that is coming -- nav, title, a summary, a table --
    so the first paint already has the report's shape. Grey blocks only: no
    figures, and no progress percentage, because nothing has been measured yet. */
-#ua-boot-splash{position:fixed;inset:0;z-index:2147483647;background:#080d14;
+#ua-boot-splash{position:fixed;inset:0;z-index:2147483647;background:#05070c;
   transition:opacity .3s ease;overflow:hidden;
   font-family:Inter,"SF Pro Text","Segoe UI",system-ui,-apple-system,sans-serif;}
 #ua-boot-splash.ua-hide{opacity:0;pointer-events:none;}
-#ua-boot-splash .ua-boot-nav{height:52px;background:#0b111a;border-bottom:1px solid #1c2738;
+#ua-boot-splash .ua-boot-nav{height:52px;background:#05070c;border-bottom:1px solid #1c2733;
   display:flex;align-items:center;padding:0 max(16px,calc((100vw - 1200px)/2 + 16px));}
 #ua-boot-splash .ua-boot-mark{color:#f3f6fa;font-size:.82rem;font-weight:800;letter-spacing:.01em;}
-#ua-boot-splash .ua-boot-mark span{color:#d8b66a;}
+#ua-boot-splash .ua-boot-mark span{color:#ffd200;}
 #ua-boot-splash .ua-boot-page{max-width:1200px;margin:0 auto;padding:56px 16px 0;box-sizing:border-box;}
-#ua-boot-splash .ua-sk{display:block;border-radius:6px;background:#162131;}
+#ua-boot-splash .ua-sk{display:block;background:#182029;}
 #ua-boot-splash .ua-sk-title{width:min(340px,70%);height:26px;}
 #ua-boot-splash .ua-sk-meta{width:min(460px,85%);height:12px;margin-top:12px;}
 #ua-boot-splash .ua-sk-line{width:min(720px,95%);height:14px;margin-top:28px;}
 #ua-boot-splash .ua-sk-short{width:min(480px,70%);margin-top:10px;}
-#ua-boot-splash .ua-boot-card{margin-top:28px;border:1px solid #1c2738;border-radius:14px;padding:6px 20px;}
+#ua-boot-splash .ua-boot-card{margin-top:28px;border:1px solid #2b3643;padding:6px 20px;}
 #ua-boot-splash .ua-boot-row{display:grid;grid-template-columns:1.3fr 1.6fr 64px 110px;gap:16px;align-items:center;
-  padding:16px 0;border-top:1px solid #1c2738;}
+  padding:16px 0;border-top:1px solid #2b3643;}
 #ua-boot-splash .ua-boot-row:first-child{border-top:0;}
 #ua-boot-splash .ua-boot-row .ua-sk{height:12px;}
 #ua-boot-splash .ua-boot-row .ua-sk-bar{height:8px;}
@@ -580,10 +584,10 @@ def _build_splash() -> str:
   #ua-boot-splash .ua-boot-row .ua-sk-bar,#ua-boot-splash .ua-boot-row .ua-sk:last-child{display:none;}}
 /* Light theme: the splash is the very first thing painted, so it wears the
    same ground the page will (--p-bg), or a light visitor gets a dark flash. */
-html[data-ua-theme="light"] #ua-boot-splash{background:#f5f7fa;}
-html[data-ua-theme="light"] #ua-boot-splash .ua-sk{background:#e4e9f0;}
+html[data-ua-theme="light"] #ua-boot-splash{background:#e6edf3;}
+html[data-ua-theme="light"] #ua-boot-splash .ua-sk{background:#d3dee7;}
 html[data-ua-theme="light"] #ua-boot-splash .ua-boot-card,
-html[data-ua-theme="light"] #ua-boot-splash .ua-boot-row{border-color:#dce3ec;}
+html[data-ua-theme="light"] #ua-boot-splash .ua-boot-row{border-color:#cfd3d1;}
 html[data-ua-theme="light"] #ua-boot-splash .ua-boot-sub{color:#526176;}
 </style>
 <script>

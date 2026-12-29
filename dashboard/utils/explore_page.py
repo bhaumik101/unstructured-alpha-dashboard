@@ -214,7 +214,7 @@ def explore_page_html(stocks: Iterable[dict], base_url: str, app_url: str,
         'times the size of the move you chose — so it scales in a straight line, and the slider stops '
         f'at three times the standard move.{carry_note} Nothing here is a recommendation to buy, sell '
         'or hold any security.</p>'
-        f'<div class="actions"><a class="btn btn-primary" href="{escape(app_link(app_url, "/scenarios", canonical))}">Try a move on a '
+        f'<div class="actions"><a class="btn btn-primary" href="{escape(app_link(app_url, "/desk", canonical))}">Crash-test a '
         'whole portfolio</a><a class="btn btn-secondary" href="/scenario">Move several at once</a><a class="btn btn-secondary" href="/forces">Every economic force</a></div>'
         f'<script type="application/json" id="xp-data">{payload}</script>'
         + progress_script() + mark_on("xp-move", "input", "explore")

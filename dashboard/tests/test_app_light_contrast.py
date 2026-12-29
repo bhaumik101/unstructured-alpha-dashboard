@@ -43,8 +43,8 @@ def test_the_walk_forward_charts_sit_inside_the_themed_wrapper():
 
 
 def test_record_page_footer_links_are_readable_in_both_themes():
-    assert ".rp-foot a{color:var(--ux-teal,#6ce5d2);}" in rp.RECORD_CSS
-    assert 'html[data-ua-theme="light"] .rp-foot a{color:#0b6f64;}' in rp.RECORD_CSS
+    assert ".rp-foot a{color:var(--ux-teal,#ffd200);}" in rp.RECORD_CSS
+    assert 'html[data-ua-theme="light"] .rp-foot a{color:#000000;}' in rp.RECORD_CSS
 
 
 def test_the_integrity_callout_follows_the_theme():

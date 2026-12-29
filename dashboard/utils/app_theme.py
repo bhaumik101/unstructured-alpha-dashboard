@@ -46,19 +46,21 @@ from pathlib import Path
 # The brand system (2026-11 redesign), shared with landing.css: near-black
 # canvas and nav, one teal action colour (darker on light so white text clears
 # 4.5:1), gold only for the wordmark and small brand details.
+# Glass at night (2026-12-29), shared with the landing: ink ground lit by ice, heat and gold.
+# Gold is a fill for the thing to press, never text on white (1.4:1).
 _LIGHT = {
-    "bg": "#f5f7fa", "surface": "#ffffff", "subtle": "#eef2f7",
-    "ink": "#152033", "ink2": "#3d4a5f", "ink3": "#526176", "line": "#dce3ec",
-    "accent": "#0b6f64", "accent-hover": "#095c53", "accent-ink": "#ffffff",
-    "bright": "#d8b66a", "bright-ink": "#152033",
-    "navy": "#0b111a", "navy2": "#101824", "sky": "#e7f5f2", "sand": "#f7f3ea",
+    "bg": "#e6edf3", "surface": "#ffffff", "subtle": "#f0f5f9",
+    "ink": "#05070c", "ink2": "#2c3743", "ink3": "#515e6b", "line": "#c3ced8",
+    "accent": "#05070c", "accent-hover": "#1c2733", "accent-ink": "#ffd200",
+    "bright": "#ffd200", "bright-ink": "#000000",
+    "navy": "#05070c", "navy2": "#141c26", "sky": "#d9effe", "sand": "#fff3b0",
 }
 _DARK = {
-    "bg": "#080d14", "surface": "#101824", "subtle": "#162131",
-    "ink": "#f3f6fa", "ink2": "#c3cddb", "ink3": "#a8b5c7", "line": "#263448",
-    "accent": "#6ce5d2", "accent-hover": "#8debdd", "accent-ink": "#04201c",
-    "bright": "#d8b66a", "bright-ink": "#152033",
-    "navy": "#0b111a", "navy2": "#101824", "sky": "#11262a", "sand": "#151a22",
+    "bg": "#05070c", "surface": "#10161f", "subtle": "#182029",
+    "ink": "#ffffff", "ink2": "#d3dde7", "ink3": "#a6b4c2", "line": "#2b3643",
+    "accent": "#ffd200", "accent-hover": "#ffe04d", "accent-ink": "#000000",
+    "bright": "#ffd200", "bright-ink": "#000000",
+    "navy": "#05070c", "navy2": "#141c26", "sky": "#13283a", "sand": "#2b2710",
 }
 
 # One identity colour per economic force, used on the landing page's icons and
@@ -73,7 +75,7 @@ _TYPE = {
     "t-xs": ".75rem", "t-sm": ".82rem", "t-base": ".94rem",
     "t-md": "1.06rem", "t-lg": "1.3rem", "t-xl": "2.1rem",
 }
-_RADII = {"r-sm": "8px", "r-btn": "10px", "r": "12px", "r-lg": "18px", "r-pill": "999px"}
+_RADII = {"r-sm": "10px", "r-btn": "14px", "r": "18px", "r-lg": "24px", "r-pill": "999px"}
 
 
 
@@ -102,7 +104,8 @@ def _twin(css: str) -> str:
     return re.sub(r"([^{}]*@@[^{}]*)\{", sel, css)
 
 
-GLASS_CSS = _twin(r"""/* ── the glass command bar (2026-11) ─────────────────────────────────────
+GLASS_CSS = _twin(r"""@font-face{font-family:Archivo;src:url(/app/static/fonts/archivo.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap;}
+/* ── the glass command bar (2026-11) ─────────────────────────────────────
    One object instead of a flat strip with two stray buttons floating above
    it: a frosted navy bar with a hairline edge, a faint blueprint grid at
    both ends, a teal-to-gold light rail along the bottom that a glint runs
@@ -114,8 +117,8 @@ GLASS_CSS = _twin(r"""/* ── the glass command bar (2026-11) ─────�
   background-color:var(--p-navy)!important;
   background-image:
     linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,0) 55%),
-    radial-gradient(520px 150px at 6% -70%,rgba(108,229,210,.20),transparent 70%),
-    radial-gradient(440px 150px at 98% 170%,rgba(216,182,106,.13),transparent 70%)!important;
+    radial-gradient(520px 150px at 6% -70%,rgba(255,210,0,.20),transparent 70%),
+    radial-gradient(440px 150px at 98% 170%,rgba(255,210,0,.13),transparent 70%)!important;
   border:1px solid rgba(148,180,210,.17)!important;border-radius:16px!important;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 26px 50px -30px rgba(0,0,0,.9),0 0 0 1px rgba(8,13,20,.55)!important;
   backdrop-filter:blur(16px) saturate(150%)!important;-webkit-backdrop-filter:blur(16px) saturate(150%)!important;
@@ -123,8 +126,8 @@ GLASS_CSS = _twin(r"""/* ── the glass command bar (2026-11) ─────�
 }
 @@ .ua-topnav::before{
   content:"";position:absolute;inset:0;border-radius:inherit;z-index:-1;pointer-events:none;
-  background-image:linear-gradient(rgba(108,229,210,.075) 1px,transparent 1px),
-    linear-gradient(90deg,rgba(108,229,210,.075) 1px,transparent 1px);
+  background-image:linear-gradient(rgba(255,210,0,.075) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(255,210,0,.075) 1px,transparent 1px);
   background-size:16px 16px;background-position:-1px -1px;
   -webkit-mask-image:linear-gradient(90deg,#000,transparent 20%,transparent 72%,#000);
   mask-image:linear-gradient(90deg,#000,transparent 20%,transparent 72%,#000);
@@ -132,8 +135,8 @@ GLASS_CSS = _twin(r"""/* ── the glass command bar (2026-11) ─────�
 @@ .ua-topnav::after{
   content:"";position:absolute;left:20px;right:20px;bottom:-1px;height:1px;pointer-events:none;
   background:linear-gradient(90deg,transparent,#fff,transparent) -140px 0/140px 1px no-repeat,
-    linear-gradient(90deg,transparent,rgba(108,229,210,.85) 22%,rgba(216,182,106,.75) 78%,transparent);
-  filter:drop-shadow(0 0 5px rgba(108,229,210,.55));
+    linear-gradient(90deg,transparent,rgba(255,210,0,.85) 22%,rgba(255,210,0,.75) 78%,transparent);
+  filter:drop-shadow(0 0 5px rgba(255,210,0,.55));
   animation:ua-rail-glint 2.8s cubic-bezier(.3,.6,.2,1) .5s 1 both;
 }
 @keyframes ua-rail-glint{from{background-position:-140px 0,0 0}to{background-position:calc(100% + 140px) 0,0 0}}
@@ -146,17 +149,17 @@ GLASS_CSS = _twin(r"""/* ── the glass command bar (2026-11) ─────�
   box-shadow:inset 0 1px 0 rgba(255,255,255,.12)!important;
   transition:border-color .2s ease,box-shadow .2s ease,color .2s ease!important;
 }
-@@ .ua-topnav .ua-theme-toggle:hover{color:#fff!important;border-color:rgba(108,229,210,.6)!important;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 0 18px -6px rgba(108,229,210,.6)!important;}
+@@ .ua-topnav .ua-theme-toggle:hover{color:#fff!important;border-color:rgba(255,210,0,.6)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 0 18px -6px rgba(255,210,0,.6)!important;}
 @@ .ua-topnav .ua-tnav-upgrade,
 @@ .ua-topnav .ua-tnav-admin{
-  height:32px!important;border-radius:10px!important;color:#f1d896!important;
-  background:linear-gradient(180deg,rgba(216,182,106,.24),rgba(216,182,106,.05))!important;
-  border:1px solid rgba(216,182,106,.5)!important;
-  box-shadow:inset 0 1px 0 rgba(255,236,190,.22),0 6px 18px -12px rgba(216,182,106,.6)!important;
+  height:32px!important;border-radius:10px!important;color:#ffd200!important;
+  background:linear-gradient(180deg,rgba(255,210,0,.24),rgba(255,210,0,.05))!important;
+  border:1px solid rgba(255,210,0,.5)!important;
+  box-shadow:inset 0 1px 0 rgba(255,236,190,.22),0 6px 18px -12px rgba(255,210,0,.6)!important;
 }
 @@ .ua-topnav .ua-tnav-upgrade:hover{color:#fff4d6!important;border-color:rgba(232,199,120,.85)!important;
-  box-shadow:inset 0 1px 0 rgba(255,236,190,.3),0 0 22px -6px rgba(216,182,106,.75)!important;}
+  box-shadow:inset 0 1px 0 rgba(255,236,190,.3),0 0 22px -6px rgba(255,210,0,.75)!important;}
 
 /* the account row: glass chips of one height */
 @@ .st-key-ua_account_row button[data-testid="stBaseButton-secondary"],
@@ -173,11 +176,11 @@ GLASS_CSS = _twin(r"""/* ── the glass command bar (2026-11) ─────�
 }
 @@ .st-key-ua_account_row button[data-testid="stBaseButton-secondary"]:hover,
 @@ .st-key-ua_account_row button[data-testid="stPopoverButton"]:hover{
-  border-color:rgba(108,229,210,.6)!important;transform:translateY(-1px);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 0 0 3px rgba(108,229,210,.10),0 0 22px -6px rgba(108,229,210,.55)!important;
+  border-color:rgba(255,210,0,.6)!important;transform:translateY(-1px);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 0 0 3px rgba(255,210,0,.10),0 0 22px -6px rgba(255,210,0,.55)!important;
 }
 @@ .st-key-ua_account_row button:active{transform:translateY(0) scale(.97)!important;}
-@@ .st-key-ua_account_row button:focus-visible{outline:2px solid #6ce5d2!important;outline-offset:2px!important;}
+@@ .st-key-ua_account_row button:focus-visible{outline:2px solid #ffd200!important;outline-offset:2px!important;}
 @@ .st-key-ua_account_row button p,
 @@ .st-key-ua_account_row button svg{color:inherit!important;font-size:var(--p-t-sm)!important;font-weight:650!important;}
 
@@ -186,7 +189,7 @@ GLASS_CSS = _twin(r"""/* ── the glass command bar (2026-11) ─────�
 @@ .st-key-ua_account_row [class*="st-key-ua_bell_"] [data-testid="stIconMaterial"]{
   font-size:var(--p-t-lg)!important;color:rgba(238,243,250,.78)!important;transform-origin:50% 10%;}
 @@ .st-key-ua_account_row .st-key-ua_bell_unread [data-testid="stIconMaterial"]{
-  color:#6ce5d2!important;animation:ua-bell-ring 1.1s ease .7s 1 both;}
+  color:#ffd200!important;animation:ua-bell-ring 1.1s ease .7s 1 both;}
 @@ .st-key-ua_account_row [class*="st-key-ua_bell_"] button{width:44px!important;position:relative!important;}
 @@ .st-key-ua_account_row [class*="st-key-ua_bell_"] button p{font-size:0!important;margin:0!important;position:static!important;}
 @@ .st-key-ua_account_row [class*="st-key-ua_bell_"] button,
@@ -194,21 +197,21 @@ GLASS_CSS = _twin(r"""/* ── the glass command bar (2026-11) ─────�
 @@ .st-key-ua_account_row .st-key-ua_bell_unread button p strong{
   position:absolute;top:-7px;right:-8px;margin:0!important;display:block;
   min-width:20px;padding:1px 6px!important;border-radius:999px;text-align:center;line-height:1.35!important;
-  font-size:var(--p-t-xs)!important;font-weight:800!important;color:#04201c!important;
-  background:linear-gradient(135deg,#6ce5d2,#a6f1e5);
-  box-shadow:0 0 0 2px rgba(8,13,20,.85),0 0 14px -2px rgba(108,229,210,.85);
+  font-size:var(--p-t-xs)!important;font-weight:800!important;color:#000000!important;
+  background:linear-gradient(135deg,#ffd200,#ffe680);
+  box-shadow:0 0 0 2px rgba(8,13,20,.85),0 0 14px -2px rgba(255,210,0,.85);
   animation:ua-pill-breathe 3.2s ease-in-out 1.8s infinite;
 }
 @keyframes ua-bell-ring{0%,100%{transform:none}20%{transform:rotate(-14deg)}40%{transform:rotate(11deg)}60%{transform:rotate(-7deg)}80%{transform:rotate(3deg)}}
-@keyframes ua-pill-breathe{0%,100%{box-shadow:0 0 0 2px rgba(8,13,20,.85),0 0 10px -3px rgba(108,229,210,.6)}50%{box-shadow:0 0 0 2px rgba(8,13,20,.85),0 0 18px 0 rgba(108,229,210,.9)}}
+@keyframes ua-pill-breathe{0%,100%{box-shadow:0 0 0 2px rgba(8,13,20,.85),0 0 10px -3px rgba(255,210,0,.6)}50%{box-shadow:0 0 0 2px rgba(8,13,20,.85),0 0 18px 0 rgba(255,210,0,.9)}}
 
 /* the account chip: a gradient-ringed avatar with the name's initial */
 @@ .st-key-ua_account_row button[data-testid="stPopoverButton"]{padding:0 10px 0 5px!important;max-width:112px!important;}
 @@ .st-key-ua_account_row button[data-testid="stPopoverButton"]::before{
   content:var(--ua-initial,none) / "";flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;
-  font-size:var(--p-t-xs);font-weight:800;color:#04201c;
-  background:conic-gradient(from 210deg,#6ce5d2,#d8b66a,#6ce5d2);
-  box-shadow:0 0 0 2px rgba(8,13,20,.9),0 0 14px -3px rgba(108,229,210,.65);
+  font-size:var(--p-t-xs);font-weight:800;color:#000000;
+  background:conic-gradient(from 210deg,#ffd200,#ffd200,#ffd200);
+  box-shadow:0 0 0 2px rgba(8,13,20,.9),0 0 14px -3px rgba(255,210,0,.65);
 }
 @@ .st-key-ua_account_row button[data-testid="stPopoverButton"] p{
   max-width:52px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
@@ -224,7 +227,7 @@ html[data-ua-theme="light"] .st-key-ua_account_row button[data-testid="stPopover
 html[data-ua-theme="light"] .st-key-ua_account_row [class*="st-key-ua_bell_"] [data-testid="stIconMaterial"]{color:var(--p-ink3)!important;}
 html[data-ua-theme="light"] .st-key-ua_account_row .st-key-ua_bell_unread [data-testid="stIconMaterial"]{color:var(--p-accent)!important;}
 html[data-ua-theme="light"] .st-key-ua_account_row button:hover{border-color:var(--p-accent)!important;
-  box-shadow:inset 0 1px 0 #fff,0 0 0 3px rgba(11,111,100,.10)!important;}
+  box-shadow:inset 0 1px 0 #fff,0 0 0 3px rgba(0,0,0,.10)!important;}
 
 /* ── docked: inside the bar wherever it has room ─────────────────────────
    Measured: at >=1320px the links end 197px short of the bar's controls; in
@@ -242,7 +245,7 @@ html[data-ua-theme="light"] .st-key-ua_account_row button:hover{border-color:var
     box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 8px 22px -12px rgba(0,0,0,.8)!important;}
   html[data-ua-theme="light"] .st-key-ua_account_row button[data-testid="stPopoverButton"] *{color:#eef3f9!important;}
   html[data-ua-theme="light"] .st-key-ua_account_row [class*="st-key-ua_bell_"] [data-testid="stIconMaterial"]{color:rgba(238,243,250,.78)!important;}
-  html[data-ua-theme="light"] .st-key-ua_account_row .st-key-ua_bell_unread [data-testid="stIconMaterial"]{color:#6ce5d2!important;}
+  html[data-ua-theme="light"] .st-key-ua_account_row .st-key-ua_bell_unread [data-testid="stIconMaterial"]{color:#ffd200!important;}
 }
 /* Signed in at >=1320px the theme toggle drops its word too, so the bar's
    links keep a clear gap from its controls. */
@@ -256,6 +259,40 @@ html[data-ua-theme="light"] .st-key-ua_account_row button:hover{border-color:var
   @@ .st-key-ua_account_row button p strong{animation:none!important;}
   @@ .st-key-ua_account_row button{transition:none!important;}
 }
+
+/* ── glass at night (2026-12-29): lit ground, panes that catch it, gold to press ── */
+@@ .stApp h1,@@ .stApp h2,@@ .stApp h3,@@ .stApp button p,@@ .stApp a p{font-family:Archivo,Inter,sans-serif!important;}
+@@ .stApp h1{font-stretch:118%;font-weight:800!important;} @@ .stApp h2{font-stretch:108%;font-weight:780!important;}
+@@ .ua-phero .ua-phero-eyebrow{display:none!important;}
+html:not([data-ua-theme="light"]) .stApp [data-testid="stAppViewContainer"]{
+  background:radial-gradient(60vw 60vw at -8% 4%,rgba(20,92,150,.42),transparent 62%),radial-gradient(56vw 56vw at 108% 34%,rgba(150,46,12,.36),transparent 62%),
+    radial-gradient(52vw 52vw at 40% 112%,rgba(130,98,0,.30),transparent 62%),#05070c!important;}
+html[data-ua-theme="light"] .stApp [data-testid="stAppViewContainer"]{
+  background:radial-gradient(60vw 60vw at -8% 4%,rgba(120,196,250,.5),transparent 62%),radial-gradient(56vw 56vw at 108% 34%,rgba(255,170,130,.42),transparent 62%),
+    radial-gradient(52vw 52vw at 40% 112%,rgba(255,222,90,.42),transparent 62%),#e6edf3!important;}
+@@ .ua-topnav .ua-tnav-upgrade,@@ .ua-topnav .ua-tnav-admin{background:linear-gradient(180deg,#ffe662,#ffc900)!important;color:#000!important;border:0!important;
+  font-weight:750!important;box-shadow:0 0 26px -4px rgba(255,205,0,.85),inset 0 1px 0 #fff!important;}
+@@ .ua-topnav .ua-tnav-upgrade:hover{color:#000!important;box-shadow:0 0 40px 0 rgba(255,205,0,.9),inset 0 1px 0 #fff!important;}
+@@ .stApp [data-testid="stMain"] [data-testid="stVerticalBlock"] [data-testid="stBaseButton-primary"],@@ .stApp [data-testid="stMain"] [data-testid="stVerticalBlock"] [data-testid="stBaseLinkButton-primary"],@@ .stApp [data-testid="stMain"] [data-testid="stVerticalBlock"] [data-testid="stBaseButton-primaryFormSubmit"]{
+  background:linear-gradient(180deg,#ffe662,#ffc900)!important;color:#000!important;border:0!important;border-radius:14px!important;
+  box-shadow:0 0 34px -6px rgba(255,205,0,.85),inset 0 1px 0 #fff,inset 0 -3px 8px rgba(190,110,0,.32)!important;
+  transition:transform .3s cubic-bezier(.2,1.5,.4,1),box-shadow .25s!important;}
+@@ .stApp [data-testid="stMain"] [data-testid="stVerticalBlock"] [data-testid="stBaseButton-primary"] *,@@ .stApp [data-testid="stMain"] [data-testid="stVerticalBlock"] [data-testid="stBaseLinkButton-primary"] *,@@ .stApp [data-testid="stMain"] [data-testid="stVerticalBlock"] [data-testid="stBaseButton-primaryFormSubmit"] *{color:#000!important;font-weight:750!important;}
+@@ .stApp [data-testid="stMain"] [data-testid="stVerticalBlock"] [data-testid="stBaseButton-primary"]:hover,@@ .stApp [data-testid="stMain"] [data-testid="stVerticalBlock"] [data-testid="stBaseLinkButton-primary"]:hover,@@ .stApp [data-testid="stMain"] [data-testid="stVerticalBlock"] [data-testid="stBaseButton-primaryFormSubmit"]:hover{
+  transform:translateY(-2px) scale(1.02);box-shadow:0 0 62px -2px rgba(255,205,0,.95),inset 0 1px 0 #fff!important;}
+@@ .stApp [data-testid="stMain"] [data-testid="stBaseButton-secondary"],@@ .stApp [data-testid="stMain"] [data-testid="stBaseLinkButton-secondary"],@@ .stApp [data-testid="stMain"] [data-testid="stBaseButton-secondaryFormSubmit"]{
+  border:1px solid rgba(255,255,255,.16)!important;border-radius:14px!important;color:#fff!important;
+  background:linear-gradient(160deg,rgba(255,255,255,.17),rgba(255,255,255,.05) 50%,rgba(255,255,255,.1))!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.34),0 12px 30px -18px #000!important;
+  backdrop-filter:blur(12px) saturate(150%);-webkit-backdrop-filter:blur(12px) saturate(150%);transition:transform .3s cubic-bezier(.2,1.5,.4,1),box-shadow .25s,border-color .25s!important;}
+html[data-ua-theme="light"] .stApp [data-testid="stMain"] [data-testid="stBaseButton-secondary"],html[data-ua-theme="light"] .stApp [data-testid="stMain"] [data-testid="stBaseLinkButton-secondary"],html[data-ua-theme="light"] .stApp [data-testid="stMain"] [data-testid="stBaseButton-secondaryFormSubmit"]{
+  color:#05070c!important;border-color:rgba(255,255,255,.9)!important;background:linear-gradient(160deg,rgba(255,255,255,.95),rgba(255,255,255,.6))!important;
+  box-shadow:inset 0 1px 0 #fff,0 12px 30px -16px rgba(20,60,100,.5)!important;}
+@@ .stApp [data-testid="stMain"] [data-testid="stBaseButton-secondary"]:hover,@@ .stApp [data-testid="stMain"] [data-testid="stBaseLinkButton-secondary"]:hover,@@ .stApp [data-testid="stMain"] [data-testid="stBaseButton-secondaryFormSubmit"]:hover{
+  transform:translateY(-2px);border-color:rgba(120,200,250,.9)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 0 34px -4px rgba(120,200,250,.8)!important;}
+@@ .stApp [data-testid="stMain"] [data-baseweb="tab-highlight"]{background:#ffc900!important;height:3px!important;}
+@@ .stApp [data-testid="stMain"] button:active{transform:scale(.97)!important;}
+@media (prefers-reduced-motion:reduce){@@ .stApp [data-testid="stMain"] button{transition:none!important;transform:none!important;}}
 
 /* ── full width on desktop ───────────────────────────────────────────────
    The page used to stop at 1200px and leave dark bands either side on any
@@ -278,15 +315,15 @@ html[data-ua-theme="light"] .st-key-ua_account_row button:hover{border-color:var
 @@ .udb-tiles .udb-v{font-size:var(--p-t-lg)!important;grid-row:span 2;}
 @@ .udb-tiles .udb-l{margin:0!important;font-size:var(--p-t-sm)!important;color:var(--p-ink)!important;}
 @@ .udb-tiles .udb-d{margin:0!important;}
-@@ .udb-tiles a.udb-tile:hover{background:rgba(108,229,210,.06)!important;}
+@@ .udb-tiles a.udb-tile:hover{background:rgba(255,210,0,.06)!important;}
 
 @@ .stApp .st-key-uar_build{position:relative;isolation:isolate;padding:26px 28px 22px;border-radius:20px;
   border:1px solid rgba(148,180,210,.18);
   background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.012)),var(--p-surface);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 30px 60px -36px rgba(0,0,0,.85);}
 @@ .stApp .st-key-uar_build::before{content:"";position:absolute;inset:0;border-radius:inherit;z-index:-1;pointer-events:none;
-  background:radial-gradient(560px 220px at 0% 0%,rgba(108,229,210,.13),transparent 70%),
-    radial-gradient(420px 200px at 100% 100%,rgba(216,182,106,.08),transparent 70%);}
+  background:radial-gradient(560px 220px at 0% 0%,rgba(255,210,0,.13),transparent 70%),
+    radial-gradient(420px 200px at 100% 100%,rgba(255,210,0,.08),transparent 70%);}
 @@ .stApp .st-key-uar_build h2{margin-top:0!important;padding-top:0!important;}
 @@ .stApp .st-key-uar_build h3,
 @@ .stApp .st-key-uar_explore h3{display:flex;align-items:center;gap:12px;margin:18px 0 6px!important;padding:0!important;
@@ -297,8 +334,8 @@ html[data-ua-theme="light"] .st-key-ua_account_row button:hover{border-color:var
   background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.02))!important;
   border:1px solid rgba(148,180,210,.2)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.08)!important;
   transition:border-color .2s ease,box-shadow .2s ease,transform .18s ease!important;}
-@@ .stApp .st-key-uar_build [class*="st-key-uar_sample_"] button:hover{border-color:rgba(108,229,210,.6)!important;transform:translateY(-1px);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 0 22px -8px rgba(108,229,210,.6)!important;}
+@@ .stApp .st-key-uar_build [class*="st-key-uar_sample_"] button:hover{border-color:rgba(255,210,0,.6)!important;transform:translateY(-1px);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 0 22px -8px rgba(255,210,0,.6)!important;}
 @@ .stApp .st-key-uar_build [class*="st-key-uar_sample_"] button p{font-weight:650!important;}
 
 @@ .stApp .st-key-uar_explore{margin-top:14px;}
@@ -309,14 +346,14 @@ html[data-ua-theme="light"] .st-key-ua_account_row button:hover{border-color:var
 @@ .stApp .st-key-uar_explore [data-testid="stTab"] > div:not([data-testid="stMarkdownContainer"]){display:none!important;}
 @@ .stApp .st-key-uar_explore [role="tablist"]::after,
 @@ .stApp .st-key-uar_explore [role="tablist"]::before{display:none!important;}
-@@ .stApp .st-key-uar_explore [data-testid="stTab"][aria-selected="true"]{background:rgba(108,229,210,.12)!important;
-  box-shadow:inset 0 0 0 1px rgba(108,229,210,.45);}
+@@ .stApp .st-key-uar_explore [data-testid="stTab"][aria-selected="true"]{background:rgba(255,210,0,.12)!important;
+  box-shadow:inset 0 0 0 1px rgba(255,210,0,.45);}
 @@ .stApp .st-key-uar_explore [role="tablist"]{border-bottom:1px solid rgba(148,180,210,.14)!important;}
 @@ .stApp .st-key-uar_explore [role="tablist"]{margin-bottom:6px!important;}
 
 html[data-ua-theme="light"] .stApp .st-key-uar_build{border-color:var(--p-line);
   background:linear-gradient(180deg,#fff,rgba(255,255,255,.85));box-shadow:0 24px 50px -34px rgba(21,32,51,.4);}
-html[data-ua-theme="light"] .stApp .st-key-uar_build::before{background:radial-gradient(560px 220px at 0% 0%,rgba(11,111,100,.08),transparent 70%);}
+html[data-ua-theme="light"] .stApp .st-key-uar_build::before{background:radial-gradient(560px 220px at 0% 0%,rgba(0,0,0,.08),transparent 70%);}
 html[data-ua-theme="light"] .stApp .st-key-uar_build [class*="st-key-uar_sample_"] button{background:#fff!important;border-color:var(--p-line)!important;}
 html[data-ua-theme="light"] .udb-tiles{border-color:var(--p-line);background:#fff;}
 html[data-ua-theme="light"] .stApp .st-key-uar_explore [role="tablist"]{border-color:var(--p-line);background:#fff;}
@@ -340,11 +377,11 @@ html[data-ua-theme="light"] .stApp .st-key-uar_explore [data-testid="stTab"][ari
 @@ .stApp .uar-tour-link{margin:2px 0 14px!important;display:flex;justify-content:flex-end;}
 @@ .stApp .uar-tour-link a{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;
   font-size:var(--p-t-sm);font-weight:650;color:var(--p-ink)!important;text-decoration:none!important;
-  border:1px solid rgba(108,229,210,.45);background:linear-gradient(180deg,rgba(108,229,210,.14),rgba(108,229,210,.04));
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 0 20px -10px rgba(108,229,210,.8);transition:box-shadow .2s ease,transform .18s ease;}
+  border:1px solid rgba(255,210,0,.45);background:linear-gradient(180deg,rgba(255,210,0,.14),rgba(255,210,0,.04));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 0 20px -10px rgba(255,210,0,.8);transition:box-shadow .2s ease,transform .18s ease;}
 @@ .stApp .uar-tour-link a::before{content:"";width:0;height:0;border-left:8px solid var(--p-accent);
   border-top:5px solid transparent;border-bottom:5px solid transparent;}
-@@ .stApp .uar-tour-link a:hover{transform:translateY(-1px);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 0 26px -6px rgba(108,229,210,.8);}
+@@ .stApp .uar-tour-link a:hover{transform:translateY(-1px);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 0 26px -6px rgba(255,210,0,.8);}
 
 /* ── density and glass across the report (2026-11) ───────────────────────
    Less open area: tighter section rhythm, headings that carry a thin light
@@ -354,7 +391,7 @@ html[data-ua-theme="light"] .stApp .st-key-uar_explore [data-testid="stTab"][ari
 @@ .stApp [data-testid="stMainBlockContainer"] h2{display:flex!important;align-items:center;gap:14px;
   margin:1.5rem 0 .35rem!important;padding:0!important;}
 @@ .stApp [data-testid="stMainBlockContainer"] h2::after{content:"";flex:1;height:1px;min-width:40px;
-  background:linear-gradient(90deg,rgba(108,229,210,.55),rgba(108,229,210,.08) 40%,transparent);}
+  background:linear-gradient(90deg,rgba(255,210,0,.55),rgba(255,210,0,.08) 40%,transparent);}
 @@ .stApp .uar-card:not(.uar-tier-feature),
 @@ .stApp .uac-panel,
 @@ .stApp .ult-card{background-image:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.008))!important;
@@ -362,13 +399,13 @@ html[data-ua-theme="light"] .stApp .st-key-uar_explore [data-testid="stTab"][ari
   transition:border-color .2s ease;}
 @@ .stApp .uar-card:hover,
 @@ .stApp .uac-panel:hover,
-@@ .stApp .ult-card:hover{border-color:rgba(108,229,210,.35)!important;}
+@@ .stApp .ult-card:hover{border-color:rgba(255,210,0,.35)!important;}
 html[data-ua-theme="light"] .stApp .uar-card:not(.uar-tier-feature),
 html[data-ua-theme="light"] .stApp .uac-panel,
 html[data-ua-theme="light"] .stApp .ult-card{background-image:linear-gradient(180deg,#fff,rgba(255,255,255,.7))!important;
   box-shadow:0 14px 34px -28px rgba(21,32,51,.45)!important;}
 html[data-ua-theme="light"] .stApp [data-testid="stMainBlockContainer"] h2::after{
-  background:linear-gradient(90deg,rgba(11,111,100,.5),rgba(11,111,100,.08) 40%,transparent);}
+  background:linear-gradient(90deg,rgba(0,0,0,.5),rgba(0,0,0,.08) 40%,transparent);}
 @media (prefers-reduced-motion:reduce){@@ .stApp .uar-card{transition:none!important;}}
 
 /* the report's action bar: one glass strip, its controls in a wrapping row */
@@ -489,7 +526,7 @@ html:not([data-ua-theme="light"]) .ua-tnav-brand-text{{color:#fff!important;font
 html[data-ua-theme="light"] .ua-tnav-upgrade,
 html:not([data-ua-theme="light"]) .ua-tnav-upgrade{{
   background:transparent!important;color:var(--p-bright)!important;font-weight:650!important;
-  border:1px solid rgba(216,182,106,.45)!important;
+  border:1px solid rgba(255,210,0,.45)!important;
   /* "transition: all" animated the focus ring in from 0px; focus shows at once. */
   transition:background-color .14s ease,color .14s ease!important;
 }}
@@ -509,7 +546,7 @@ html[data-ua-theme="light"] .ua-tnav-drop a:hover{{background:var(--p-sky)!impor
 .ua-phero{{position:relative;overflow:hidden;border-radius:var(--p-r);
   margin:4px 0 24px;color:#f3f6fa;border:1px solid #1c2738;
   background:
-    radial-gradient(640px 300px at 92% 0%,rgba(108,229,210,.10),transparent 65%),
+    radial-gradient(640px 300px at 92% 0%,rgba(255,210,0,.10),transparent 65%),
     var(--p-navy);}}
 .ua-phero::before{{content:"";position:absolute;inset:0;pointer-events:none;
   background-image:linear-gradient(rgba(168,181,199,.06) 1px,transparent 1px),
@@ -519,7 +556,7 @@ html[data-ua-theme="light"] .ua-tnav-drop a:hover{{background:var(--p-sky)!impor
   mask-image:radial-gradient(ellipse 60% 90% at 85% 0%,#000 10%,transparent 70%);}}
 .ua-phero-in{{position:relative;padding:24px 28px 24px;}}
 .ua-phero-eyebrow{{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:var(--p-t-xs)!important;
-  font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:#6ce5d2!important;margin-bottom:8px;}}
+  font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:#ffd200!important;margin-bottom:8px;}}
 .stApp .ua-phero h1{{font-size:var(--p-t-xl)!important;line-height:1.08!important;
   letter-spacing:-0.03em!important;font-weight:700!important;color:#fff!important;margin:0!important;
   padding:0!important;}}
@@ -530,7 +567,7 @@ html[data-ua-theme="light"] .ua-tnav-drop a:hover{{background:var(--p-sky)!impor
 .stApp .ua-phero .ua-phero-facts li{{display:flex;align-items:center;gap:8px;line-height:1.45!important;
   font-size:var(--p-t-sm)!important;color:#a8b5c7!important;max-width:none!important;}}
 .ua-phero-facts li::before{{content:"";width:5px;height:5px;border-radius:50%;
-  background:#6ce5d2;flex-shrink:0;}}
+  background:#ffd200;flex-shrink:0;}}
 .ua-phero-strip{{display:none;}}
 @media (max-width:760px){{.ua-phero-in{{padding:22px 20px 24px;}}}}
 
@@ -905,14 +942,14 @@ _RAIL_FIX = _twin("""
 @@ .st-key-ua_page_section_rail{position:sticky!important;top:64px!important;left:auto!important;width:auto!important;
   max-height:none!important;overflow:visible!important;z-index:900!important;margin:0 0 16px!important;padding:8px 10px!important;
   border-radius:14px!important;border:1px solid rgba(148,180,210,.18)!important;
-  background:linear-gradient(120deg,rgba(108,229,210,.06),rgba(74,138,230,.05)),rgba(13,20,32,.72)!important;
+  background:linear-gradient(120deg,rgba(255,210,0,.06),rgba(74,138,230,.05)),rgba(13,20,32,.72)!important;
   -webkit-backdrop-filter:blur(14px) saturate(140%);backdrop-filter:blur(14px) saturate(140%);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 14px 30px -20px rgba(0,0,0,.8)!important;}
-html[data-ua-theme="light"] .st-key-ua_page_section_rail{background:rgba(255,255,255,.88)!important;border-color:rgba(11,111,100,.2)!important;}
+html[data-ua-theme="light"] .st-key-ua_page_section_rail{background:rgba(255,255,255,.88)!important;border-color:rgba(0,0,0,.2)!important;}
 @@ .st-key-ua_page_section_rail [data-testid="stRadio"] [role="radiogroup"]{display:flex!important;flex-direction:row!important;flex-wrap:wrap!important;gap:6px!important;}
 @@ .st-key-ua_page_section_rail [data-testid="stRadio"] label{flex:0 1 auto!important;padding:6px 12px!important;border-radius:999px!important;}
-@@ .st-key-ua_page_section_rail [data-testid="stRadio"] label:has(input:checked){background:rgba(108,229,210,.13)!important;border-color:rgba(108,229,210,.5)!important;}
-html[data-ua-theme="light"] .st-key-ua_page_section_rail [data-testid="stRadio"] label:has(input:checked){background:rgba(11,111,100,.1)!important;border-color:rgba(11,111,100,.4)!important;}
+@@ .st-key-ua_page_section_rail [data-testid="stRadio"] label:has(input:checked){background:rgba(255,210,0,.13)!important;border-color:rgba(255,210,0,.5)!important;}
+html[data-ua-theme="light"] .st-key-ua_page_section_rail [data-testid="stRadio"] label:has(input:checked){background:rgba(0,0,0,.1)!important;border-color:rgba(0,0,0,.4)!important;}
 @@ .st-key-ua_page_section_rail .ua-page-rail-note{display:none!important;}
 html[data-ua-theme="light"] .stApp .stFormSubmitButton > button,
 html:not([data-ua-theme="light"]) .stApp .stFormSubmitButton > button{

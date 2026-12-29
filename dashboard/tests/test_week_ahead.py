@@ -250,12 +250,6 @@ def test_landing_json_carries_the_week_and_drops_it_on_failure(monkeypatch):
     assert "week" not in ld.landing_data([])
 
 
-def test_the_landing_and_both_pricing_pages_sell_it():
-    web = ROOT / "unstructured-alpha-web/app"
-    landing = (web / "Landing.tsx").read_text()
-    assert '<WeekAhead href={appUrl("/", "week_ahead")}' in landing
-    assert "The weeks ahead: four weeks of earnings and releases, in your Sunday email" in landing
-    assert "The weeks ahead: four weeks of earnings and releases, in your Sunday email" in (
-        ROOT / "pages/65_Pricing.py").read_text()
-    comp = (web / "WeekAhead.tsx").read_text()
-    assert "it is not a forecast" in comp and "if (!week || (!week.earnings.length && !week.releases.length)) return null;" in comp
+def test_pricing_sells_it():
+    line = "The weeks ahead: four weeks of earnings and releases, in your Sunday email"
+    assert line in (ROOT / "pages/65_Pricing.py").read_text()

@@ -1,6 +1,6 @@
 # Switching on broker connections (SnapTrade)
 
-The code is live but dormant: without these keys the Desk says connections are being switched on, and no page sells them.
+The code is live but dormant: without these keys the Desk hides the button, and no page sells it.
 
 1. Create a SnapTrade **commercial** account (snaptrade.com, dashboard sign-up). The free Build plan covers up to 5
    connections for testing. Launch pricing with trading was $2 per connected user a month when checked on 2026-12-28.

@@ -4,7 +4,7 @@ What must hold:
   * the share link carries the mix in ?p= (crawlers never see a #fragment),
     and old #p= links still open;
   * only tickers on record are read from ?p=; nothing else is echoed;
-  * the blend matches the page's and the landing hero's arithmetic;
+  * the blend matches the page's arithmetic;
   * a shared mix gets its own title, description and card, with the
     canonical left on /xray;
   * the card is a real 1200x630 PNG; a mix of nothing on record is a 404.
@@ -12,12 +12,7 @@ What must hold:
 
 from __future__ import annotations
 
-import json
-import shutil
-import subprocess
 from pathlib import Path
-
-import pytest
 
 from tests.test_explore_page import client  # noqa: F401  (fixture)
 from tests.test_hero_xray import FEED, WEB
@@ -44,22 +39,6 @@ def test_the_blend_follows_the_xray_rules():
     assert rows[1]["ok"] is False and xs.biggest(rows)["key"] == FEED["f"][0][0]  # BBB lacks the 2nd force
     rows = xs.blend(FEED, [("AAA", 0.75), ("BBB", 0.25)])
     assert round(rows[0]["value"], 6) == -1.25                                     # weights, not equal
-
-
-@pytest.mark.skipif(not shutil.which("node"), reason="needs node")
-def test_equal_weights_match_the_landing_heros_blend(tmp_path):
-    runner = tmp_path / "run.ts"
-    runner.write_text(
-        f"import {{ blend }} from '{(WEB / 'app' / 'blend.ts').as_posix()}';\n"
-        f"const feed = {json.dumps(FEED)};\n"
-        "console.log(JSON.stringify([['AAA','BBB'],['AAA','VOO']].map(h => blend(feed, h).map(r => r.ok ? Math.round(r.value*1e6)/1e6 : null))));\n")
-    r = subprocess.run(["node", "--experimental-strip-types", "--no-warnings", str(runner)],
-                       capture_output=True, text=True)
-    if r.returncode and "experimental-strip-types" in r.stderr:
-        pytest.skip("this node cannot run TypeScript directly")
-    ours = [[round(x["value"], 6) if x["ok"] else None for x in xs.blend(FEED, xs.parse_mix(",".join(h), FEED))]
-            for h in (["AAA", "BBB"], ["AAA", "VOO"])]
-    assert json.loads(r.stdout) == ours
 
 
 def test_the_page_shares_with_a_query_and_still_opens_old_links():

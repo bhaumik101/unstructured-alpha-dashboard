@@ -1,29 +1,32 @@
-"""The Action Desk — your holdings and your rules in, orders out.
+"""The crash test — your holdings through five real crashes, and the trades that fix it.
 
-Works with no account and no database (a sample, or a pasted list). An account
-keeps it; Investor Pro adds every action, the morning email and the broker.
-Arithmetic: utils/action_plan.py. Broker: utils/broker.py. Wording: utils/desk_ui.py.
+One stage does the work: components/crash (the same file the landing page runs). Below
+it, the other things worth doing, charts and holdings. Works with no account and no
+database. Investor Pro unlocks every repair trade, the daily crash number and the broker.
+Arithmetic: components/crash/crash-engine.js, utils/crash_test.py, utils/action_plan.py.
 """
 
 from __future__ import annotations
 
 import os
+from dataclasses import replace
 from datetime import date
 
 import streamlit as st
 
 from utils.css_files import css_link  # noqa: E402
 
-st.set_page_config(page_title="Desk — Unstructured Alpha", layout="wide")
+st.set_page_config(page_title="Crash test — Unstructured Alpha", layout="wide")
 
 from utils import action_plan as ap  # noqa: E402
 from utils import broker  # noqa: E402
+from utils import crash_test as ct  # noqa: E402
 from utils import desk_chart as chart  # noqa: E402
 from utils import desk_data as dd  # noqa: E402
 from utils import desk_store as ds  # noqa: E402
 from utils import desk_ui as dui  # noqa: E402
 from utils import report_ui as ui  # noqa: E402
-from utils.app_theme import product_page_header  # noqa: E402
+from utils.crash_stage import stage as crash_stage  # noqa: E402
 from utils.guards import MAX_PORTFOLIO_HOLDINGS  # noqa: E402
 from utils.header import render_header  # noqa: E402
 from utils.week_ahead import today_ny  # noqa: E402
@@ -31,7 +34,7 @@ from utils.week_ahead import today_ny  # noqa: E402
 FREE_ACTIONS = 2
 APP_BASE = os.environ.get("APP_BASE_URL", "https://app.unstructuredalpha.com").rstrip("/")
 
-render_header("Desk")
+render_header("Crash test")
 st.markdown(css_link(ui.REPORT_CSS), unsafe_allow_html=True)
 st.markdown(css_link(dui.DESK_CSS), unsafe_allow_html=True)
 try:
@@ -55,8 +58,7 @@ except Exception:
 limit = MAX_PORTFOLIO_HOLDINGS if is_pro else ui.FREE_MAX_HOLDINGS
 today = today_ny()
 
-product_page_header("Your desk", "What to sell, how many shares and by when, worked out from limits you set.",
-                    eyebrow="Action desk")
+st.html('<div class="udk"><h1 class="udk-h1">Crash your portfolio. Then fix it.</h1></div>')
 
 
 def _allowed(action: str) -> bool:
@@ -68,10 +70,16 @@ def _allowed(action: str) -> bool:
         return True
 
 
+def _keep(preset: ap.Rules) -> ap.Rules:
+    """A preset changes the other limits, never the crash limit or the kind of account."""
+    return replace(preset, taxable=rules.taxable, max_crash_loss=rules.max_crash_loss, crash=rules.crash, crash_mode=rules.crash_mode)
+
+
 def _use(rows: list, cash: float, source: str, *, save: bool) -> None:
     """Make these the holdings on the desk, and keep them if there is an account."""
     S.update(desk_rows=rows, desk_cash=float(cash or 0), desk_source=source, desk_edit=False)
-    S.pop("desk_ticket", None)
+    for k in ("desk_ticket", "crash_state", "crash_init"):
+        S.pop(k, None)
     if save and uid:
         try:
             from utils.portfolio_workspace import replace_default_holdings
@@ -105,6 +113,22 @@ S.setdefault("desk_rules", ap.PRESETS["Balanced"])
 rules: ap.Rules = S["desk_rules"]
 is_sample = not S.get("desk_rows")
 
+# A mix built on the landing page or the report arrives as ?h=NVDA:40,KO:60&amount=50000.
+_h = str(st.query_params.get(ui.HOLDINGS_PARAM, "") or "")
+if _h and S.get("desk_link") != _h:
+    S["desk_link"] = _h
+    _linked = ui.parse_holdings_param(_h)[:limit]
+    if _linked:
+        try:
+            S["desk_account_size"] = min(1e9, max(100.0, float(st.query_params.get("amount") or 10_000)))
+        except ValueError:
+            S["desk_account_size"] = 10_000.0
+        S.update(desk_rows=[{"ticker": r["ticker"], "weight_pct": r["weight_pct"], "shares": None, "cost_basis": None, "is_fund": None}
+                            for r in _linked], desk_cash=0.0, desk_source="link")
+        S.pop("crash_state", None)
+        record("crash_link_opened", n=len(_linked))
+is_sample = not S.get("desk_rows")
+
 # ── coming back from the broker's sign-in page ──────────────────────────────
 if st.query_params.get("broker") == "connected":
     del st.query_params["broker"]
@@ -112,16 +136,16 @@ if st.query_params.get("broker") == "connected":
     record("broker_connected")
 
 # ── where holdings come from ────────────────────────────────────────────────
-bar1, bar2, bar3, _sp = st.columns([1.25, 1.35, 1.1, 2.3])
+bar1, bar3, bar2, _sp = st.columns([1.25, 1.1, 1.35, 2.3])
 if bar1.button("Enter my holdings" if is_sample else "Edit holdings", type="primary" if is_sample else "secondary",
                key="desk_enter", width="stretch"):
     S["desk_edit"] = not S.get("desk_edit", False)
     S["desk_broker_open"] = S["desk_rules_open"] = False
-if bar2.button("Connect my broker", key="desk_connect", width="stretch"):
+if broker.configured() and bar2.button("Connect my broker", key="desk_connect", width="stretch"):
     S["desk_broker_open"] = not S.get("desk_broker_open", False)
     S["desk_edit"] = S["desk_rules_open"] = False
     record("broker_opened")
-if bar3.button("My rules", key="desk_rules_btn", width="stretch"):
+if bar3.button("Other limits", key="desk_rules_btn", width="stretch"):
     S["desk_rules_open"] = not S.get("desk_rules_open", False)
     S["desk_edit"] = S["desk_broker_open"] = False
 
@@ -146,15 +170,15 @@ if S.get("desk_edit"):
 
 if S.get("desk_rules_open"):
     with st.container(border=True):
-        st.markdown("### My rules")
-        st.caption("Pick a starting point, then change anything. The desk only ever applies what you set here.")
+        st.markdown("### Other limits")
+        st.caption("Checks that run under the crash test. Pick a starting point, then change anything.")
         pcols = st.columns(3)
         for col, (name, preset) in zip(pcols, ap.PRESETS.items()):
             col.caption(f"{preset.max_position_pct:g}% in one company, {preset.max_event_loss_pct:g}% on one report"
                         + (", trailing exits on" if preset.exit_atr else ""))
             if col.button(name, key=f"desk_preset_{name}", width="stretch",
-                          type="primary" if rules == ap.Rules(**{**ap.rules_to_dict(preset), "taxable": rules.taxable}) else "secondary"):
-                rules = S["desk_rules"] = ap.Rules(**{**ap.rules_to_dict(preset), "taxable": rules.taxable})
+                          type="primary" if rules == _keep(preset) else "secondary"):
+                rules = S["desk_rules"] = _keep(preset)
                 S["desk_rules_set"] = True
                 S["desk_rules_v"] = S.get("desk_rules_v", 0) + 1
                 if uid:
@@ -164,12 +188,11 @@ if S.get("desk_rules_open"):
             a, b = st.columns(2)
             size = a.number_input("Most of my account in one company (%)", 1.0, 100.0, float(rules.max_position_pct), 1.0)
             event = b.number_input("Most I'll risk on one earnings report (% of account)", 0.1, 25.0, float(rules.max_event_loss_pct), 0.1)
-            risk = a.number_input("Most I'll lose if a new trade hits its stop (% of account)", 0.1, 10.0, float(rules.trade_risk_pct), 0.1)
             exit_k = b.number_input("Trailing exit, in average daily ranges below the 22-day high (0 = off)", 0.0, 10.0, float(rules.exit_atr), 0.5)
             harvest = a.number_input("Point out losses over ($, 0 = off)", 0.0, 100000.0, float(rules.min_harvest_loss), 50.0)
             taxable = b.checkbox("This is a taxable account", value=rules.taxable, help="Leave off for an IRA or 401(k): losses there can't be used.")
             if st.form_submit_button("Save my rules", type="primary"):
-                rules = S["desk_rules"] = ap.Rules(size, event, risk, exit_k, harvest, taxable).clean()
+                rules = S["desk_rules"] = ap.Rules(size, event, exit_k, harvest, taxable, rules.max_crash_loss, rules.crash, rules.crash_mode).clean()
                 S["desk_rules_set"], S["desk_rules_open"] = True, False
                 if uid and not ds.save_rules(uid, rules, S.get("desk_cash") or 0):
                     st.toast("Couldn't save to your account just now. They apply on this page.")
@@ -265,31 +288,70 @@ record_once("desk_plan_shown", dedupe_key="sample" if is_sample else "own", samp
 if S.get("desk_unread"):
     st.warning("Not understood, so left out: " + "; ".join(S["desk_unread"][:6]))
 if is_sample:
-    st.markdown('<div class="udk"><div class="udk-note"><b>Sample account.</b> Made-up holdings at real prices, on the '
-                'Balanced rules. Enter yours to see your own actions.</div></div>', unsafe_allow_html=True)
-elif not S.get("desk_rules_set"):
-    st.markdown('<div class="udk"><div class="udk-note"><b>These are the Balanced starting rules, not yours yet.</b> '
-                'Open My rules to set your own limits.</div></div>', unsafe_allow_html=True)
+    st.markdown('<div class="udk"><div class="udk-note"><b>Sample account.</b> Made-up holdings, real prices. '
+                'Enter yours to crash your own.</div></div>', unsafe_allow_html=True)
 if S.get("desk_left_out") and S.get("desk_source") == "broker":
     st.caption("Not covered here: " + ", ".join(S["desk_left_out"][:8]) + ". Options, shorts and non-dollar holdings are left out of the totals.")
 
-st.markdown(dui.kpis_html(plan, today), unsafe_allow_html=True)
+# ── the crash test ──────────────────────────────────────────────────────────
+with st.spinner("Loading five crashes of real prices…"):
+    past = ct.history([p["ticker"] for p in pos])
+stage = ct.stage_positions(pos, past.get("paths") or {})
+number = ct.crash_number(stage) if past else None
+crash_orders: list = []
+if not past or not any(ct._covered(stage, k) for k in ct.YEAR):
+    st.warning("Crash-era prices can't be read right now, so the crash test is resting. The rest of this page works.")
+else:
+    total = sum(p["value"] for p in stage) + cash
+    # What the stage opens on. Fixed until the holdings change: feeding a dragged limit
+    # back in as a new prop would rebuild the stage under the reader's thumb.
+    init = S.setdefault("crash_init", {"limit": min(rules.max_crash_loss, total) if rules.max_crash_loss else round(total * 0.25),
+                                       "mode": rules.crash_mode, "crash": rules.crash or None})
+    got = crash_stage(
+        props={"positions": stage, "cash": round(cash, 2), "dates": past["dates"], "market": past["market"],
+               "locked": bool(not is_sample and not is_pro), **init},
+        upgrade="/upgrade-to-pro?utm_source=app&utm_medium=desk&utm_campaign=crash_repair", key="crash_stage", default=None)
+    record_once("crash_stage_shown", dedupe_key="sample" if is_sample else "own", sample=is_sample)
+    if got and got != S.get("crash_state"):
+        first = "crash_state" not in S
+        S["crash_state"] = got
+        if not is_sample and not first and got.get("crash") in ct.YEAR:
+            rules = S["desk_rules"] = replace(rules, max_crash_loss=float(got["limit"]), crash=got["crash"], crash_mode=got["mode"]).clean()
+            if uid:
+                ds.save_rules(uid, rules, cash)
+            record("crash_limit_set", crash=got["crash"], mode=got["mode"])
+    if got and got.get("crash") in ct.YEAR:
+        # Worked out again here, not taken from the browser: these become orders.
+        crash_orders = ct.orders(stage, got["crash"], float(got.get("limit") or 0), got.get("mode") or "fewest")["orders"]
+    if uid and not is_sample and number:
+        before = ds.last_crash(uid, today)
+        ds.record_crash(uid, today, number["loss"], total, number["key"])
+        if before:
+            d = number["loss"] - before["loss"]
+            st.markdown(f"**Your crash number is −${number['loss']:,.0f}**, the most these holdings would have lost in any of the five. "
+                        + (f"That's ${abs(d):,.0f} {'worse' if d > 0 else 'better'} than on {ap._nice(date.fromisoformat(before['day']))}."
+                           if abs(d) >= 1 else "It hasn't moved since you last looked."))
 
 hidden = (ds.hidden_keys(uid, today) if uid else set()) | S.get("desk_hidden", set())
 if is_sample:
     hidden = set()
-raw = [a for a in plan["actions"] if a["key"] not in hidden]
+# A repair trade that already sells as much of a stock says it once, not twice.
+repaired = {o["t"]: o["shares"] for o in crash_orders}
+raw = [a for a in plan["actions"] if a["key"] not in hidden
+       and not (a["side"] == "SELL" and a["shares"] and a["kind"] == "size" and a["shares"] <= repaired.get(a["ticker"], 0))]
 live = ap.one_per_stock(raw)
 open_ = live if (is_pro or is_sample) else live[:FREE_ACTIONS]
 locked = live[len(open_):]
-_shown = {k for a in open_ for k in a["keys"]}
-orders = ap.to_orders([a for a in raw if a["key"] in _shown])
+if not is_pro and not is_sample:
+    crash_orders = crash_orders[:1]
+sheet = [{"ticker": o["t"], "name": "", "side": "SELL", "shares": o["shares"], "held": o["held"], "price": o["price"],
+          "dollars": o["dollars"], "by": None, "realised": None, "rules": ["Crash limit"]} for o in crash_orders]
 
 main, side = st.columns([1.9, 1], gap="medium")
 with main:
-    st.markdown("## What to do" if live else "## Nothing to do today")
+    st.markdown("## Also worth doing" if live else "## Nothing else to do")
     if not live:
-        st.write("Every rule you set is met. The checks are on the right.")
+        st.write("Every other limit you set is met.")
     for i, a in enumerate(open_):
         with st.container(border=True, key=f"desk_act_{i}"):
             st.markdown(dui.action_html(a), unsafe_allow_html=True)
@@ -320,15 +382,15 @@ with main:
                        "/upgrade-to-pro?utm_source=app&utm_medium=desk&utm_campaign=locked_actions", type="primary")
 
 with side:
-    st.markdown(dui.sheet_html(orders, cash), unsafe_allow_html=True)
-    if orders:
-        st.download_button("Download orders (CSV)", ap.orders_csv(orders), file_name=f"orders-{today}.csv", mime="text/csv",
-                           key="desk_csv", width="stretch", on_click=lambda: record("desk_csv", n=len(orders)))
+    st.markdown(dui.sheet_html(sheet, cash), unsafe_allow_html=True)
+    if sheet:
+        st.download_button("Download these trades (CSV)", ap.orders_csv(sheet), file_name=f"crash-repair-{today}.csv", mime="text/csv",
+                           key="desk_csv", width="stretch", on_click=lambda: record("desk_csv", n=len(sheet)))
     st.markdown(dui.checks_html(plan), unsafe_allow_html=True)
     if uid and is_pro and not is_sample:
         on = S.setdefault("desk_alerts_on", ds.get_alerts(uid))
-        want = st.checkbox("Email me the morning a rule needs a decision", value=on, key="desk_alerts_box",
-                           help="Trading days only, and only when something new appears.")
+        want = st.checkbox("Track my crash number and email me when it passes my limit", value=on, key="desk_alerts_box",
+                           help="Checked every trading morning. You hear from us only when something new crosses a limit.")
         if want != on:
             if ds.set_alerts(uid, want) and (not want or ds.save_rules(uid, rules, cash)):
                 S["desk_alerts_on"] = want
@@ -337,7 +399,7 @@ with side:
             else:
                 st.caption("Couldn't save that just now. Please try again.")
     elif not is_sample:
-        st.caption("Investor Pro emails you the morning a rule needs a decision, so you don't have to check."
+        st.caption("Investor Pro checks your crash number every trading morning and emails you when it passes your limit."
                    + ("" if uid else " A free account keeps this portfolio."))
 
 # ── sending an order to the broker ──────────────────────────────────────────
@@ -346,8 +408,8 @@ if is_pro and uid and S.get("desk_source") == "broker" and acc and acc["can_trad
     st.markdown(f"## Send to {acc['broker']}")
     held = {r["ticker"]: r for r in rows}
     with st.container(border=True, key="desk_ticket_box"):
-        by_t = {o["ticker"]: o for o in orders}
-        t = st.selectbox("Holding", list(held), index=list(held).index(orders[0]["ticker"]) if orders else 0, key="desk_t")
+        by_t = {o["ticker"]: o for o in sheet}
+        t = st.selectbox("Holding", list(held), index=list(held).index(sheet[0]["ticker"]) if sheet else 0, key="desk_t")
         c1, c2, c3 = st.columns(3)
         kind = c1.radio("Order", ["Market", "Limit", "Stop"], horizontal=True, key="desk_kind",
                         help="Stop places a protective sell that waits at the broker until you cancel it.")
@@ -390,60 +452,30 @@ if is_pro and uid and S.get("desk_source") == "broker" and acc and acc["can_trad
                 except Exception:
                     st.warning("Something went wrong on our side. Check your broker before sending it again.")
 
-# ── charts, a new trade, every holding ──────────────────────────────────────
-st.markdown("## Chart")
-names = [p["ticker"] for p in plan["positions"]]
-pick_col, look_col = st.columns([2.4, 1])
-other = look_col.text_input("Any other ticker", key="desk_other", placeholder="e.g. MSFT", max_chars=10).strip().upper().replace(".", "-")
-first = open_[0]["ticker"] if open_ else names[0]
-pick = pick_col.radio("Holding to chart", names, index=names.index(first), horizontal=True, key=f"desk_pick_{first}", label_visibility="collapsed")
-sym = other or pick
-if sym not in frames and _allowed("desk_plan"):
-    frames = {**frames, **dd.bars([sym], today)}
-    n2, m2, d2 = dd.earnings_context([sym], frames, today)
-    nexts, moves, edays = {**nexts, **n2}, {**moves, **m2}, {**edays, **d2}
-f = frames.get(sym)
-if f is None:
-    st.info(f"No price history found for {sym}.")
-else:
-    here = next((p for p in plan["positions"] if p["ticker"] == sym), None)
-    last = float(f["Close"].iloc[-1])
-    line = ap.exit_line(f, rules.exit_atr or 3.0)      # a starting point for a stop even with the rule off
-    lines = []
-    if here and here["cost_basis"]:
-        lines.append({"kind": "cost", "label": "Your cost", "price": here["cost_basis"]})
-    chart_box = st.container()
-    st.markdown(f"## Size a new {sym} trade")
-    s1, s2, s3 = st.columns([1, 1, 2.2])
-    entry = s1.number_input("Entry price", 0.0, value=round(last, 2), key=f"desk_entry_{sym}")
-    stop = s2.number_input("Stop price", 0.0, value=round(line if line and line < last else last * 0.92, 2), key=f"desk_stop_{sym}",
-                           help="Starts three average daily ranges below the 22-day high. Change it to where your idea is wrong.")
-    sized = ap.size_trade(plan["total"], entry, stop, rules, held_value=here["value"] if here and not here["is_fund"] else 0.0)
-    e = nexts.get(sym)
-    warn = None
-    if e and sized.get("shares") and sym in moves:
-        warn = (f"{sym} next reports {ap._nice(date.fromisoformat(e['date']))}. Its biggest recent earnings-day move, "
-                f"{moves[sym]['worst']:.1f}%, would move this position ${sized['cost'] * moves[sym]['worst'] / 100:,.0f}.")
-    s3.markdown(dui.size_html(sym, sized, warn), unsafe_allow_html=True)
-    changed = abs(entry - round(last, 2)) > 0.005 or S.get(f"desk_draw_{sym}")
-    if changed and sized["ok"]:
-        lines += [{"kind": "entry", "label": "Entry", "price": entry}, {"kind": "stop", "label": "Stop", "price": stop},
-                  {"kind": "target", "label": "2R", "price": sized["targets"][1][1]}]
-    elif rules.exit_atr and line and not (here and here["is_fund"]):
-        lines.append({"kind": "exit", "label": "Exit line", "price": line})
-    s1.checkbox("Draw on chart", key=f"desk_draw_{sym}")
-    with chart_box:
-        chart.render(sym, chart.payload(f, earnings_days=edays.get(sym, ()), next_report=(e or {}).get("date"), lines=lines))
+# ── charts and holdings ─────────────────────────────────────────────────────
+t_chart, t_hold = st.tabs(["Charts", "Holdings"])
+with t_chart:
+    names = [p["ticker"] for p in plan["positions"]]
+    pick_col, look_col = st.columns([2.4, 1])
+    other = look_col.text_input("Any other ticker", key="desk_other", placeholder="MSFT", max_chars=10).strip().upper().replace(".", "-")
+    sym = other or pick_col.radio("Holding to chart", names, horizontal=True, key="desk_pick", label_visibility="collapsed")
+    if sym not in frames and _allowed("desk_plan"):
+        frames = {**frames, **dd.bars([sym], today)}
+        edays = {**edays, **dd.earnings_context([sym], frames, today)[2]}
+    f = frames.get(sym)
+    if f is None:
+        st.info(f"No price history found for {sym}.")
+    else:
+        here = next((p for p in plan["positions"] if p["ticker"] == sym), None)
+        chart.render(sym, chart.payload(f, earnings_days=edays.get(sym, ()), lines=[
+            {"kind": "cost", "label": "Your cost", "price": here["cost_basis"]},
+            {"kind": "exit", "label": "Exit line", "price": here["exit_line"]}] if here else []))
         st.caption(f"Daily prices from Yahoo Finance through {ui.fmt_date(str(f.index[-1])[:10])}, adjusted for splits and dividends. "
                    "E marks an earnings day and the stock's move that day.")
+with t_hold:
+    st.markdown(dui.table_html(plan["positions"]), unsafe_allow_html=True)
 
-st.markdown("## Every holding")
-st.markdown(dui.table_html(plan["positions"]), unsafe_allow_html=True)
-if rows and st.button("See which economic forces move this portfolio", key="desk_to_report"):
-    S["uar_holdings"] = [{"ticker": p["ticker"], "weight_pct": 100 * p["value"] / (plan["total"] - cash)} for p in plan["positions"]]
-    S.update(uar_name="Your portfolio", uar_editing=False)
-    st.switch_page("pages/60_Exposure_Report.py")
-
-st.caption("The desk applies limits you choose to holdings you enter. It is not a forecast and not personalised investment or tax "
-           "advice, and it doesn't know your full circumstances. Prices are the last daily close; check a live price before you trade.")
+st.caption("The crash test replays today's holdings through past crashes at real prices with dividends, then applies limits you choose. "
+           "The next crash won't match any of them. It is not a forecast and not personalised investment or tax advice, and it "
+           "doesn't know your full circumstances. Trades use the last daily close; check a live price first.")
 ui.render_report_footer()

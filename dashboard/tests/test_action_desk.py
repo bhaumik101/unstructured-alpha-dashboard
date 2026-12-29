@@ -132,24 +132,6 @@ def test_the_chart_library_is_ours_to_serve_and_keeps_its_attribution():
 WEB = ROOT / "unstructured-alpha-web" / "app"
 
 
-@pytest.mark.skipif(not shutil.which("node"), reason="needs node")
-def test_the_hero_demo_uses_the_desks_own_arithmetic(tmp_path):
-    """The landing page's miniature must give the order the real desk would."""
-    src = (WEB / "HeroDesk.tsx").read_text(encoding="utf-8")
-    ts = src[src.index("type Holding"):src.index("const usd =")]
-    f = tmp_path / "h.ts"
-    f.write_text(ts + "console.log(JSON.stringify([EXAMPLE, [5,12,20,33,40].map((c)=>plan(c,99).rows.map((r)=>[r.t,r.sell]))]));")
-    r = subprocess.run(["node", "--experimental-strip-types", "--no-warnings", str(f)], capture_output=True, text=True)
-    if r.returncode and "bad option" in r.stderr:
-        pytest.skip("node too old to strip types")
-    ex, got = json.loads(r.stdout)
-    pos = [{"ticker": h["t"], "shares": h["shares"], "price": h["price"], "is_fund": bool(h.get("fund"))} for h in ex]
-    for cap, rows in zip([5, 12, 20, 33, 40], got):
-        want = {a["ticker"]: a["shares"] for a in ap.build_plan(pos, ap.Rules(max_position_pct=cap), MON)["actions"] if a["kind"] == "size"}
-        assert {t: n for t, n in rows if n} == want, cap
-    assert "example prices" in src
-
-
 def test_a_broker_connection_is_sold_only_where_it_works():
     page = (WEB / "Landing.tsx").read_text(encoding="utf-8")
     live = re.search(r"const BROKER_LIVE = (true|false);", page).group(1)

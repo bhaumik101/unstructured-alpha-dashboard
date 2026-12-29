@@ -99,4 +99,4 @@ def test_www_forwards_both_and_the_pages_link_in():
     assert '{ source: "/earnings/:symbol", destination: `${SEO_ORIGIN}/earnings/:symbol` }' in cfg
     ui = (ROOT / "utils/catalyst_ui.py").read_text()
     assert '<a href="/earnings/{escape(symbol)}">Next earnings date</a>' in ui and '<a href="/earnings">' in ui
-    assert 'href="/earnings"' in (ROOT / "unstructured-alpha-web/app/WeekAhead.tsx").read_text()
+    assert 'href="/earnings"' in (ROOT / "unstructured-alpha-web/app/Landing.tsx").read_text()

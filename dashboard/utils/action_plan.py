@@ -13,8 +13,7 @@
 #     picks a security, never says a price will rise or fall, and every action
 #     names the rule that produced it. (A person choosing limits and a tool
 #     applying them is a calculator; choosing for them is advice.)
-#   * It only ever proposes REDUCING something already held. Buys are sized on
-#     request (size_trade), never suggested.
+#   * It only ever proposes REDUCING something already held.
 #   * A missing price, date or history drops that check and is reported in
 #     `skipped`. Nothing is estimated to fill a gap.
 #
@@ -46,11 +45,13 @@ class Rules:
     """The reader's limits. Percentages are of the whole account, cash included."""
     max_position_pct: float = 20.0     # one company
     max_event_loss_pct: float = 1.0    # one earnings report
-    trade_risk_pct: float = 1.0        # a new trade that hits its stop
     exit_atr: float = 0.0              # trailing exit: this many ATRs below the 22-day high; 0 = off.
     # Off unless chosen: it closes whole positions, winners and their tax bills included.
     min_harvest_loss: float = 200.0    # dollars; 0 = off
     taxable: bool = True               # losses only matter in a taxable account
+    max_crash_loss: float = 0.0        # dollars the account may lose in a replayed crash; 0 = not set
+    crash: str = ""                    # which crash (utils/crash_test.py CRASHES); "" = the worst of them
+    crash_mode: str = "fewest"         # "fewest" dollars moved, or "even" across everything
 
     def clean(self) -> "Rules":
         def cl(v, lo, hi, d):
@@ -60,14 +61,16 @@ class Rules:
                 return d
             return min(hi, max(lo, v)) if math.isfinite(v) else d
         return Rules(cl(self.max_position_pct, 1, 100, 20.0), cl(self.max_event_loss_pct, 0.1, 25, 1.0),
-                     cl(self.trade_risk_pct, 0.1, 10, 1.0), cl(self.exit_atr, 0, 10, 0.0),
-                     cl(self.min_harvest_loss, 0, 1e7, 200.0), bool(self.taxable))
+                     cl(self.exit_atr, 0, 10, 0.0),
+                     cl(self.min_harvest_loss, 0, 1e7, 200.0), bool(self.taxable),
+                     cl(self.max_crash_loss, 0, 1e10, 0.0), str(self.crash or "")[:8],
+                     "even" if self.crash_mode == "even" else "fewest")
 
 
 PRESETS: Dict[str, Rules] = {
-    "Careful": Rules(10.0, 0.5, 0.5, 0.0),
-    "Balanced": Rules(20.0, 1.0, 1.0, 0.0),
-    "Active trader": Rules(30.0, 2.0, 1.0, 3.0),
+    "Careful": Rules(10.0, 0.5),
+    "Balanced": Rules(20.0, 1.0),
+    "Active trader": Rules(30.0, 2.0, 3.0),
 }
 
 
@@ -385,31 +388,6 @@ def to_orders(actions: Iterable[Mapping], positions: Iterable[Mapping] = ()) -> 
         if a["shares"] > o["shares"]:
             o.update(shares=a["shares"], dollars=a["dollars"], realised=a["realised"])
     return list(out.values())
-
-
-# ── sizing a new trade ──────────────────────────────────────────────────────
-
-def size_trade(total: float, entry: float, stop: float, rules: Rules, *, held_value: float = 0.0,
-               cash: Optional[float] = None) -> dict:
-    """How many shares a new long trade may be, and which limit decided it."""
-    rules = rules.clean()
-    if not all(isinstance(x, (int, float)) and math.isfinite(x) for x in (total, entry, stop)) or total <= 0 or entry <= 0:
-        return {"ok": False, "why": "Enter an account size and an entry price."}
-    if not 0 < stop < entry:
-        return {"ok": False, "why": "The stop has to be below the entry price for a long trade."}
-    risk = rules.trade_risk_pct / 100 * total
-    limits = {"risk": risk / (entry - stop),
-              "size": max(0.0, rules.max_position_pct / 100 * total - held_value) / entry}
-    if cash is not None:
-        limits["cash"] = max(0.0, cash) / entry
-    which = min(limits, key=limits.get)
-    n = math.floor(limits[which] + 1e-9)
-    reason = {"risk": f"Risking {rules.trade_risk_pct:g}% of the account per trade",
-              "size": f"No company over {rules.max_position_pct:g}% of the account",
-              "cash": "The cash you have"}[which]
-    return {"ok": True, "shares": n, "cost": n * entry, "loss_at_stop": n * (entry - stop), "limit": which, "reason": reason,
-            "weight": 100 * (n * entry + held_value) / total,
-            "targets": [(k, round(entry + k * (entry - stop), 2)) for k in (1, 2, 3)]}
 
 
 # ── words and files ─────────────────────────────────────────────────────────

@@ -103,12 +103,13 @@ def _what_pro_is_html(heading: str = "What Investor Pro gives you today") -> str
     return (
         '<div class="uar"><div class="uar-card"><div class="uar-head"><div>'
         f'<div class="uar-title">{ui.escape(heading)}</div>'
-        '<div class="uar-sub">Free shows your top two actions when you look. Pro shows all of them, and '
-        'tells you when there is a new one.</div>'
+        '<div class="uar-sub">Free crashes your portfolio and shows the first repair trade. Pro shows all of them, '
+        'and tells you the day you need one.</div>'
         '</div></div><div class="uar-body">'
         '<ul class="uar-tier-list">'
-        '<li>Every action on your desk, with share counts and deadlines (free shows the top two)</li>'
-        '<li>An email the morning one of your limits is crossed, and none when nothing is</li>'
+        '<li>Every trade that keeps a replayed crash inside your limit, with share counts (free shows the first)</li>'
+        '<li>Your crash number, worked out again every trading morning, and an email the day it passes your limit</li>'
+        '<li>Every other check: earnings nights, tax losses, duplicate funds (free shows the top two)</li>'
         + ('<li>Your broker, synced: real positions and cost basis, and sell orders you approve</li>'
            if _broker_live() else '') +
         '<li>The weeks ahead: four weeks of earnings dates and economic releases that have moved '

@@ -1,0 +1,22 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Crash test</title>
+<link rel="stylesheet" href="crash-stage.css">
+<style>@font-face{font-family:Archivo;src:url(archivo.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%}body{margin:0;background:transparent}</style>
+<div id="stage"></div>
+<script type="module">
+import { mount } from './crash-stage.js';
+// Streamlit's component protocol, by hand: ready, render in, value and height out.
+const send = (type, data) => window.parent.postMessage({ isStreamlitMessage: true, type, ...data }, '*');
+const el = document.getElementById('stage'); let stage = null, sig = '';
+window.addEventListener('message', (e) => {
+  if (e.source !== window.parent || !e.data || e.data.type !== 'streamlit:render') return;
+  const a = e.data.args || {}, s = JSON.stringify(a.props);
+  if (s === sig) return; sig = s;
+  const on = { change: (v) => send('streamlit:setComponentValue', { value: v, dataType: 'json' }),
+               use: () => window.open(a.upgrade, '_top') };
+  if (stage) stage.destroy();
+  stage = mount(el, { ...a.props, scene: () => import('./crash-3d.js'),
+    view: { shift: (w) => (w > 760 ? [0.1, 0.075] : [0, 0.07]), zoom: 1.12 } }, on);
+});
+new ResizeObserver(() => send('streamlit:setFrameHeight', { height: el.scrollHeight + 8 })).observe(el);
+send('streamlit:componentReady', { apiVersion: 1 });
+</script></html>

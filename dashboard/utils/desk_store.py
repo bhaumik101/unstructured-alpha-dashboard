@@ -46,6 +46,29 @@ def save_rules(user_id: int, rules: Rules, cash: float) -> bool:
         return False
 
 
+def record_crash(user_id: int, day: date, loss: float, total: float, crash: str) -> None:
+    v = {"loss": round(float(loss), 2), "total": round(float(total), 2), "crash": crash}
+    try:
+        with db.engine.begin() as conn:
+            conn.execute(db.upsert_stmt(db.crash_numbers, ["user_id", "day"])
+                         .values(user_id=int(user_id), day=day.isoformat(), **v)
+                         .on_conflict_do_update(index_elements=["user_id", "day"], set_=v))
+    except Exception:
+        pass
+
+
+def last_crash(user_id: int, before: date) -> Optional[dict]:
+    """The most recent crash number from an earlier day."""
+    t = db.crash_numbers
+    try:
+        with db.engine.connect() as conn:
+            r = conn.execute(select(t.c.day, t.c.loss, t.c.total, t.c.crash).where(
+                t.c.user_id == int(user_id), t.c.day < before.isoformat()).order_by(t.c.day.desc()).limit(1)).first()
+        return dict(r._mapping) if r else None
+    except Exception:
+        return None
+
+
 def hidden_keys(user_id: int, today: date) -> Set[str]:
     t = db.desk_action_states
     try:

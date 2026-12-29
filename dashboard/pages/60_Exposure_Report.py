@@ -541,10 +541,12 @@ if _ff:
 # ── one glass action bar under the findings: stress-test, the weekly email,
 # and the Pro note, side by side instead of three loose rows of open space ──
 with st.container(key="uar_actions"):
-    if st.button("Stress-test this portfolio", key="uar_to_scenarios", width="content",
-                          help="Move the market and up to nineteen forces and see the estimated move."):
-        record("scenario_lab_opened_from_report")
-        st.switch_page("pages/70_Scenarios.py")
+    if st.button("Crash-test this portfolio", key="uar_to_crash", width="content",
+                 help="Replay it through 2008, 2020 and three more real crashes."):
+        from utils.desk_data import hand_over
+        hand_over(holdings)
+        record("crash_opened_from_report")
+        st.switch_page("pages/75_Desk.py")
 
     # ── keeping up with this portfolio: account utilities, after the findings ───
     if user and report.get("status") == "ok":

@@ -498,7 +498,7 @@ def render_auth_forms(cookies: CookieManager, key_prefix: str = "", signup_first
                     st.error(str(e))
 
     st.caption(
-        "\"Remember me\" keeps you logged in on this device for 30 days. "
+        "\"Remember me\" keeps you logged in on this device for 90 days. "
         "Uncheck it on a shared or public computer."
     )
 
