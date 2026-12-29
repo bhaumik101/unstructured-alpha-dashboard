@@ -117,3 +117,21 @@ def test_the_job_runs_daily_and_the_pages_are_on_the_main_site():
 def test_the_share_image_draws():
     from utils.og_image import crash_og_png
     assert crash_og_png("NVDA", _rec(y08=.2, y20=.9)["crashes"], MARKET["crashes"])[:4] == b"\x89PNG"
+
+
+def test_a_copy_taken_mid_run_is_not_kept_all_day(monkeypatch):
+    import time
+
+    from seo import main as M
+    monkeypatch.setattr(M, "_get_engine", lambda: None)
+    monkeypatch.setattr(M, "_crash_names", lambda: {f"S{i}": "" for i in range(100)})
+    db = {"S1": 1}
+    monkeypatch.setattr(ch, "every", lambda: dict(db))
+    M._exposure_cache.pop(("crashes",), None)
+    assert len(M._crashes()) == 1
+    db.update({f"S{i}": 1 for i in range(100)})
+    assert len(M._crashes()) == 1                                   # the same hour
+    at, val = M._exposure_cache[("crashes",)]
+    M._exposure_cache[("crashes",)] = (time.monotonic() - 3700, val)
+    assert len(M._crashes()) == 100                                 # an hour on, the whole set
+    M._exposure_cache.pop(("crashes",), None)

@@ -1674,10 +1674,15 @@ def xray_og(p: str = ""):
 # ── Crash pages: every stock through five real crashes (utils/crash_pages.py) ──
 
 def _crashes() -> dict:
-    """Every stock's crash history, read once a day. {} until cron/measure_crashes.py has run."""
+    """Every stock's crash history. {} until cron/measure_crashes.py has run.
+
+    Read once a day, but hourly while the job is still filling it in: on 2026-12-29 the first
+    copy was taken two minutes into the first run and held 50 stocks of 948."""
     from utils import crash_history
     _get_engine()
-    return _cached(("crashes",), crash_history.every)
+    hit = _exposure_cache.get(("crashes",))
+    full = hit and len(hit[1]) >= 0.9 * len(_crash_names())
+    return _cached(("crashes",), crash_history.every, ttl=_LIB_TTL if full else 3600)
 
 
 def _crashes_or_503() -> dict:
