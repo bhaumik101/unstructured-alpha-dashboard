@@ -81,8 +81,10 @@ if not st.session_state.get("_pro_page_tracked"):
         pass
 
 params = st.query_params
-pitch = st.session_state.get("desk_pitch")
-if not pitch or params.get("stripe_session_id"):
+# They get the pitch for the page they came from.
+tax_pitch = st.session_state.get("tax_pitch") if str(st.session_state.get("desk_wants_pro") or "").startswith("tax") else None
+pitch = None if tax_pitch else st.session_state.get("desk_pitch")
+if not (pitch or tax_pitch) or params.get("stripe_session_id"):
     product_page_header(
         "Investor Pro",
         "Free crashes your portfolio and shows the first repair trade. Pro shows all of them, and emails you the day you need one.",
@@ -110,7 +112,8 @@ _FIRST = (
     "<li>Every trade that keeps a replayed crash inside your limit, with share counts (free shows the first)</li>"
     "<li>Your crash number, worked out again every trading morning</li>"
     "<li>An email the day it passes your limit, with the trades that fix it</li>"
-    "<li>Every other check: earnings nights, tax losses, duplicate funds (free shows the top two)</li>")
+    "<li>Every loss you can use on your taxes, all year: what to sell, what to hold meanwhile, and an email the day you can buy back (free shows the biggest)</li>"
+    "<li>Every other check: earnings nights, oversized positions, duplicate funds (free shows the top two)</li>")
 
 
 def _more() -> str:
@@ -142,6 +145,18 @@ def _what_pro_is_html(heading: str = "What Investor Pro gives you today", *, all
         'Nothing here forecasts markets or recommends a security.</div></div></div></div>')
 
 
+def _tax_pitch_html(p: dict) -> str:
+    worth = f"worth about ${p['worth']:,.0f} off this year's federal tax at your rates" if p["worth"] >= 1 else "to carry against later years' taxes"
+    body = (f"That's {worth}. You've seen the biggest swap. " + (f"{'One more is' if p['n'] == 2 else str(p['n'] - 1) + ' more are'} waiting. " if p["n"] > 1 else "")
+            if p["n"] else "") + "Pro checks every trading morning, and tells you the day you can buy back."
+    return _PITCH_CSS + (f'<div class="up-pitch"><b>{"$" + format(p["loss"], ",.0f") + " of losses you can use" if p["n"] else "The next loss worth taking, caught the day it appears"}</b>'
+                         f'<p>{ui.escape(body)}</p></div>')
+
+
+_PITCH_CSS = ('<style>.up-pitch{padding:26px 0 8px}.up-pitch b{display:block;font-family:Archivo,Inter,sans-serif;font-stretch:125%;font-weight:850;'
+              'letter-spacing:-.04em;line-height:1;font-size:var(--ua-text-3xl,2.6rem);text-wrap:balance}.up-pitch p{margin:14px 0 0;max-width:46ch}</style>')
+
+
 def _pitch_html(p: dict) -> str:
     """The reader's own numbers, straight from the crash test they just ran."""
     fits = p["before"] <= p["limit"] + 0.01
@@ -153,8 +168,7 @@ def _pitch_html(p: dict) -> str:
         body = (f"Your limit is ${p['limit']:,.0f}. You've seen the first trade. "
                 + (f"{'One more takes' if n == 1 else f'{n} more take'} the same crash to ${p['after']:,.0f}." if n > 0
                    else f"It takes the same crash to ${p['after']:,.0f}. Pro tells you when it's needed again."))
-    return ('<style>.up-pitch{padding:26px 0 8px}.up-pitch b{display:block;font-family:Archivo,Inter,sans-serif;font-stretch:125%;font-weight:850;'
-            'letter-spacing:-.04em;line-height:1;font-size:var(--ua-text-3xl,2.6rem);text-wrap:balance}.up-pitch p{margin:14px 0 0;max-width:46ch}</style>'
+    return (_PITCH_CSS +
             f'<div class="up-pitch"><b>{ui.escape(head)}</b><p>{ui.escape(body)}</p>'
             f'<p class="uar-sub">Today\'s ${p["worth"]:,.0f} account at that crash\'s real prices, covering {ui.escape(p["cover"])} of your holdings.</p></div>')
 
@@ -299,8 +313,8 @@ if user and not referred:
     referred = has_recorded_referral(user["email"])
 trial_days = 14 if referred else 7
 
-if pitch:
-    st.markdown(_pitch_html(pitch), unsafe_allow_html=True)
+if pitch or tax_pitch:
+    st.markdown(_pitch_html(pitch) if pitch else _tax_pitch_html(tax_pitch), unsafe_allow_html=True)
 _left, _right = st.columns([1.15, 1], gap="large")
 with _left:
     st.markdown(_what_pro_is_html("What Pro does", all_of_it=False), unsafe_allow_html=True)
@@ -326,7 +340,7 @@ with _right:
         # The same forms as the top-right widget (utils/auth_ui.render_auth_forms);
         # once the account is verified, this page reruns with the trial button.
         st.markdown("First, a free account. We email you a code, then checkout opens from here."
-                    + (" Your portfolio is kept." if pitch else ""))
+                    + (" Your portfolio is kept." if pitch or tax_pitch else ""))
         record_once("upgrade_signup_shown")
         try:
             from utils.auth_ui import render_auth_forms

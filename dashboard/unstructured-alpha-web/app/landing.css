@@ -106,3 +106,15 @@ html { background: #05070c; scroll-behavior: auto; } body { background: #05070c 
 }
 @media (prefers-reduced-motion: reduce) { .lab *, .lab *::before, .lab *::after { animation: none !important; transition: none !important; } }
 .lab-look { margin: 28px var(--gut) 0; font-size: clamp(17px, 1.5vw, 20px); color: var(--dim); } .lab-look a { color: #ffd200; font-weight: 700; text-underline-offset: 4px; }
+
+/* The tax chart: gold is checked all year, grey is December only. */
+#taxes .lab-look{margin-top:26px;}
+.lab-tax{padding:26px 28px 22px;margin-top:28px;}
+.lab-tax-bars{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:clamp(4px,1vw,14px);height:230px;font-size:13px;text-align:center;opacity:.95;}
+.lab-tax-bars div{display:flex;flex-direction:column;gap:8px;height:100%;}
+.lab-tax-bars span{flex:1;display:flex;align-items:flex-end;justify-content:center;gap:3px;min-height:0;}
+.lab-tax-bars i{width:42%;min-height:2px;border-radius:5px 5px 0 0;background:#8293a5;}
+.lab-tax .gold{background:#ffd200;}
+.lab-tax-key{display:flex;flex-wrap:wrap;gap:6px 24px;margin:18px 0 8px;}
+.lab-tax-key b{font-weight:600;}.lab-tax-key i{display:inline-block;width:12px;height:12px;border-radius:3px;background:#8293a5;margin-right:8px;}
+.lab-tax-key i.gold{background:#ffd200;}

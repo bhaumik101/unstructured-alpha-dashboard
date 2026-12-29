@@ -14,7 +14,7 @@ const SUPPORT = "support@unstructuredalpha.com";
 // page must not sell a connection nobody can make.
 const BROKER_LIVE = false;
 
-type AppOpenAction = "nav" | "hero_own" | "free_plan" | "pro_plan" | "closing" | "footer";
+type AppOpenAction = "nav" | "hero_own" | "taxes" | "free_plan" | "pro_plan" | "closing" | "footer";
 
 function appUrl(path: string, action: AppOpenAction): string {
   const url = new URL(`${APP_URL}${path}`);
@@ -35,6 +35,11 @@ function recordAppOpen(action: AppOpenAction) {
     // Measurement must never block the visitor from entering the product.
   }
 }
+
+// Net losses per $100,000 by year: checked weekly, then once in December. The app's copy is
+// utils/data/tax_study.json; tests/test_tax_swaps.py fails if the two differ.
+const TAX_YEARS: [number, number, number][] = [[16, 6038, 1346], [17, 2779, 1039], [18, 11748, 8262], [19, 2362, 1005], [20, 19560, 4144], [21, 1758, 945], [22, 21785, 14380], [23, 6027, 2240], [24, 5010, 2907], [25, 9237, 3884], [26, 9796, 6132]];
+const TAX_TOP = Math.max(...TAX_YEARS.map((y) => y[1]));
 
 const FAQ_ITEMS = [
   { q: "Is this a forecast?",
@@ -129,11 +134,26 @@ export default function Landing() {
         <Drift />
       </section>
 
+      <section id="taxes" className="lab-sec">
+        <div className="lab-two pop">
+          <h2>Your losers can cut your tax bill. Not just in December.</h2>
+          <p className="lab-lead">Sell the loser, hold its sector&rsquo;s fund for a month, then buy it back. You stay in the market and the loss counts on your taxes. We find the losses, name the fund, and tell you the day you can go back.</p>
+        </div>
+        <div className="lab-glass lab-tax pop">
+          <div className="lab-tax-bars" role="img" aria-label={`Net losses found per $100,000, checked weekly against once in December. ${TAX_YEARS.map(([y, a, b]) => `20${y}: $${a.toLocaleString("en-US")} against $${b.toLocaleString("en-US")}`).join("; ")}`}>
+            {TAX_YEARS.map(([y, a, b]) => <div key={y}><span><i className="gold" style={{ height: `${(100 * a) / TAX_TOP}%` }} /><i style={{ height: `${(100 * b) / TAX_TOP}%` }} /></span>{y}</div>)}
+          </div>
+          <p className="lab-tax-key"><b><i className="gold" />Checked every week: $8,736 a year</b><b><i />Checked once, in December: $4,208</b></p>
+          <p className="lab-fine">Net losses found per $100,000 in made-up 10-stock accounts at real prices, 2016 to 2026, among today&rsquo;s S&amp;P 500 members. Those accounts ended 0.5% behind simply holding, on average. Much of the saving is tax put off, not cancelled. Not tax advice.</p>
+        </div>
+        <p className="lab-look">Losses count for this year only if you sell by December 31. <a href={appUrl("/taxes", "taxes")} onClick={() => recordAppOpen("taxes")}>See what you could use</a></p>
+      </section>
+
       <section className="lab-sec">
         <h2 className="pop">It checks three other things people miss.</h2>
         <div className="lab-checks">
           <div className="lab-glass tilt pop"><svg viewBox="0 0 200 80" aria-hidden="true"><path d="M0 46h70l14-6 12 8 8-2" /><path className="hot" d="M104 46v26" /><path d="M104 72l20-6 18 4 22-10 36 2" /></svg><h3>A bad earnings night</h3><p>How much one report could cost you, from that company&rsquo;s own last eight, and what to trim first.</p></div>
-          <div className="lab-glass tilt pop"><svg viewBox="0 0 200 80" aria-hidden="true"><path d="M0 20l50 14 40 20 40-6 30 18 40 4" /><path className="gold" d="M0 70h200" /></svg><h3>A loss worth using</h3><p>Losing positions you could sell by December 31 to offset gains, with the wash-sale dates.</p></div>
+          <div className="lab-glass tilt pop"><svg viewBox="0 0 200 80" aria-hidden="true"><path d="M0 20l50 14 40 20 40-6 30 18 40 4" /><path className="gold" d="M0 70h200" /></svg><h3>One stock too big</h3><p>The position that quietly grew past the size you set, and how many shares bring it back.</p></div>
           <div className="lab-glass tilt pop"><svg viewBox="0 0 200 80" aria-hidden="true"><path d="M0 60l40-16 30 8 40-26 40 6 50-22" /><path className="gold" d="M0 65l40-16 30 8 40-26 40 6 50-22" /></svg><h3>The same bet twice</h3><p>Two funds that move as one. You only need one of them.</p></div>
         </div>
       </section>
@@ -147,6 +167,7 @@ export default function Landing() {
             <ul>
               <li>Your whole account, up to 100 holdings, through all five crashes</li>
               <li>The first repair trade</li>
+              <li>The losses you could use on your taxes, and the biggest swap</li>
               <li>The top two of the other checks</li>
               <li>Price charts with earnings days marked</li>
               <li>An image of your crash to share</li>
@@ -161,6 +182,7 @@ export default function Landing() {
               <li>Every repair trade, with share counts</li>
               <li>Your crash number, checked every trading morning</li>
               <li>An email the day it passes your limit</li>
+              <li>Every tax loss worth taking, all year, with the day you can buy back</li>
               {BROKER_LIVE && <li>Your broker connected, and sell orders you approve</li>}
               <li>Every other check, not just the top two</li>
               <li>Up to 60 holdings in the exposure report, instead of 15</li>
@@ -186,7 +208,7 @@ export default function Landing() {
 
       <footer className="lab-foot">
         <p className="lab-links">
-          <a href={appUrl("/desk", "footer")}>Crash test</a>
+          <a href={appUrl("/desk", "footer")}>Crash test</a><a href={appUrl("/taxes", "footer")}>Taxes</a>
           <a href="/crash">How far did it fall?</a><a href="/exposure">Stock pages</a><a href="/earnings">Earnings dates</a><a href="/tools">Free tools</a>
           <a href="/learn">How to read a result</a><a href="/evidence">Does it hold up?</a>
           <a href={`${APP_URL}/methodology`}>Methodology</a><a href={`${APP_URL}/privacy-terms`}>Privacy and terms</a>

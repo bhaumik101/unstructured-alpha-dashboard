@@ -116,7 +116,8 @@ def test_redesigned_nav_leads_with_the_exposure_report_and_keeps_old_routes():
     # 2026-12-28: the Desk leads, because it is where the product ends in an
     # order; Scenarios became the crash test, and Compare,
     # Catalysts and What changed open from the pages they belong to.
-    assert top_level == ["/desk", "/", "/stock"]
+    # 2026-12-29: Taxes, the second thing worth paying for (docs/RESEARCH_2026-12.md).
+    assert top_level == ["/desk", "/taxes", "/", "/stock"]
     account_menu = nav.split('aria-controls="ua-drop-account">Account ', 1)[1]
     assert 'href="/alerts"' in account_menu, "alerts must stay reachable from the nav"
 

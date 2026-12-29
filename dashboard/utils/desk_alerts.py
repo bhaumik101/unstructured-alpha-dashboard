@@ -38,6 +38,7 @@ def plan_for(user_id: int, today: date) -> dict:
     plan["priced"] = set(frames)
     plan["paused"] = SHARE_RULES if plan["partial"] else ()
     _crash(plan, pos, rules, cash, user_id, today)
+    _tax(plan, pos, rules, user_id, today)
     return plan
 
 
@@ -72,6 +73,31 @@ def _crash(plan: dict, pos: list, rules: ap.Rules, cash: float, user_id: int, to
         "trades": [(o["t"], o["shares"], o["dollars"]) for o in fix["orders"]], "after": f"the same crash costs ${fix['loss']:,.0f}"})
 
 
+def _tax(plan: dict, pos: list, rules: ap.Rules, user_id: int, today: date) -> None:
+    """New losses worth taking, and stocks that can be bought back (utils/tax_swaps.py)."""
+    from utils import desk_store as ds
+    from utils import tax_swaps as tx
+    from utils.sector_pages import sector_by_ticker
+    if not rules.taxable:
+        return
+    swaps = ds.swaps(user_id)
+    base = {"optional": False, "note": "", "after": "", "shares": 0, "dollars": 0}
+    for s in tx.due(swaps, today):
+        plan["actions"].append({**base, "key": f"taxback:{s['ticker']}:{s['id']}", "kind": "taxback", "ticker": s["ticker"], "by": None,
+                                "title": f"You can buy {s['ticker']} back now", "standin": s["standin"],
+                                "why": f"The wait on the ${s['loss']:,.0f} loss you took is over. Sell {s['standin']} and go back, or stay where you are."})
+    found, taken = tx.find(pos, sector_by_ticker(), today, swaps), max(0.0, tx.year_total(swaps, today.year))
+    for o in found:
+        w = tx.worth(o["loss"], taken, rules)
+        plan["actions"].append({**base, "key": f"taxswap:{o['ticker']}", "kind": "taxswap", "ticker": o["ticker"], "by": None, "shares": o["shares"], "dollars": o["value"],
+                                "title": f"{o['ticker']} has a ${o['loss']:,.0f} loss you can use", "standin": o["standin"], "back_on": o["back_on"],
+                                "why": f"It is {o['down_pct']:.0f}% under what you paid. "
+                                       + (f"Taken now, it cuts this year's federal tax by about ${w:,.0f} at your rates." if w >= 1 else "Taken now, it carries forward to later years' taxes.")})
+    # A stock hovering at the line would email every week. It is news again only once it has come most of the way back.
+    near = {p["ticker"] for p in pos if p.get("price") and p.get("cost_basis") and p["price"] < (1 - tx.UNDER_COST / 2) * p["cost_basis"]}
+    plan["hold"] = {f"taxswap:{t}" for t in near}
+
+
 def run(send: Callable[[str, dict, str], bool], today: date, app_base: str,
         plan: Callable[[int, date], dict] = plan_for) -> Dict[str, int]:
     from utils import desk_store as ds
@@ -89,7 +115,7 @@ def run(send: Callable[[str, dict, str], bool], today: date, app_base: str,
             seen = ds.sent_keys(uid)
             # Only a ticker priced today can be said to have resolved.
             ds.rearm(uid, [k for k in seen - set(now) if k.split(":")[1] in p.get("priced", ())
-                           and k.split(":")[0] not in p.get("paused", ())])
+                           and k.split(":")[0] not in p.get("paused", ()) and k not in p.get("hold", ())])
             hidden = ds.hidden_keys(uid, today)
             new = [a for k, a in now.items() if k not in seen and k not in hidden]
             if not new:
