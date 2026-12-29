@@ -15,7 +15,7 @@ const nums = (s: string) => s.split(' ').map((x) => Number(x) / 1000);
 const at = (a: number[], x: number) => { const i = Math.min(a.length - 1, Math.floor(x)); return a[i] + (a[Math.min(a.length - 1, i + 1)] - a[i]) * (x - i); };
 const clamp = (x: number) => Math.min(1, Math.max(0, x));
 type Row = { t: string; v: number; v0: number; h: number; cash?: boolean; note: string };
-type Scene = { city(r: Row[], m: number | null): void; pose(a: number, e: number, z: number, k: number, side?: number): void; destroy(): void };
+type Scene = { city(r: Row[], m: number | null): void; pose(a: number, e: number, z: number, k: number, side?: number): void; works(): boolean; destroy(): void };
 
 export default function HeroFall({ onOpen }: { onOpen: () => void }) {
   const track = useRef<HTMLElement>(null), room = useRef<HTMLDivElement>(null), h1 = useRef<HTMLHeadingElement>(null);
@@ -71,7 +71,10 @@ export default function HeroFall({ onOpen }: { onOpen: () => void }) {
         scene.current = m.createScene(box, { still, zoom: 1.02, title: h1.current, shift: (w: number) => (w > 900 ? [0.02, 0.17] : [0, 0.08]),
           onLost: () => { scene.current = null; setLive(false); } }) as unknown as Scene;
         (box as unknown as { __scene: Scene }).__scene = scene.current;
-        last = -1; read(); setLive(true);
+        last = -1; read();
+        // The real heading only steps aside for one that is on the screen.
+        if (scene.current && !scene.current.works()) { scene.current.destroy(); scene.current = null; return; }
+        setLive(!!scene.current);
       }).catch(() => {});
     }
     return () => { gone = true; cancelAnimationFrame(raf); window.removeEventListener('scroll', on); window.removeEventListener('resize', on); document.title = title; scene.current?.destroy(); scene.current = null; };

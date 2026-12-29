@@ -115,7 +115,7 @@ export default function Landing() {
       <section className="lab-sec lab-wide">
         <div className="lab-two pop">
           <h2>One limit, held through every crash.</h2>
-          <p className="lab-lead">Each sheet of glass is the whole account in one crash. The gold pane is the most you said you could stand to lose. Anything under it is too much.</p>
+          <p className="lab-lead">The whole account in each crash, against the most you said you could stand to lose.<span className="fv-key"> Each sheet of glass is one crash. Anything under the gold pane is too much.</span></p>
         </div>
         <FiveCrashes />
       </section>

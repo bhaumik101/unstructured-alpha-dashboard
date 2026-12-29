@@ -56,6 +56,8 @@ export function mount(root, P, on = {}) {
     if (dead) return;
     scene = m.createForces(room, { kind: P.kind, still, zoom: P.kind === 'cloud' ? 0.8 : 0.92, shift: (w) => (w > 760 ? [P.kind === 'pillars' ? 0.08 : 0.13, P.kind === 'cloud' ? 0 : 0.03] : [0, 0.1]),
       onPick: (p) => on.open && on.open(p.ref), onLost: () => { scene = null; root.classList.remove('has-3d'); draw(); } });
+    draw();
+    if (scene && !scene.works()) { scene.destroy(); scene = null; draw(); return; }
     root.classList.add('has-3d'); root.__scene = scene; draw();
     // Shows what the buttons do once round, then waits.
     if (P.kind === 'push' && !still) { let n = 0; timer = setInterval(() => { if (++n >= F.length) { stop(); pick = 0; draw(); return; } pick = n; draw(); }, 2600); }

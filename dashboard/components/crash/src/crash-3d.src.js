@@ -321,6 +321,22 @@ export function createScene(host, opts = {}) {
     /** Milliseconds a finished frame costs, whatever the browser's refresh cap is. */
     bench(n = 40) { const gl = renderer.getContext(), px = new Uint8Array(4); const done = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); done(); const t0 = performance.now(); for (let i = 0; i < n; i++) frame(0, true); done(); return (performance.now() - t0) / n; },
     hit(p = 1) { shake = Math.max(shake, 0.16 * p); wake(); },
+    /**
+     * Can this machine really draw it? Some browsers hand out a WebGL context and then paint nothing
+     * (remote desktops, blocked drivers), or take half a second a frame in software. Draws, reads the
+     * pixels back and times it, so the page only gives up its flat version for a picture that exists.
+     */
+    works() {
+      const gl = renderer.getContext(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, row = new Uint8Array(w * 4);
+      const paint = () => { const t = performance.now(); frame(t, true); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); return performance.now() - t; };
+      try {
+        paint(); let ms = Math.min(paint(), paint());                  // the first one compiles shaders
+        if (ms > 60 && !opts.lock) { glow = false; paint(); ms = Math.min(paint(), paint()); }
+        if (gl.isContextLost() || (ms > 140 && !window.__uaForce3d)) return false;
+        for (let y = 1; y < 12; y++) { gl.readPixels(0, Math.floor((h * y) / 12), w, 1, gl.RGBA, gl.UNSIGNED_BYTE, row); for (let i = 0; i < row.length; i += 4) if (row[i] > 70 || row[i + 1] > 70 || row[i + 2] > 70) return true; }
+      } catch { /* treated as unable */ }
+      return false;
+    },
     /** Tests and slow machines: play `s` seconds without drawing them, then draw once. */
     skip(s) { for (let i = 0; i < s * 30; i++) frame(0, true, true); frame(performance.now(), true); },
     state: () => ({ frames: clock, glow, ratio, hover, free: S.filter((s) => s.st === 1).length, towers: towers.size }),
