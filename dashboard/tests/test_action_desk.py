@@ -240,3 +240,33 @@ def test_unlock_stays_in_the_session():
     page = (ROOT / "pages" / "75_Desk.py").read_text(encoding="utf-8")
     assert "window.open" not in frame and "unlock: Date.now()" in frame
     assert "/upgrade-to-pro" not in page and 'st.switch_page("pages/29_Upgrade.py")' in page
+
+
+def _crash_action(**kw):
+    return {"key": "crash:ALL", "kind": "crash", "ticker": "", "optional": False, "by": None, "shares": 0, "dollars": 2330,
+            "title": "Your 2008 crash loss is $17,240, over your $15,875 limit", "why": "That is what would have gone. It covers 98% of their value.",
+            "year": "2008", "loss": 17240.0, "limit": 15875.0, "fixed": 15700.0, "was": {"loss": 15610.0, "day": "2026-12-22"},
+            "trades": [("AAA", 8, 1520), ("BBB", 3, 810)], "sells": ["8 AAA", "3 BBB"], "after": "x", **kw}
+
+
+def test_the_morning_email_leads_with_the_number_and_what_changed():
+    e = desk_alerts.build_email([_crash_action()], {"saved_on": "2026-12-28"}, "https://app")
+    assert e["subject"] == "Your 2008 crash loss is $17,240, over your $15,875 limit"
+    for x in ("&minus;$17,240", "$1,365 over it", "It was $15,610 on Tue Dec 22", "It covers 98%", "Sell 8 AAA", "Sell 3 BBB", "back to $15,700",
+              "not a forecast", "https://app/desk?"):
+        assert x in e["html"], x
+    assert "It was" not in desk_alerts.build_email([_crash_action(was=None)], {}, "x")["html"]
+
+
+def test_the_email_never_asks_for_the_same_shares_twice():
+    size = _plan("size:AAA")["actions"][0]
+    inside = desk_alerts.build_email([_crash_action(), {**size, "shares": 5.0}], {}, "x")
+    assert "Also past" not in inside["html"] and "and 1 more" not in inside["subject"]
+    more = desk_alerts.build_email([_crash_action(), {**size, "shares": 12.0}], {}, "x")
+    assert "Sell 12 AAA" in more["html"] and "already sell 8 of them" in more["html"] and more["subject"].endswith("and 1 more")
+
+
+def test_markup_in_a_name_cannot_reach_the_email():
+    bad = "<img src=x>"
+    a = {**_plan("size:AAA")["actions"][0], "title": bad, "why": bad, "after": bad}
+    assert "<img" not in desk_alerts.build_email([a], {"saved_on": bad}, "https://app")["html"]

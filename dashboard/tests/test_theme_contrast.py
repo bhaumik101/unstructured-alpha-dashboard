@@ -190,7 +190,7 @@ def test_the_remapper_covers_the_colours_pages_actually_emit():
     root = Path(__file__).resolve().parent.parent
     emitted: dict[str, int] = {}
     for path in list(root.glob("pages/*.py")) + list(root.glob("utils/*.py")):
-        if path.name == "header.py":
+        if path.name in ("header.py", "desk_email.py"):       # the second is only ever seen in a mail client
             continue
         for m in re.finditer(r"color:\s*(#[0-9A-Fa-f]{6})", path.read_text(encoding="utf-8")):
             emitted[m.group(1).upper()] = emitted.get(m.group(1).upper(), 0) + 1
@@ -206,7 +206,7 @@ def test_the_remapper_covers_the_colours_pages_actually_emit():
     # beside them (or sit on black in both themes), never as inline text to remap.
     for lab in ("#000000", "#FFD200"):
         inline = [p.name for p in list(root.glob("pages/*.py")) + list(root.glob("utils/*.py"))
-                  if p.name != "header.py" and re.search(rf"style=[^>]{{0,200}}[^-]color:\s*{lab}", p.read_text(encoding="utf-8"), re.I)]
+                  if p.name not in ("header.py", "desk_email.py") and re.search(rf"style=[^>]{{0,200}}[^-]color:\s*{lab}", p.read_text(encoding="utf-8"), re.I)]
         assert not inline, f"{lab} as inline text in {inline}"
         emitted.pop(lab, None)
     # Only the ones emitted enough to matter; a single decorative use is noise.

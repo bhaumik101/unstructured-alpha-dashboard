@@ -69,7 +69,7 @@ def _active_ui_files() -> list[Path]:
     files = [DASHBOARD / "app.py"]
     files += sorted((DASHBOARD / "pages").glob("*.py"))
     files += sorted((DASHBOARD / "utils").glob("*.py"))
-    return [f for f in files if f.exists()]
+    return [f for f in files if f.exists() and f.name != "desk_email.py"]       # only ever seen in a mail client
 
 
 def _theme_css() -> str:

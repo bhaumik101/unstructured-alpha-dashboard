@@ -8,10 +8,10 @@
 from __future__ import annotations
 
 from datetime import date
-from html import escape
 from typing import Callable, Dict, List
 
 from utils import action_plan as ap
+from utils.desk_email import build_email
 
 
 # Rules measured against the whole account. With a price missing they are neither broken nor met.
@@ -51,6 +51,7 @@ def _crash(plan: dict, pos: list, rules: ap.Rules, cash: float, user_id: int, to
     n = ct.crash_number(ps)
     if not n:
         return
+    before = ds.last_crash(user_id, today)
     ds.record_crash(user_id, today, n["loss"], sum(p["value"] for p in ps) + cash, n["key"])
     key = rules.crash if rules.crash in ct.YEAR else n["key"]
     loss = ct.worst(ps, key)["loss"]
@@ -64,30 +65,11 @@ def _crash(plan: dict, pos: list, rules: ap.Rules, cash: float, user_id: int, to
         "title": f"Your {ct.YEAR[key]} crash loss is ${loss:,.0f}, over your ${rules.max_crash_loss:,.0f} limit",
         "why": f"That is what today's holdings would have lost in the {ct.YEAR[key]} crash. "
                f"It covers {ct.cover_pct(ct.coverage(ps, key))} of their value.",
-        "sells": [f"{ap.fmt_shares(o['shares'])} {o['t']}" for o in fix["orders"]], "after": f"the same crash costs ${fix['loss']:,.0f}"})
-
-
-def build_email(actions: List[dict], plan: dict, app_base: str) -> dict:
-    from utils.exposure_email import H2_STYLE, NOTE_STYLE, TEXT_STYLE
-    a = actions[0]
-    subject = (a["title"] if len(actions) == 1 and a["kind"] == "crash" else
-               f"{a['title']}: your rule says sell {ap.fmt_shares(a['shares'])}" if len(actions) == 1
-               else f"{len(actions)} actions from your rules this morning")
-    rows = []
-    for a in actions:
-        by = f" Do it by <b>{escape(ap._nice(date.fromisoformat(a['by'])))}</b>." if a["by"] else ""
-        rows.append(f'<p style="margin:0 0 14px;{TEXT_STYLE}"><b>{escape(a["title"])}</b><br>{escape(a["why"])}<br>'
-                    f'Sell <b>{escape(", ".join(a["sells"]) if a.get("sells") else ap.fmt_shares(a["shares"]) + " " + a["ticker"])}</b> '
-                    f'(about ${a["dollars"]:,.0f}). '
-                    f'After: {escape(a["after"])}.{by}</p>')
-    html = ('<div style="max-width:600px;margin:0 auto;padding:24px;font-family:Inter,Helvetica,Arial,sans-serif;">'
-            f'<h2 style="{H2_STYLE}">Your rules need a decision</h2>' + "".join(rows)
-            + f'<p style="margin:16px 0 0;{TEXT_STYLE}"><a href="{escape(app_base)}/desk?utm_source=desk_alert'
-            '&amp;utm_medium=email&amp;utm_campaign=actions">Open your desk</a></p>'
-            f'<p style="margin:16px 0 0;{NOTE_STYLE}">Worked out from the limits you set, on holdings saved '
-            f'{escape(plan.get("saved_on") or "earlier")} and the last close. It is not a forecast or personal advice, and '
-            "nothing is traded for you. Turn this email off on the desk.</p></div>")
-    return {"subject": subject, "html": html}
+        "year": ct.YEAR[key], "loss": loss, "limit": rules.max_crash_loss, "fixed": fix["loss"],
+        # Only against the same crash: another one's number is a different question.
+        "was": {"loss": before["loss"], "day": before["day"]} if before and before.get("crash") == key and key == n["key"] else None,
+        "sells": [f"{ap.fmt_shares(o['shares'])} {o['t']}" for o in fix["orders"]],
+        "trades": [(o["t"], o["shares"], o["dollars"]) for o in fix["orders"]], "after": f"the same crash costs ${fix['loss']:,.0f}"})
 
 
 def run(send: Callable[[str, dict, str], bool], today: date, app_base: str,

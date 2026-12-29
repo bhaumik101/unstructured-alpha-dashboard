@@ -166,7 +166,7 @@ export default function Landing() {
               <li>Up to 60 holdings in the exposure report, instead of 15</li>
               <li>Your holdings&rsquo; earnings dates in your own calendar</li>
             </ul>
-            <a className="lab-btn" href={appUrl("/pricing", "pro_plan")} onClick={() => recordAppOpen("pro_plan")}>Try Pro free for 7 days</a>
+            <a className="lab-btn" href={appUrl("/upgrade-to-pro", "pro_plan")} onClick={() => recordAppOpen("pro_plan")}>Try Pro free for 7 days</a>
             <p className="lab-fine">Cancel any time. Early-access price; it may change.</p>
           </div>
         </div>
