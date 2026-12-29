@@ -77,11 +77,12 @@ def test_a_holding_without_history_is_left_out_not_guessed():
 def test_the_browser_and_the_morning_email_give_the_same_trades(tmp_path):
     ps = list(_accounts())
     f = tmp_path / "r.mjs"
-    f.write_text(f"import {{ crashNumber, orders, worst }} from {json.dumps((SRC / 'crash-engine.js').as_uri())};\n"
+    (tmp_path / "engine.mjs").write_bytes((SRC / "crash-engine.js").read_bytes())
+    f.write_text(f"import {{ crashNumber, orders, worst }} from './engine.mjs';\n"
                  f"const P = {json.dumps(ps)};\nconst K = {json.dumps(list(ct.YEAR))};\n"
                  "console.log(JSON.stringify(P.map((p) => [crashNumber(p), K.map((k) => ['fewest', 'even'].map((m) => "
                  "orders(p, k, worst(p, k).loss * .4, m).orders.map((o) => [o.t, o.shares])))])));")
-    r = subprocess.run(["node", "--no-warnings", "--experimental-default-type=module", str(f)], capture_output=True, text=True)
+    r = subprocess.run(["node", "--no-warnings", str(f)], capture_output=True, text=True)
     assert r.returncode == 0, r.stderr
     for p, (num, by_crash) in zip(ps, json.loads(r.stdout)):
         mine = ct.crash_number(p)

@@ -8,9 +8,9 @@
 // limit as a level pane. Any sheet that dips under the pane broke the limit.
 
 import {
-  AdditiveBlending, BoxGeometry, BufferAttribute, BufferGeometry, Color, DoubleSide, Euler, Group, InstancedBufferAttribute,
+  BoxGeometry, BufferAttribute, BufferGeometry, Color, DoubleSide, Euler, Group, InstancedBufferAttribute,
   InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, PerspectiveCamera, PlaneGeometry, Quaternion, Raycaster, Scene, ShaderMaterial,
-  Vector2, Vector3, WebGLRenderer, ACESFilmicToneMapping,
+  Vector2, Vector3, WebGLRenderer, CanvasTexture, LinearFilter, ACESFilmicToneMapping,
 } from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
@@ -204,8 +204,30 @@ export function createScene(host, opts = {}) {
     sheets.push({ m, u, g, isTop, cur: new Float32Array(M).fill(0), to: new Float32Array(M).fill(1), tag: label('is-year'), low: 0 });
   }
 
+  // ── the headline, letter by letter, standing behind the glass exactly where the page set it ──
+  const words = new Group(), FAR = 23; cam.add(words); scene.add(cam); let letters = [];
+  function headline() {
+    const el = opts.title; if (!el) return;
+    letters.forEach((l) => { words.remove(l.m); l.m.material.map.dispose(); l.m.material.dispose(); l.m.geometry.dispose(); }); letters = [];
+    const box0 = canvas.getBoundingClientRect(), css = getComputedStyle(el), px = parseFloat(css.fontSize), k = (2 * FAR * Math.tan((cam.fov * Math.PI) / 360)) / ch, s = opts.shift ? opts.shift(cw, ch) : [0, 0];
+    const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let node;
+    while ((node = walk.nextNode())) for (let i = 0; i < node.length; i++) {
+      if (!node.data[i].trim()) continue;
+      const rg = document.createRange(); rg.setStart(node, i); rg.setEnd(node, i + 1); const r = rg.getBoundingClientRect(); if (!r.width) continue;
+      const pad = px * 0.12, w = r.width + pad * 2, h = px * 1.4, q = Math.min(2, 2048 / Math.max(w, h)), c = document.createElement('canvas'); c.width = Math.ceil(w * q); c.height = Math.ceil(h * q);
+      const g = c.getContext('2d'); g.scale(q, q); g.font = `${css.fontWeight} expanded ${px}px Archivo, Arial, sans-serif`; g.fillStyle = '#fff'; g.textBaseline = 'middle'; g.fillText(node.data[i], pad, h / 2);
+      const tex = new CanvasTexture(c); tex.minFilter = LinearFilter; tex.generateMipmaps = false;
+      const m = new Mesh(new PlaneGeometry(w * k, h * k), new MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, color: '#e8f3fb', toneMapped: false }));
+      const x = (r.left + r.width / 2 - box0.left - cw / 2 - s[0] * cw) * k, y = -(r.top + r.height / 2 - box0.top - ch / 2 - s[1] * ch) * k;
+      m.position.set(x, y, -FAR); m.renderOrder = -5; words.add(m);
+      const n = letters.length, a = Math.sin(n * 12.9898) * 43758.5453, b = Math.sin(n * 78.233) * 12543.117;
+      letters.push({ m, x, y, r1: (a - Math.floor(a)) * 2 - 1, r2: b - Math.floor(b), px: px * k, f: 0 });
+    }
+  }
+  const LIT = new Color('#d3e2ee'), BURNT = new Color('#f2481c'); let knock = 0;
+
   // ── camera, pointer ──
-  let view = 'city', blend = 0, az = 0.5, el = 0.42, azV = 0, taz = 0.5, tel = 0.42, shake = 0, px = 0, py = 0, spx = 0, spy = 0, drag = null, touched = 0, hover = null, clock = 0, limitY = 0;
+  let view = 'city', blend = 0, az = 0.5, el = 0.42, azV = 0, taz = 0.5, tel = 0.42, shake = 0, px = 0, py = 0, spx = 0, spy = 0, drag = null, touched = 0, hover = null, clock = 0, limitY = 0, zoomNow = opts.zoom || 1, zoomTo = zoomNow;
   const ray = new Raycaster(), ptr = new Vector2(9, 9), tmp = new Vector3();
   canvas.style.touchAction = 'pan-y'; canvas.style.cursor = 'grab';
   const onDown = (e) => { drag = { x: e.clientX, y: e.clientY }; touched = clock; canvas.style.cursor = 'grabbing'; };
@@ -218,14 +240,14 @@ export function createScene(host, opts = {}) {
   canvas.addEventListener('pointerdown', onDown); window.addEventListener('pointermove', onMove, { passive: true }); window.addEventListener('pointerup', onUp); window.addEventListener('pointercancel', onUp); canvas.addEventListener('pointerleave', onOut);
 
   const composer = new EffectComposer(renderer); composer.addPass(new RenderPass(scene, cam));
-  const bloom = new UnrealBloomPass(new Vector2(256, 256), 0.42, 0.65, 0.62); composer.addPass(bloom); composer.addPass(new OutputPass());
+  const bloom = new UnrealBloomPass(new Vector2(256, 256), 0.5, 0.7, 0.92); composer.addPass(bloom); composer.addPass(new OutputPass());
   let glow = true, slow = 0, frames = 0, cw = 1, ch = 1, last = 0;
   function size() {
     cw = Math.max(1, host.clientWidth); ch = Math.max(1, host.clientHeight);
     renderer.setPixelRatio(ratio); renderer.setSize(cw, ch, false); composer.setPixelRatio(ratio); composer.setSize(cw, ch);
     cam.aspect = cw / ch; const s = opts.shift ? opts.shift(cw, ch) : [0, 0];
     if (s[0] || s[1]) cam.setViewOffset(cw, ch, -s[0] * cw, -s[1] * ch, cw, ch); else cam.clearViewOffset();
-    cam.updateProjectionMatrix();
+    cam.updateProjectionMatrix(); headline();
   }
   const ro = new ResizeObserver(() => { size(); if (still) frame(performance.now(), true); }); ro.observe(host);
 
@@ -310,12 +332,18 @@ export function createScene(host, opts = {}) {
     }
 
     if (!showFive) { paneTag.style.opacity = 0; sheets.forEach((s) => { s.tag.style.opacity = 0; }); }
+    letters.forEach((l) => {                             // the crash knocks the words about; the trades set them straight
+      const on = clamp(knock * 1.7 - l.r2 * 0.7); l.f = mix(l.f, on, ease(on > l.f ? 7 : 3)); const f = l.f, bob = Math.sin(clock * 0.8 + l.x) * 0.012 * l.px;
+      l.m.position.set(l.x + l.r1 * 0.1 * f * l.px - spx * 0.05 * l.px, l.y - (0.05 + 0.3 * l.r2) * f * l.px + bob + spy * 0.04 * l.px, -FAR); l.m.rotation.z = l.r1 * 0.3 * f;
+      l.m.material.color.copy(LIT).lerp(BURNT, f * 0.9); l.m.material.opacity = 1 - blend;
+    });
     if (Math.abs(azV) > 1e-4 && !drag) { taz += azV; azV *= 0.93; }
     const idle = still || drag || clock - touched < 4 ? 0 : 1;
     const sway = Math.sin(clock * 0.22) * 0.2 * idle * (touched ? 0.4 : 1);
     spx = mix(spx, px, ease(3)); spy = mix(spy, py, ease(3));
     az = mix(az, taz + 0.42 * blend + sway + spx * 0.1, ease(5)); el = mix(el, tel + spy * 0.05 + 0, ease(5));
-    const fit = (opts.zoom || 1) * Math.max(1, 1.12 / cam.aspect) * (12.4 + 1.6 * blend); shake *= Math.exp(-7 * dt);
+    zoomNow = mix(zoomNow, zoomTo, ease(3));
+    const fit = zoomNow * Math.max(1, 1.12 / cam.aspect) * (12.4 + 1.6 * blend); shake *= Math.exp(-7 * dt);
     cam.position.set(Math.sin(az) * Math.cos(el) * fit + (Math.random() - 0.5) * shake, Math.sin(el) * fit + 1.05 + (Math.random() - 0.5) * shake, Math.cos(az) * Math.cos(el) * fit);
     cam.lookAt(0, 1.05, 0);
 
@@ -334,7 +362,7 @@ export function createScene(host, opts = {}) {
   document.addEventListener('visibilitychange', wake);
   const lostCtx = (e) => { e.preventDefault(); cancelAnimationFrame(raf); if (opts.onLost) opts.onLost(); };
   canvas.addEventListener('webglcontextlost', lostCtx);
-  size();
+  size(); if (opts.title && document.fonts) document.fonts.load('850 100px Archivo').then(() => { headline(); wake(); }).catch(() => {});
 
   return {
     /** rows: [{t, v, v0, h|null, cash, note}], market: ratio|null */
@@ -343,9 +371,9 @@ export function createScene(host, opts = {}) {
       rows.forEach((r, i) => {
         const k = r.cash ? '$cash' : r.t, a = map[k]; if (!a) return; seen.add(k);
         let t = towers.get(k);
-        if (!t) { t = tower(k); towers.set(k, t); t.x = a.x; t.z = a.z; if (clock < 1) { t.w = a.w; t.d = a.d; } t.delay = clock < 1 ? 0.12 + i * 0.09 : 0; t.h = r.cash || r.h == null ? 1 : clamp(r.h, 0, 1.35); fresh = true; }
+        if (!t) { t = tower(k); towers.set(k, t); t.x = a.x; t.z = a.z; if (clock < 1) { t.w = a.w; t.d = a.d; } t.delay = clock < 1 ? 0.12 + i * 0.09 : 0; t.h = r.cash || r.h == null ? 1 : clamp(r.h, 0, 1.45); fresh = true; }
         if (t.v0 !== r.v0) { t.v0 = r.v0; fresh = true; }
-        t.gone = false; t.cash = !!r.cash; t.none = r.h == null; t.v = r.v; t.tx = a.x; t.tz = a.z; t.tw = a.w; t.td = a.d; t.th = r.h == null ? 1 : clamp(r.h, 0, 1.35);
+        t.gone = false; t.cash = !!r.cash; t.none = r.h == null; t.v = r.v; t.tx = a.x; t.tz = a.z; t.tw = a.w; t.td = a.d; t.th = r.h == null ? 1 : clamp(r.h, 0, 1.45);
         t.tag.className = `cs-tag${r.cash ? ' is-cash' : ''}${r.h != null && r.h < 0.6 ? ' is-hot' : ''}`; t.tag.children[0].textContent = r.t; t.tag.children[1].textContent = r.note || '';
       });
       for (const t of towers.values()) if (!seen.has(t.key)) { t.gone = true; t.tw = t.td = 0; t.v = 0; }
@@ -363,6 +391,8 @@ export function createScene(host, opts = {}) {
       paneTo = clamp(1 - limit, 0, 1) * H; paneTag.children[0].textContent = 'My limit'; paneTag.children[1].textContent = note || ''; wake();
     },
     view(v) { view = v; wake(); },
+    /** Where the camera heads, and how knocked about the headline is (0 to 1). */
+    pose(a, e, z, k) { taz = a; tel = e; zoomTo = z; knock = k || 0; wake(); },
     hit(p = 1) { shake = Math.max(shake, 0.16 * p); wake(); },
     /** Tests and slow machines: play `s` seconds without drawing them, then draw once. */
     skip(s) { for (let i = 0; i < s * 30; i++) frame(0, true, true); frame(performance.now(), true); },

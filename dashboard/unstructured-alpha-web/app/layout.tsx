@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import Script from "next/script";
 import "./globals.css";
 
@@ -9,6 +9,9 @@ const OG_IMAGE = `${SITE_URL}/og-image.png`;
 
 const DESCRIPTION =
   "Put the stocks and funds you own through 2008, 2020 and three more real crashes. Set the most you could stand to lose and get the trades that keep you inside it. Free, no account. Not a forecast.";
+
+// The browser paints its own bar and the notch area with the page's ground, so there is no seam.
+export const viewport: Viewport = { themeColor: "#05070c", colorScheme: "dark", viewportFit: "cover" };
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),

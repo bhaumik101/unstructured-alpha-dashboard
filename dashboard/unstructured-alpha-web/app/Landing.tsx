@@ -4,6 +4,7 @@ import Link from 'next/link';
 import './crash/crash-stage.css';
 import './landing.css';
 import { useEffect, useRef } from 'react';
+import HeroFall, { Tape } from './HeroFall';
 import CrashLab, { Drift, FiveCrashes } from './CrashLab';
 
 const APP_URL = "https://app.unstructuredalpha.com";
@@ -72,30 +73,46 @@ function useGlass() {
   return root;
 }
 
+/** The bar is part of the page's top edge, and turns to glass once there is something under it. */
+function useBar() {
+  const bar = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const on = () => bar.current?.classList.toggle('is-over', window.scrollY > window.innerHeight * 0.6);
+    on(); window.addEventListener('scroll', on, { passive: true });
+    return () => window.removeEventListener('scroll', on);
+  }, []);
+  return bar;
+}
+
 export default function Landing() {
-  const root = useGlass();
+  const root = useGlass(), bar = useBar();
   return (
     <div className="lab" ref={root}>
       <div className="lab-sky" aria-hidden="true"><i /><i /><i /></div>
       <a href="#main" className="sr-only">Skip to content</a>
       <div className="lab-hero">
-        <nav className="lab-nav" aria-label="Main">
+        <nav ref={bar} className="lab-nav" aria-label="Main">
           <Link href="/" className="lab-brand" aria-label="Unstructured Alpha home"><i aria-hidden="true" />Unstructured Alpha</Link>
           <div>
+            <a href="#lab">Try it</a>
             <a href="#pro">What Pro does</a>
             <a href="#pricing">Pricing</a>
             <a className="lab-nav-go" href={appUrl("/desk", "nav")} onClick={() => recordAppOpen("nav")}>Open the app</a>
           </div>
         </nav>
         <main id="main">
-          <CrashLab onOpen={() => recordAppOpen("hero_own")}>
-            <h1>Crash your portfolio.</h1>
-            <p>Pick what you own and break it with a real crash. Then get the trades that keep the loss inside your limit.</p>
-          </CrashLab>
+          <HeroFall onOpen={() => undefined} />
+          <Tape />
+          <div id="lab">
+            <CrashLab onOpen={() => recordAppOpen("hero_own")}>
+              <h2>Now break yours.</h2>
+              <p>Tap what you own, pick a crash, then drag the gold dial to the most you could stand to lose.</p>
+            </CrashLab>
+          </div>
         </main>
       </div>
 
-      <section className="lab-sec">
+      <section className="lab-sec lab-wide">
         <div className="lab-two pop">
           <h2>One limit, held through every crash.</h2>
           <p className="lab-lead">Each sheet of glass is the whole account in one crash. The gold pane is the most you said you could stand to lose. Anything under it is too much.</p>
