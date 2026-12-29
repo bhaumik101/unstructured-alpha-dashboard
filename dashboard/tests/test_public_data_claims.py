@@ -71,24 +71,6 @@ def test_landing_does_not_claim_a_two_hourly_scoring_cadence() -> None:
     )
 
 
-@pytest.mark.skipif(not LANDING.exists(), reason="landing page not present")
-def test_landing_data_series_match_the_exposure_engine() -> None:
-    """The landing page now sells the exposure report, so the series it names
-    must be exactly the ones the engine measures against: no more, no fewer."""
-    from utils.exposure import FACTORS, GROWTH_FACTOR
-
-    body = _landing_source()
-    match = re.search(r"const DATA_SERIES(?::[^=]*)? = \[(.*?)\];", body, flags=re.DOTALL)
-    assert match, "could not locate the DATA_SERIES array on the landing page"
-    advertised = set(re.findall(r'id:\s*"([^"]+)"', match.group(1)))
-    real = {f.series_id for f in FACTORS} | {GROWTH_FACTOR.series_id}
-
-    assert advertised == real, (
-        f"landing names {sorted(advertised - real)} the engine does not use, and "
-        f"omits {sorted(real - advertised)} that it does"
-    )
-
-
 def test_app_does_not_report_the_cache_ttl_as_a_scoring_cadence() -> None:
     """The 6-hour number is a cache TTL. It is not how often scores change."""
     from utils.product_metrics import (

@@ -244,7 +244,7 @@ LOOKTHROUGH_CSS = """<style>
 .ult-eq{background:#3b7ddd;}.ult-bond{background:#1a9a70;}.ult-cash{background:#8a96a8;}.ult-oth{background:#d99018;}
 .stApp .ult-line{margin:0 0 4px!important;font-size:var(--p-t-sm)!important;color:var(--p-ink2)!important;line-height:1.5!important;}
 .stApp .ult-why{margin:8px 0 4px!important;padding:8px 10px;border-radius:10px;font-size:var(--p-t-sm)!important;
-  color:var(--p-ink)!important;background:rgba(108,229,210,.08);border:1px solid rgba(108,229,210,.3);line-height:1.5!important;}
+  color:var(--p-ink)!important;background:rgba(255,210,0,.08);border:1px solid rgba(255,210,0,.3);line-height:1.5!important;}
 .ult-top-k{margin-top:10px;font-size:var(--p-t-xs);letter-spacing:.06em;text-transform:uppercase;color:var(--p-ink3);font-weight:700;}
 .ult-top{list-style:none;margin:4px 0 0;padding:0;}
 .ult-top li{display:flex;justify-content:space-between;gap:12px;padding:4px 0;border-bottom:1px solid var(--p-line);font-size:var(--p-t-sm);color:var(--p-ink2);}

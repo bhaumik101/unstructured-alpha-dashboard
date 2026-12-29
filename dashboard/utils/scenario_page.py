@@ -179,8 +179,8 @@ def scenario_page_html(stocks: Iterable[dict], base_url: str, app_url: str) -> s
         'means; no range is shown, because combining ranges needs more than these pages carry. Stocks '
         'saved to <a href="/mylist">My list</a> are marked ★. Nothing here is a recommendation to buy, '
         'sell or hold any security.</p>'
-        f'<div class="actions"><a class="btn btn-primary" href="{escape(app_link(app_url, "/scenarios", canonical))}">Run it on a whole '
-        'portfolio, with ranges</a><a class="btn btn-secondary" href="/explore">One force at a time</a></div>'
+        f'<div class="actions"><a class="btn btn-primary" href="{escape(app_link(app_url, "/desk", canonical))}">Crash-test a whole '
+        'portfolio</a><a class="btn btn-secondary" href="/explore">One force at a time</a></div>'
         f'<script type="application/json" id="sc-data">{payload}</script>'
         f'<script>{_SCRIPT.replace("/*PCT*/", JS_PCT)}</script>')
     return _shell(title, desc, canonical, ld, body, app_url)

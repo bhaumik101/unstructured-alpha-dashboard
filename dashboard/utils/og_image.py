@@ -27,8 +27,8 @@ from utils import exposure as ex
 from utils.exposure_pages import PROVEN, STANDS_UP, _date, fmt_pct, is_proven
 
 W, H = 1200, 630
-BG, INK, DIM, LINE, BRAND = "#080d14", "#f3f6fa", "#8794a8", "#1c2738", "#d8b66a"
-ACCENT = "#6ce5d2"
+BG, INK, DIM, LINE, BRAND = "#080d14", "#f3f6fa", "#8794a8", "#1c2738", "#ffd200"
+ACCENT = "#ffd200"
 FIELD = "#101824"
 # Bar fills by evidence. UP/DOWN keep their names for callers: a held-up bar
 # is the same bright fill whichever way it points.

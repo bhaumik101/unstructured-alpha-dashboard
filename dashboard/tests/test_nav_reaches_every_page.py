@@ -30,6 +30,11 @@ HEADER = DASHBOARD / "utils" / "header.py"
 
 # Routes deliberately kept out of the nav. Add here WITH a reason, or link it.
 INTENTIONALLY_UNLINKED: dict[str, str] = {
+    # 2026-12-28: the bar went down to three jobs (crash test, report, stocks).
+    "scenarios": "replaced by the crash test; the route forwards to /desk so old links work",
+    "compare": "opened from the report, a stock and saved portfolios",
+    "catalysts": "opened from a stock's catalyst card",
+    "what-changed": "the weekly email and old links open it",
     "signal-track-record": "the retired signal product's call log; linked from /track-record's footer only",
     "signal-model-validation": "the retired signal product's validation page; linked from /model-validation only",
     "summary": "needs a portfolio loaded; reached from the report's export panel",

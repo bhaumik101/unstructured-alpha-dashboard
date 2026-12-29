@@ -34,12 +34,16 @@ def test_the_full_screen_container_wears_the_token_ground():
     assert "background:var(--p-bg)!important" in body
 
 
-def test_buttons_share_the_landing_pages_radius():
-    landing = re.search(r"\.lp-btn \{[^}]*border-radius: (\d+px)", _LANDING_CSS).group(1)
-    assert _RADII["r-btn"] == landing
-    for testid in ("stBaseButton-primary", "stBaseButton-secondary",
-                   "stBaseLinkButton-secondary", "stBaseLinkButton-primary"):
-        assert "border-radius:var(--p-r-btn)" in _rule(f'[data-testid="{testid}"]'), testid
+def test_both_surfaces_wear_the_same_face_and_corners():
+    from utils.app_theme import GLASS_CSS
+    from utils.app_theme import _DARK
+    assert f"--k: {_DARK['bg']}" in _LANDING_CSS and "linear-gradient(180deg, #ffe662, #ffc900)" in _LANDING_CSS
+    assert "linear-gradient(180deg,#ffe662,#ffc900)" in GLASS_CSS
+    fonts = [_WEB.parent / "public/fonts/archivo.woff2", _ROOT / "static/fonts/archivo.woff2", _ROOT / "components/crash/archivo.woff2"]
+    assert len({f.read_bytes() for f in fonts}) == 1
+    # A comma inside :is() once split this rule in two and the app fell back to Inter.
+    assert 'html[data-ua-theme="light"] .stApp h1' in GLASS_CSS and "font-family:Archivo" in GLASS_CSS
+    assert "#ffd200" in _LANDING_CSS and "#ffd200" in PRODUCT_CSS
 
 
 def test_the_sign_in_popover_is_themed():
@@ -50,23 +54,6 @@ def test_the_sign_in_popover_is_themed():
     assert "background-color:rgba(16,24,36,.6)!important" in dark and "color:#eef3f9!important" in dark
     light = GLASS_CSS.split('html[data-ua-theme="light"] .st-key-ua_account_row button[data-testid="stPopoverButton"]{')[1].split("}")[0]
     assert "color:var(--p-ink)!important" in light and "border-color:var(--p-line)!important" in light
-
-
-def test_the_landing_nav_wears_the_apps_wordmark_not_the_old_logo():
-    nav = _PAGE[_PAGE.index('className="lp-nav"'):_PAGE.index('className="lp-menu-btn"')]
-    assert "UNSTRUCTURED <span>ALPHA</span>" in nav
-    assert "logo.svg" not in nav
-
-
-def test_the_landing_theme_toggle_names_the_theme_it_switches_to():
-    assert "DARK</span>" in _PAGE and "LIGHT</span>" in _PAGE
-    assert ':root[data-theme="dark"] .lp-theme-to-dark { display: none' in _LANDING_CSS
-
-
-def test_the_landing_page_loads_the_font_it_names():
-    from scripts.inject_boot_splash import INTER_HREF
-
-    assert INTER_HREF in _LAYOUT, "landing and app must request the same Inter"
 
 
 def test_captions_are_not_faded_below_contrast():

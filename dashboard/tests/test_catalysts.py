@@ -2,6 +2,7 @@
 
 from datetime import date
 
+import argparse
 import numpy as np
 import pandas as pd
 import pytest
@@ -392,3 +393,17 @@ def test_weekly_job_retries_the_market_series_when_yahoo_throttles(monkeypatch):
     st = mc.measure_all([], prices=lambda b, s, e: {}, calendar={}, keys=["jobs"], today=date(2025, 1, 2),
                         deadline=1e18, store_fn=len, sleep=lambda w: None)
     assert st["error"] == "no market series"
+
+
+def test_a_week_with_only_unmeasurable_stocks_left_is_done_but_an_outage_still_fails():
+    from cron import measure_catalysts as mc
+    args = argparse.Namespace(passes=3, deadline_min=60, max_rss_mb=440, limit=None)
+    left = {"targets": 29, "measured": 0, "unmeasured": [f"T{i}" for i in range(29)], "unranked": 16, "stopped": None}
+
+    def stop(st):
+        return mc.supervise(args, run_pass=lambda a, t: st, clock=lambda: 0)["stop"]
+
+    assert stop(left) == "only_unmeasurable"
+    assert stop({**left, "unranked": 0}) == "no_progress"                      # no prices for anyone: an outage
+    assert stop({**left, "error": "no market series"}) == "no_progress"
+    assert stop({**left, "targets": 900}) == "no_progress"

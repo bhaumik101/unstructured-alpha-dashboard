@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --experimental-strip-types --no-warnings --test tests-web/desk.test.ts"
+    "test": "node --test tests-web/crash.test.mjs",
+    "build:3d": "esbuild ../components/crash/src/crash-3d.src.js --bundle --minify --format=esm --legal-comments=inline --alias:three=./node_modules/three --outfile=../components/crash/crash-3d.js && esbuild ../components/crash/src/forces-3d.src.js --bundle --minify --format=esm --legal-comments=inline --alias:three=./node_modules/three --outfile=../components/forces/forces-3d.js && node -e \"require('fs').copyFileSync('../components/crash/crash-3d.js','app/crash/crash-3d.js')\""
   },
   "dependencies": {
     "next": "16.2.10",
@@ -19,9 +20,11 @@
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "esbuild": "^0.28.2",
     "eslint": "^9",
     "eslint-config-next": "16.2.10",
     "tailwindcss": "^4",
+    "three": "^0.188.0",
     "typescript": "^5"
   }
 }

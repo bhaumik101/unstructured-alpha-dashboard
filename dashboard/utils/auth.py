@@ -53,7 +53,7 @@ from utils.email import EmailSendError
 
 _EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 _CODE_VALID_MINUTES = 15
-_REMEMBER_ME_DAYS = 30
+_REMEMBER_ME_DAYS = 90
 _MAX_FAILED_LOGINS = 5      # consecutive wrong passwords before account lockout
 _LOCKOUT_MINUTES = 15       # how long the lockout lasts
 _MAX_OTP_ATTEMPTS = 5       # wrong verification codes before code is invalidated

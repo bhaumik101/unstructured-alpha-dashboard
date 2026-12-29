@@ -311,7 +311,11 @@ def supervise(args, run_pass=_run_pass_subprocess, clock=time.monotonic) -> dict
             total["stop"] = "everything_fresh"
             break
         if int(st.get("measured", 0)) == 0:
-            total["stop"] = "no_progress"
+            # The few stocks left can never be measured (too little history, incomplete filings): every
+            # one was tried, prices came back, and that is a finished week, not an outage. Live on
+            # 2026-12-29 a run with only 29 of those left was reported as a failure.
+            tried = not st.get("error") and not st.get("stopped") and len(st.get("unmeasured", [])) >= int(st.get("targets", 0))
+            total["stop"] = "only_unmeasurable" if tried and int(st.get("targets", 0)) <= 40 and st.get("unranked") else "no_progress"
             break
         if st.get("stopped") not in ("memory",):    # it finished its list, or hit the deadline
             total["stop"] = st.get("stopped") or "done"
@@ -339,7 +343,7 @@ def main(argv: Optional[List[str]] = None) -> int:
                 json.dump(st, fh)
         return 0
     total = supervise(args)
-    return 0 if total["measured"] or total["stop"] == "everything_fresh" else 1
+    return 0 if total["measured"] or total["stop"] in ("everything_fresh", "only_unmeasurable") else 1
 
 
 if __name__ == "__main__":

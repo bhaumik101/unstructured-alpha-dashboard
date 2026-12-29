@@ -13,6 +13,7 @@ const eslintConfig = defineConfig([
     "build/**",
     "next-env.d.ts",
   ]),
+  globalIgnores(["app/crash/crash-3d.js"]),
 ]);
 
 export default eslintConfig;

@@ -1018,6 +1018,77 @@ earnings_alerts_sent = Table(
 )
 
 
+# ── The Action Desk (utils/action_plan.py, utils/desk_store.py) ─────────────
+# The reader's own limits, one row per account.
+trading_rules = Table(
+    "trading_rules", metadata,
+    Column("user_id",    Integer, ForeignKey("users.id", ondelete="CASCADE"), primary_key=True),
+    Column("rules_json", Text, nullable=False),
+    Column("cash",       Float, nullable=False, default=0.0),
+    Column("updated_at", String(32), nullable=False),
+)
+
+# What the reader did about an action: "done" or "skipped", until a date.
+desk_action_states = Table(
+    "desk_action_states", metadata,
+    Column("user_id",    Integer, ForeignKey("users.id", ondelete="CASCADE"), primary_key=True),
+    Column("action_key", String(64), primary_key=True),
+    Column("state",      String(16), nullable=False),
+    Column("until",      String(10), nullable=False),
+    Column("updated_at", String(32), nullable=False),
+)
+
+# The account's crash number, one row a day it was worked out (utils/crash_test.py).
+crash_numbers = Table(
+    "crash_numbers", metadata,
+    Column("user_id", Integer, ForeignKey("users.id", ondelete="CASCADE"), primary_key=True),
+    Column("day",     String(10), primary_key=True),
+    Column("loss",    Float, nullable=False),
+    Column("total",   Float, nullable=False),
+    Column("crash",   String(8), nullable=False),
+)
+
+# Investor Pro: the morning action email. Opt-in, and once per action.
+desk_alert_optin = Table(
+    "desk_alert_optin", metadata,
+    Column("user_id",    Integer, ForeignKey("users.id", ondelete="CASCADE"), primary_key=True),
+    Column("created_at", String(32), nullable=False),
+)
+desk_alerts_sent = Table(
+    "desk_alerts_sent", metadata,
+    Column("user_id",    Integer, primary_key=True),
+    Column("action_key", String(64), primary_key=True),
+    Column("sent_at",    String(32), nullable=False),
+)
+
+# Broker connections (utils/broker.py, SnapTrade). The user secret is a bearer
+# credential for somebody's brokerage account, so only its ciphertext is stored
+# (Fernet, key in BROKER_ENCRYPTION_KEY, never in this database).
+broker_users = Table(
+    "broker_users", metadata,
+    Column("user_id",    Integer, ForeignKey("users.id", ondelete="CASCADE"), primary_key=True),
+    Column("snap_user",  String(64), nullable=False, unique=True),
+    Column("secret_enc", Text, nullable=False),
+    Column("created_at", String(32), nullable=False),
+)
+
+# Every order the reader sent through us, as sent. An audit trail, never edited.
+broker_orders = Table(
+    "broker_orders", metadata,
+    Column("id",         Integer, primary_key=True),
+    Column("user_id",    Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False),
+    Column("account_id", String(64), nullable=False),
+    Column("ticker",     String(16), nullable=False),
+    Column("side",       String(8), nullable=False),
+    Column("units",      Float, nullable=False),
+    Column("order_type", String(16), nullable=False),
+    Column("price",      Float),
+    Column("status",     String(32), nullable=False),
+    Column("broker_ref", String(128)),
+    Column("created_at", String(32), nullable=False),
+)
+
+
 # ── Fund look-through (SEC Form N-PORT) ─────────────────────────────────────
 # One row per fund: the compact summary utils/nport.summarize() keeps (counts,
 # asset/issuer/currency/country mix, largest holdings) from the fund's latest

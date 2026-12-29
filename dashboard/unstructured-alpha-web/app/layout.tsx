@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import Script from "next/script";
 import "./globals.css";
 
@@ -8,16 +8,23 @@ const SITE_URL = "https://www.unstructuredalpha.com";
 const OG_IMAGE = `${SITE_URL}/og-image.png`;
 
 const DESCRIPTION =
-  "See which economic forces a portfolio is exposed to — interest rates, inflation, the dollar, oil and credit spreads — with the uncertainty shown on every number. Free to start. Not a forecast.";
+  "Put the stocks and funds you own through 2008, 2020 and three more real crashes. Set the most you could stand to lose and get the trades that keep you inside it. Free, no account. Not a forecast.";
+
+// The browser paints its own bar and the notch area with the page's ground, so there is no seam.
+export const viewport: Viewport = { themeColor: "#05070c", colorScheme: "dark", viewportFit: "cover" };
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "Unstructured Alpha — Portfolio exposure to economic forces",
+    default: "Crash your portfolio. Then fix it. | Unstructured Alpha",
     template: "%s | Unstructured Alpha",
   },
   description: DESCRIPTION,
   keywords: [
+    "portfolio crash test",
+    "portfolio stress test",
+    "2008 portfolio backtest",
+    "earnings risk calculator",
     "portfolio exposure",
     "interest rate sensitivity",
     "inflation exposure",
@@ -38,14 +45,14 @@ export const metadata: Metadata = {
     type: "website",
     url: SITE_URL,
     siteName: "Unstructured Alpha",
-    title: "Unstructured Alpha — See what your portfolio is exposed to",
+    title: "Crash your portfolio. Then fix it.",
     description: DESCRIPTION,
     images: [
       {
         url: OG_IMAGE,
         width: 1200,
         height: 630,
-        alt: "Unstructured Alpha — portfolio exposure report",
+        alt: "Crash your portfolio: glass towers of holdings shattering in the 2008 crash",
       },
     ],
   },
@@ -53,7 +60,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     site: "@UnstructuredAlpha",
     creator: "@UnstructuredAlpha",
-    title: "Unstructured Alpha — See what your portfolio is exposed to",
+    title: "Crash your portfolio. Then fix it.",
     description: DESCRIPTION,
     images: [OG_IMAGE],
   },
@@ -78,7 +85,7 @@ export default function RootLayout({
         {/* eslint-disable-next-line @next/next/no-page-custom-font */}
         <link
           rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap"
         />
         {/*
           Theme: a stored choice wins; otherwise dark. The landing is the

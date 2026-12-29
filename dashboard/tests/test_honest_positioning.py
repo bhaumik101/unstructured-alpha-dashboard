@@ -73,6 +73,6 @@ def test_unbuilt_paid_features_are_labelled_as_in_development():
     item marked in development, so a new unbuilt item needs its own label."""
     page = (WEB / "Landing.tsx").read_text(encoding="utf-8")
     pricing = page[page.index('id="pricing"'):page.index('id="faq"')]
-    assert "Alerts when an exposure crosses a line you set" in pricing
+    assert "An email the day it passes your limit" in pricing and "{BROKER_LIVE &&" in pricing
     from pathlib import Path
-    assert (Path(__file__).resolve().parent.parent / "utils" / "exposure_alerts.py").exists()
+    assert (Path(__file__).resolve().parent.parent / "cron" / "send_desk_alerts.py").exists()

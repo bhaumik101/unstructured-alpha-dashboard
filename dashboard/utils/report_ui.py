@@ -54,16 +54,16 @@ GENERIC_ERROR = ("Something went wrong while measuring this portfolio. Nothing h
                  "estimated in its place; please try again.")
 
 REPORT_CSS = """<style>
-.uar{--uar-surface:#101824;--uar-subtle:#162131;--uar-ink:#f3f6fa;--uar-ink-2:#c3cddb;
-  --uar-ink-3:#a8b5c7;--uar-line:#263448;--uar-accent:#6ce5d2;--uar-bar:#c9d6e8;--uar-bar-soft:rgba(201,214,232,.42);--uar-pos:#5a8fd4;--uar-neg:#c9822f;--uar-pos-ink:#7fb2ec;--uar-neg-ink:#e9a35a;
-  --uar-sky:#11262a;--uar-shadow:rgba(0,0,0,.45);
+.uar{--uar-surface:#10161f;--uar-subtle:#182029;--uar-ink:#ffffff;--uar-ink-2:#d3dde7;
+  --uar-ink-3:#a6b4c2;--uar-line:#2b3643;--uar-accent:#ffd200;--uar-bar:#c9d6e8;--uar-bar-soft:rgba(201,214,232,.42);--uar-pos:#5a8fd4;--uar-neg:#c9822f;--uar-pos-ink:#7fb2ec;--uar-neg-ink:#e9a35a;
+  --uar-sky:#3a3410;--uar-shadow:rgba(0,0,0,.45);
   --uar-t-micro:.74rem;--uar-t-meta:.78rem;--uar-t-sm:.82rem;--uar-t-body:.88rem;
   --uar-t-price:1.8rem;--uar-t-lead:1.18rem;--uar-t-val:1.02rem;--uar-t-ws:1.6rem;
   font-family:Inter,"SF Pro Text","Segoe UI",system-ui,-apple-system,sans-serif;
   font-variant-numeric:tabular-nums;color:var(--uar-ink);}
-html[data-ua-theme="light"] .uar{--uar-surface:#ffffff;--uar-subtle:#eef2f7;--uar-ink:#152033;
-  --uar-ink-2:#3d4a5f;--uar-ink-3:#526176;--uar-line:#dce3ec;--uar-accent:#0b6f64;--uar-pos:#2563a8;
-  --uar-neg:#c26a0a;--uar-pos-ink:#2563a8;--uar-neg-ink:#a8580a;--uar-sky:#e7f5f2;--uar-shadow:rgba(13,34,59,.35);
+html[data-ua-theme="light"] .uar{--uar-surface:#ffffff;--uar-subtle:#f0f5f9;--uar-ink:#000000;
+  --uar-ink-2:#2c3743;--uar-ink-3:#515e6b;--uar-line:#c3ced8;--uar-accent:#000000;--uar-pos:#2563a8;
+  --uar-neg:#c26a0a;--uar-pos-ink:#2563a8;--uar-neg-ink:#a8580a;--uar-sky:#fff3b0;--uar-shadow:rgba(13,34,59,.35);
   --uar-bar:#3d5677;--uar-bar-soft:rgba(61,86,119,.38);}
 /* Links inside report surfaces take the report's own accent. Left to the
    old skin they rendered #3d9df3 on the light page background — 2.64:1,
@@ -101,7 +101,7 @@ html[data-ua-theme="light"] .uar{--uar-surface:#ffffff;--uar-subtle:#eef2f7;--ua
 .uar-chip-tentative i{background:linear-gradient(90deg,currentColor 50%,transparent 50%);}
 .uar-chip-nodata{border-style:dashed;}.uar-chip-nodata i{display:none;}
 .uar-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;}
-.uar-chip-clear{background:rgba(108,229,210,.12);border-color:rgba(108,229,210,.4);color:#8eebdc;}
+.uar-chip-clear{background:rgba(255,210,0,.12);border-color:rgba(255,210,0,.4);color:#ffe04d;}
 html[data-ua-theme="light"] .uar-chip-clear{background:#ddf5f1;border-color:#a6e0d6;color:#0b6458;}
 .uar-chip-tentative{background:rgba(217,144,24,.16);border-color:rgba(217,144,24,.5);color:#f0bb62;}
 html[data-ua-theme="light"] .uar-chip-tentative{background:#fdefd6;border-color:#f1cf95;color:#8a4f00;}
@@ -365,12 +365,12 @@ html[data-ua-theme="light"] .uar-chip-tentative{background:#fdefd6;border-color:
   background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.01)),var(--uar-surface);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.06);}
 .uxc::before{content:"";position:absolute;left:0;top:12px;bottom:12px;width:3px;border-radius:3px;background:var(--uar-ink-3);}
-.uxc-ok::before{background:#35c98b;}.uxc-mid::before{background:#d8b66a;}.uxc-warn::before{background:#e06c75;}
+.uxc-ok::before{background:#35c98b;}.uxc-mid::before{background:#ffd200;}.uxc-warn::before{background:#e06c75;}
 .uxc-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;}
 .uxc-k{font-size:var(--uar-t-micro);letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--uar-ink-3);}
 .uxc-pill{font-size:var(--uar-t-sm);font-weight:700;padding:3px 10px;border-radius:999px;border:1px solid var(--uar-line);color:var(--uar-ink);}
 .uxc-ok .uxc-pill{border-color:rgba(53,201,139,.55);background:rgba(53,201,139,.12);}
-.uxc-mid .uxc-pill{border-color:rgba(216,182,106,.55);background:rgba(216,182,106,.12);}
+.uxc-mid .uxc-pill{border-color:rgba(255,210,0,.55);background:rgba(255,210,0,.12);}
 .uxc-warn .uxc-pill{border-color:rgba(224,108,117,.55);background:rgba(224,108,117,.12);}
 .uxc-body{margin:6px 0 10px;font-size:var(--uar-t-sm);color:var(--uar-ink-2);line-height:1.5;max-width:90ch;}
 .uxc-rows{display:grid;gap:6px;}
@@ -384,30 +384,30 @@ html[data-ua-theme="light"] .uar-chip-tentative{background:#fdefd6;border-color:
 .uxc-fill.uxc-e-clear{background:var(--uar-ink);}
 .uxc-fill.uxc-e-tentative{background:color-mix(in srgb,var(--uar-ink) 55%,transparent);}
 .uxc-fill.uxc-e-indistinct,.uxc-fill.uxc-e-not_enough_data{background:transparent;box-shadow:inset 0 0 0 1px var(--uar-ink-3);}
-.uxc-tick{position:absolute;top:-4px;bottom:-4px;width:2px;margin-left:-1px;background:#6ce5d2;border-radius:2px;}
-html[data-ua-theme="light"] .uxc-tick{background:#0b6f64;}
+.uxc-tick{position:absolute;top:-4px;bottom:-4px;width:2px;margin-left:-1px;background:#ffd200;border-radius:2px;}
+html[data-ua-theme="light"] .uxc-tick{background:#000000;}
 .urs::before{background:#3b7ddd;}
 .uff-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:8px;}
 .uff-cell{padding:10px 12px;border-radius:12px;border:1px solid var(--uar-line);background:rgba(255,255,255,.025);display:grid;gap:6px;align-content:start;}
 .uff-k{font-size:var(--uar-t-micro);letter-spacing:.06em;text-transform:uppercase;font-weight:700;color:var(--uar-ink-3);}
 .uff-pair{display:grid;grid-template-columns:130px 1fr 40px;gap:8px;align-items:center;font-size:var(--uar-t-sm);color:var(--uar-ink-2);}
 .uff-pair b{color:var(--uar-ink);text-align:right;font-variant-numeric:tabular-nums;}
-.uff-pair .uff-b{display:block;height:8px;border-radius:999px;background:linear-gradient(90deg,#3b7ddd,#6ce5d2);}
+.uff-pair .uff-b{display:block;height:8px;border-radius:999px;background:linear-gradient(90deg,#3b7ddd,#ffd200);}
 .uff-big{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;}
 .uff-big b{font-size:var(--uar-t-val);color:var(--uar-ink);font-variant-numeric:tabular-nums;}
 .uff-big span{font-size:var(--uar-t-sm);color:var(--uar-ink-2);}
 .uff-note{font-size:var(--uar-t-micro);color:var(--uar-ink-3);line-height:1.45;}
 html[data-ua-theme="light"] .uff-cell{background:#f8fafc;}
 @media (max-width:900px){.uff-grid{grid-template-columns:1fr;}}
-.ugn::before{background:linear-gradient(180deg,#4a8ae6,#6ce5d2);}
+.ugn::before{background:linear-gradient(180deg,#4a8ae6,#ffd200);}
 .ugn{--ugn-a:#4a8ae6;--ugn-b:#b97d1a;}
 html[data-ua-theme="light"] .ugn{--ugn-a:#2f6fd0;--ugn-b:#b9770e;}
 .ugn-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:10px;margin-top:8px;}
 .ugn-cell{padding:10px 12px;border-radius:12px;border:1px solid var(--uar-line);background:rgba(255,255,255,.025);display:grid;gap:6px;align-content:start;}
 html[data-ua-theme="light"] .ugn-cell{background:#f8fafc;}
 .ugn-big{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;}
-.ugn-big b{font-size:var(--uar-t-ws);letter-spacing:-.02em;background:linear-gradient(90deg,var(--uar-ink),#6ce5d2);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:var(--uar-ink);font-variant-numeric:tabular-nums;}
-html[data-ua-theme="light"] .ugn-big b{background:linear-gradient(90deg,var(--uar-ink),#0b6f64);-webkit-background-clip:text;background-clip:text;}
+.ugn-big b{font-size:var(--uar-t-ws);letter-spacing:-.02em;background:linear-gradient(90deg,var(--uar-ink),#ffd200);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:var(--uar-ink);font-variant-numeric:tabular-nums;}
+html[data-ua-theme="light"] .ugn-big b{background:linear-gradient(90deg,var(--uar-ink),#000000);-webkit-background-clip:text;background-clip:text;}
 .ugn-big span{font-size:var(--uar-t-sm);color:var(--uar-ink-2);}
 .ugn-path,.ugn-track{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:8px;row-gap:4px;}
 .ugn-yax{display:flex;flex-direction:column;justify-content:space-between;font-size:var(--uar-t-micro);color:var(--uar-ink-3);font-variant-numeric:tabular-nums;text-align:right;}
@@ -2413,7 +2413,7 @@ def window_note_html(report: dict) -> str:
             'latest point here can differ from it, even in sign. Each chart has its own vertical scale.</div></div>')
 
 
-FOOTER_LINKS = (("Methodology", "/methodology"), ("Research record", "/research"),
+FOOTER_LINKS = (("Home page", "https://www.unstructuredalpha.com/?home=1"), ("Methodology", "/methodology"), ("Research record", "/research"),
                 ("Pricing", "/pricing"), ("Privacy &amp; Terms", "/privacy-terms"))
 
 

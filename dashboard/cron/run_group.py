@@ -25,6 +25,8 @@ GROUPS = {
         # Investor Pro: a holding's earnings date was confirmed (utils/earnings_alerts.py).
         # Here because this service has the Resend key; the 07:00 health run records them.
         "cron.send_earnings_confirmed",
+        # Investor Pro: a rule on the Action Desk needs a decision (utils/desk_alerts.py).
+        "cron.send_desk_alerts",
     ),
     "watchlist-insights": (
         "cron.send_score_moved",

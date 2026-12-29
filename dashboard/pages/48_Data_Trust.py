@@ -71,8 +71,8 @@ st.markdown(
     .ua-integ .k{font-size:.68rem;color:#8ECAD3;text-transform:uppercase;letter-spacing:.10em;font-weight:750;}
     .ua-integ .t{font-size:.86rem;color:#D9E0EC;line-height:1.6;margin-top:6px;}
     .ua-integ strong{color:#B7DCE2;}
-    html[data-ua-theme="light"] .ua-integ{background:#eef4fb;border-color:rgba(11,111,100,.22);}
-    html[data-ua-theme="light"] .ua-integ .k{color:#0b6f64;}
+    html[data-ua-theme="light"] .ua-integ{background:#eef4fb;border-color:rgba(0,0,0,.22);}
+    html[data-ua-theme="light"] .ua-integ .k{color:#000000;}
     html[data-ua-theme="light"] .ua-integ .t,html[data-ua-theme="light"] .ua-integ strong{color:#152033;}
     </style>
     <div class="ua-integ">

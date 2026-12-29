@@ -145,6 +145,9 @@ POLICIES: dict[str, tuple[int, int]] = {
     "options_flow":    (20, 300),   # provider-heavy (yfinance options chains)
     "export":          (10, 600),
     "exposure_report": (30, 3600),  # per session; cached reports are free to re-serve
+    "desk_plan":       (60, 3600),  # one batched price request per new portfolio
+    "broker_sync":     (20, 900),   # SnapTrade allows 250 requests a minute for all users together
+    "broker_order":    (20, 900),
     "checkout":        (5, 900),    # prevent duplicate Stripe sessions / scripted abuse
     "screener_scan":   (60, 300),
     "login_ip":        (25, 900),

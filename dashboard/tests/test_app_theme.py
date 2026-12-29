@@ -94,9 +94,8 @@ def test_font_sizes_come_from_tokens_not_fresh_literals():
 
 
 def test_the_hero_carries_the_landing_pages_ground_and_gold():
-    # The 2026-11 brand: near-black ground shared with the landing hero, gold
-    # kept for the wordmark only, and no rainbow trim under the header.
-    assert "--p-navy:#0b111a" in PRODUCT_CSS and "--p-bright:#d8b66a" in PRODUCT_CSS
+    # The 2026-11 brand: night ground and gold (2026-12-28), and no rainbow trim under the header.
+    assert "--p-navy:#05070c" in PRODUCT_CSS and "--p-bright:#ffd200" in PRODUCT_CSS
     assert ".ua-phero-strip{{display:none;}}" not in PRODUCT_CSS  # rendered, not a template
     assert ".ua-phero-strip{display:none;}" in PRODUCT_CSS and "linear-gradient(90deg,#3b7ddd" not in PRODUCT_CSS
     assert ".ua-phero" in PRODUCT_CSS

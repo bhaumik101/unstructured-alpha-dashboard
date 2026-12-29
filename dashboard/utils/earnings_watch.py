@@ -116,7 +116,7 @@ def confirm_email(base_url: str, ticker: str, token: str) -> dict:
     body = (f'<h2 style="margin:0 0 8px">Confirm: {escape(ticker)} earnings date</h2>'
             f'<p>One click and we email you when {escape(ticker)} confirms its next earnings date, with how much its '
             'move beyond the S&amp;P 500 has been on earnings days.</p>'
-            f'<p><a href="{escape(link)}" style="display:inline-block;background:#0b7d6d;color:#fff;'
+            f'<p><a href="{escape(link)}" style="display:inline-block;background:#000000;color:#fff;'
             'padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:700">Yes, email me</a></p>'
             '<p><small>If you did not ask for this, ignore this email and nothing will be sent.</small></p>')
     return {"subject": f"Confirm: email me when {ticker} confirms its earnings date",

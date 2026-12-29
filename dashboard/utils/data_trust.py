@@ -174,5 +174,5 @@ def rules_html() -> str:
 DT_CSS = """<style>
 .dt-p{margin:0;font-size:var(--uar-t-sm,.82rem);color:var(--uar-ink-2,#b7c3d4);line-height:1.5;}
 html[data-ua-theme="light"] .dt-p{color:#3d4a5f;}
-.rp-table a{color:var(--ux-teal,#6ce5d2);}html[data-ua-theme="light"] .rp-table a{color:#0b6f64;}
+.rp-table a{color:var(--ux-teal,#ffd200);}html[data-ua-theme="light"] .rp-table a{color:#000000;}
 </style>"""

@@ -51,8 +51,8 @@ def test_the_findings_come_first():
     assert take < table
     # Account and upgrade copy, and the diagram, follow the findings.
     assert table < _at("Want to hear when this changes?") and table < _at("Investor Pro: get an email")
-    assert table < _at("ui.exposure_map_html(report)")
-    assert 'st.expander("See the exposures as a diagram")' in PAGE
+    # The 3D pane says the same thing first, and a broken scene can't take the report with it.
+    assert _at("_f3.push(report)") < take and "ui.exposure_map_html(report)" not in PAGE
     # Holdings detail before history.
     assert _at('"## Which holdings drive each exposure"') < _at('"## How these exposures have moved"')
 

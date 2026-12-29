@@ -80,6 +80,9 @@ _tiers = st.container(key="pricing_tiers")
 free_col, pro_col = _tiers.columns(2)
 with free_col:
     st.markdown(_tier("Free", "$0", "No card needed", [
+        "Your holdings through five real crashes, and the first repair trade",
+        "The top two of the other checks: earnings nights, tax losses, duplicate funds",
+        "Candlestick charts with earnings days marked",
         f"Exposure report for one portfolio, up to {ui.FREE_MAX_HOLDINGS} holdings",
         "Holdings behind each exposure",
         "The week ahead: earnings and releases that have moved your holdings, next 7 days",
@@ -88,8 +91,8 @@ with free_col:
         "A weekly email when its exposures change, with a free account",
         "Public methodology and research record",
     ], []), unsafe_allow_html=True)
-    if st.button("Open the exposure report", key="price_free", width="stretch"):
-        st.switch_page("pages/60_Exposure_Report.py")
+    if st.button("Crash my portfolio", key="price_free", width="stretch"):
+        st.switch_page("pages/75_Desk.py")
 
 with pro_col:
     # The annual price is shown only where checkout can sell it (its Stripe price set here).
@@ -98,7 +101,13 @@ with pro_col:
     _pro_sub = ("7-day free trial · cancel anytime"
                 + (f" · or ${_ANNUAL * 12} a year (${_ANNUAL} a month)"
                    if _os.environ.get("STRIPE_ANNUAL_PRICE_ID", "").strip() else ""))
+    from utils.broker import configured as _broker_live
     st.markdown(_tier("Investor Pro", "$20 / month", _pro_sub, [
+        "Every crash repair trade, with share counts, and every other check",
+        "Your crash number, worked out again every trading morning",
+        "An email the day it passes your limit",
+        # Sold only where it works: the connection needs its keys (docs/BROKER_SETUP.md).
+        *(["Your broker, synced: real positions and cost basis, and sell orders you approve"] if _broker_live() else []),
         "The weeks ahead: four weeks of earnings and releases, in your Sunday email",
         "An email when a holding's earnings date is confirmed",
         "Your holdings' earnings dates in your own calendar (Google, Apple, Outlook)",

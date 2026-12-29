@@ -155,12 +155,13 @@ def test_the_report_portfolio_is_offered_as_side_a(monkeypatch, synthetic_engine
     assert at.radio(key="cmp_src_A").value == "The portfolio on the report"
 
 
-def test_the_page_is_in_the_nav_and_wears_the_theme():
+def test_the_page_is_reachable_and_wears_the_theme():
     from utils.app_theme import is_product_page
 
     assert is_product_page("/app/pages/66_Compare.py")
-    header = (_ROOT / "utils" / "header.py").read_text(encoding="utf-8")
-    assert 'href="/compare"' in header
+    # Out of the top bar on 2026-12-28; the report, a stock and saved portfolios open it.
+    for page in ("60_Exposure_Report.py", "67_Portfolios.py", "69_Stock.py"):
+        assert "66_Compare.py" in (_ROOT / "pages" / page).read_text(encoding="utf-8")
     assert 'url_path="compare"' in (_ROOT / "app.py").read_text(encoding="utf-8")
 
 

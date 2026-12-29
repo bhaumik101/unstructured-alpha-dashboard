@@ -498,6 +498,15 @@ try:                                       # the week-by-week proof; a failed ch
     _proof = _ev.evidence(report)
 except Exception:
     _proof = {}
+# Push a force, watch the holdings answer (components/forces). A broken scene never costs the report.
+try:
+    from utils import forces_3d as _f3
+    _push = _f3.push(report)
+    if _push:
+        _f3.scene(props=_push, key="uar_forces", default=None)
+        record_once("report_forces_shown")
+except Exception:
+    pass
 st.markdown(ui.plain_english_html(report, _proof), unsafe_allow_html=True)
 st.markdown(ui.summary_tiles_html(report), unsafe_allow_html=True)
 st.markdown(ui.takeaway_html(report), unsafe_allow_html=True)
@@ -541,10 +550,12 @@ if _ff:
 # ── one glass action bar under the findings: stress-test, the weekly email,
 # and the Pro note, side by side instead of three loose rows of open space ──
 with st.container(key="uar_actions"):
-    if st.button("Stress-test this portfolio", key="uar_to_scenarios", width="content",
-                          help="Move the market and up to nineteen forces and see the estimated move."):
-        record("scenario_lab_opened_from_report")
-        st.switch_page("pages/70_Scenarios.py")
+    if st.button("Crash-test this portfolio", key="uar_to_crash", width="content",
+                 help="Replay it through 2008, 2020 and three more real crashes."):
+        from utils.desk_data import hand_over
+        hand_over(holdings)
+        record("crash_opened_from_report")
+        st.switch_page("pages/75_Desk.py")
 
     # ── keeping up with this portfolio: account utilities, after the findings ───
     if user and report.get("status") == "ok":
@@ -680,13 +691,6 @@ _look = _lt.lookthrough_html(report)
 if _look:
     st.markdown("## What your funds hold")
     st.markdown(_lt.LOOKTHROUGH_CSS + _look, unsafe_allow_html=True)
-_map = ui.exposure_map_html(report)
-if _map:
-    with st.expander("See the exposures as a diagram"):
-        st.markdown(_map, unsafe_allow_html=True)
-        st.caption("Line weight follows the measured size; dashed lines are readings that could not "
-                   "be told apart from zero. The table above gives the same figures.")
-
 # How each exposure has moved, then what the forces themselves did. The
 # product says it shows "how those exposures are changing"; this is where it
 # does, as a picture with its uncertainty drawn in rather than a paragraph.

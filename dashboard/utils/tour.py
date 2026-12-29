@@ -63,7 +63,7 @@ STEPS: tuple[tuple[str, str, str, str, str], ...] = (
 
 # Where the last card sends someone curious for more. Real routes (app.py).
 EXPLORE = (("Look up one stock", "/stock"), ("What changed this week", "/what-changed"),
-           ("Stress-test a scenario", "/scenarios"))
+           ("Crash-test a portfolio", "/desk"))
 
 TOUR_JS = r"""
 (function(){
@@ -223,7 +223,9 @@ TOUR_JS = r"""
   // a newcomer's first front-page visit once the builder is on screen.
   function boot(){
     var s = load();
-    if (s && typeof s.i === 'number' && !s.done) { start(s.i); return true; }
+    // Only on the front page, where its steps are: resumed anywhere else, its overlay
+    // blocked every click on a page it has nothing to point at (found on /desk, 2026-12-28).
+    if (s && typeof s.i === 'number' && !s.done) { if (!front()) return true; start(s.i); return true; }
     var seen = null; try { seen = localStorage.getItem('ua-last-portfolio'); } catch (e) {}
     if (!s && !seen && front() && q('.st-key-uar_build') && !/[?&](h|sample)=/.test(location.search)) { start(0); return true; }
     return false;
@@ -236,11 +238,11 @@ TOUR_CSS = (
     ".uat-block{position:fixed;z-index:2147483000;background:transparent;}"
     ".uat-block.uat-dim{background:rgba(4,8,14,.62);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);}"
     ".uat-ring{position:fixed;z-index:2147483001;pointer-events:none;border-radius:16px;"
-    "box-shadow:0 0 0 2px rgba(108,229,210,.95),0 0 0 9999px rgba(4,8,14,.62),0 0 34px 4px rgba(108,229,210,.45);"
+    "box-shadow:0 0 0 2px rgba(255,210,0,.95),0 0 0 9999px rgba(4,8,14,.62),0 0 34px 4px rgba(255,210,0,.45);"
     "transition:left .28s cubic-bezier(.2,.7,.2,1),top .28s cubic-bezier(.2,.7,.2,1),width .28s,height .28s;}"
     ".uat-ring.uat-pulse{animation:uat-pulse 1.6s ease-in-out infinite;}"
-    "@keyframes uat-pulse{0%,100%{box-shadow:0 0 0 2px rgba(108,229,210,.95),0 0 0 9999px rgba(4,8,14,.62),0 0 24px 2px rgba(108,229,210,.35)}"
-    "50%{box-shadow:0 0 0 4px rgba(108,229,210,1),0 0 0 9999px rgba(4,8,14,.62),0 0 46px 10px rgba(108,229,210,.6)}}"
+    "@keyframes uat-pulse{0%,100%{box-shadow:0 0 0 2px rgba(255,210,0,.95),0 0 0 9999px rgba(4,8,14,.62),0 0 24px 2px rgba(255,210,0,.35)}"
+    "50%{box-shadow:0 0 0 4px rgba(255,210,0,1),0 0 0 9999px rgba(4,8,14,.62),0 0 46px 10px rgba(255,210,0,.6)}}"
     ".uat-card{position:fixed;z-index:2147483002;width:min(400px,calc(100vw - 32px));box-sizing:border-box;padding:18px 20px 16px;"
     "--uat-t-xs:12px;--uat-t-sm:13px;--uat-t-md:14px;--uat-t-base:15px;--uat-t-lg:19px;"
     "border-radius:18px;color:#eef3f9;font-family:Inter,system-ui,-apple-system,sans-serif;font-size:var(--uat-t-base);line-height:1.5;"
@@ -252,7 +254,7 @@ TOUR_CSS = (
     "@keyframes uat-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}"
     ".uat-top{display:flex;align-items:center;gap:10px;margin-bottom:8px;}"
     ".uat-dots{display:inline-flex;gap:4px;}.uat-dots i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.2);}"
-    ".uat-dots i.on{background:#6ce5d2;}.uat-dots i.now{background:#6ce5d2;box-shadow:0 0 0 3px rgba(108,229,210,.25);}"
+    ".uat-dots i.on{background:#ffd200;}.uat-dots i.now{background:#ffd200;box-shadow:0 0 0 3px rgba(255,210,0,.25);}"
     ".uat-count{font-family:ui-monospace,Menlo,monospace;font-weight:600;font-size:var(--uat-t-xs);letter-spacing:.06em;color:#a8b5c7;text-transform:uppercase;}"
     ".uat-x{margin-left:auto;border:0;background:none;color:#a8b5c7;font:inherit;font-size:var(--uat-t-sm);cursor:pointer;padding:6px 4px;}"
     ".uat-x:hover{color:#fff;text-decoration:underline;}"
@@ -260,17 +262,17 @@ TOUR_CSS = (
     ".uat-p{margin:0;color:#c9d5e6;}"
     ".uat-act{display:flex;justify-content:flex-end;margin-top:14px;}"
     ".uat-next{border:0;border-radius:11px;padding:9px 18px;font-family:inherit;font-weight:700;font-size:var(--uat-t-md);cursor:pointer;"
-    "color:#04201c;background:linear-gradient(180deg,#8debdd,#6ce5d2);box-shadow:0 8px 22px -10px rgba(108,229,210,.8);}"
+    "color:#000000;background:linear-gradient(180deg,#ffe04d,#ffd200);box-shadow:0 8px 22px -10px rgba(255,210,0,.8);}"
     ".uat-next:hover{filter:brightness(1.06);}"
-    ".uat-next:focus-visible,.uat-x:focus-visible,.uat-links a:focus-visible{outline:2px solid #6ce5d2;outline-offset:2px;}"
-    ".uat-hint{margin:12px 0 0;color:#6ce5d2;font-weight:650;font-size:var(--uat-t-md);display:flex;align-items:center;gap:8px;}"
+    ".uat-next:focus-visible,.uat-x:focus-visible,.uat-links a:focus-visible{outline:2px solid #ffd200;outline-offset:2px;}"
+    ".uat-hint{margin:12px 0 0;color:#ffd200;font-weight:650;font-size:var(--uat-t-md);display:flex;align-items:center;gap:8px;}"
     ".uat-hint span{animation:uat-blink 1.2s ease-in-out infinite;}"
-    ".uat-busy span{width:14px;height:14px;border-radius:50%;border:2px solid rgba(108,229,210,.3);border-top-color:#6ce5d2;animation:uat-spin .8s linear infinite;}"
+    ".uat-busy span{width:14px;height:14px;border-radius:50%;border:2px solid rgba(255,210,0,.3);border-top-color:#ffd200;animation:uat-spin .8s linear infinite;}"
     "@keyframes uat-blink{50%{opacity:.25}}@keyframes uat-spin{to{transform:rotate(360deg)}}"
     ".uat-links{display:grid;gap:6px;margin-top:12px;}"
     ".uat-links a{display:block;padding:10px 12px;border-radius:11px;color:#eef3f9!important;text-decoration:none!important;font-weight:650;"
     "border:1px solid rgba(148,180,210,.2);background:rgba(255,255,255,.04);}"
-    ".uat-links a:hover{border-color:rgba(108,229,210,.6);background:rgba(108,229,210,.08);}"
+    ".uat-links a:hover{border-color:rgba(255,210,0,.6);background:rgba(255,210,0,.08);}"
     "@media (prefers-reduced-motion:reduce){.uat-ring,.uat-card{transition:none;animation:none}.uat-ring.uat-pulse,.uat-hint span{animation:none}}"
 )
 
@@ -285,8 +287,8 @@ TOUR_CSS += (
     "html body .uat-card .uat-count{color:#a8b5c7!important;}"
     "html body .uat-card button.uat-x{color:#a8b5c7!important;background:none!important;border:0!important;box-shadow:none!important;}"
     "html body .uat-card button.uat-x:hover{color:#fff!important;}"
-    "html body .uat-card p.uat-hint{color:#6ce5d2!important;}"
-    "html body .uat-card button.uat-next{color:#04201c!important;background:linear-gradient(180deg,#8debdd,#6ce5d2)!important;border:0!important;}"
+    "html body .uat-card p.uat-hint{color:#ffd200!important;}"
+    "html body .uat-card button.uat-next{color:#000000!important;background:linear-gradient(180deg,#ffe04d,#ffd200)!important;border:0!important;}"
     "html body .uat-card .uat-links a{color:#eef3f9!important;}"
 )
 

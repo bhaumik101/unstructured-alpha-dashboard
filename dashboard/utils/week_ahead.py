@@ -243,13 +243,13 @@ WEEK_AHEAD_CSS = """<style>
 .uwa .uwa-day + .uwa-item{border-top:0;}
 .uwa .uwa-tag{flex:0 0 auto;align-self:flex-start;padding:2px 9px;border-radius:999px;font-size:var(--uar-t-micro);
   font-weight:700;border:1px solid var(--uar-line);color:var(--uar-ink-2);white-space:nowrap;}
-.uwa .uwa-tag.uwa-earn{border-color:rgba(108,229,210,.45);}
+.uwa .uwa-tag.uwa-earn{border-color:rgba(255,210,0,.45);}
 .uwa .uwa-body{min-width:0;line-height:1.5;}
 .uwa .uwa-body p{margin:0 0 4px;}
 .uwa .uwa-sub{color:var(--uar-ink-2);font-size:var(--uar-t-sm);}
 .uwa .uwa-empty{color:var(--uar-ink-2);}
-.uwa .uwa-upsell{margin:14px 0 0;padding:10px 14px;border-radius:12px;border:1px solid rgba(108,229,210,.35);
-  background:rgba(108,229,210,.06);color:var(--uar-ink-2);}
+.uwa .uwa-upsell{margin:14px 0 0;padding:10px 14px;border-radius:12px;border:1px solid rgba(255,210,0,.35);
+  background:rgba(255,210,0,.06);color:var(--uar-ink-2);}
 .uwa .uwa-upsell a{font-weight:700;}
 </style>"""
 

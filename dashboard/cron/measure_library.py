@@ -27,7 +27,7 @@
 #   * Exits non-zero when it measured nothing at all, so Render marks a provider
 #     outage as a failed run instead of a quiet success.
 #   * Runs as PASSES, each a fresh process (see _supervise). One process stops
-#     on its memory guard after ~50 stocks in ~2 minutes (2026-12-08); the run has 24 passes and 75 minutes.
+#     on its memory guard after ~50 stocks in ~2 minutes (2026-12-08); the run has 50 passes and 75 minutes.
 #     Live on 2026-10-06 that meant 50 new stocks a week, and a stock measured
 #     once waited six weeks for its refresh behind every never-measured one.
 #
@@ -254,9 +254,11 @@ def run(targets: List[Target], *, prices_batch, series, record, end, batch_size:
 # (two batches of 25) in ~2 minutes, so 16 passes measured 787 of 941 and the run ended
 # at 03:31 with 44 of its 75 minutes unused: 151 stocks kept last week's data. It ran out
 # of passes, not time (the pattern CLAUDE.md records for the scorer).
-PASS_CAPACITY = 50          # stocks per pass before the memory guard, live on Render (2026-12-08)
-PASS_MINUTES = 3            # ~2 minutes measuring + a fresh interpreter's imports
-DEFAULT_PASSES = int(os.environ.get("MEASURE_PASSES", "24"))
+# 2026-12-29: down to one batch of 25 a pass (~80 seconds each), so 24 passes refreshed 587
+# and left 349 on old data with half the time unused. Out of passes again, not time.
+PASS_CAPACITY = 25          # stocks per pass before the memory guard, live on Render (2026-12-29)
+PASS_MINUTES = 1.4          # measuring one batch + a fresh interpreter's imports
+DEFAULT_PASSES = int(os.environ.get("MEASURE_PASSES", "50"))
 ONLY_UNMEASURABLE_MAX = 30  # a pass whose few targets ALL failed individually; a real outage leaves hundreds stale
 DEFAULT_DEADLINE_MIN = int(os.environ.get("MEASURE_DEADLINE_MIN", "75"))
 

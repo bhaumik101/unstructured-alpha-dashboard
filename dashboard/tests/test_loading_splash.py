@@ -118,7 +118,7 @@ def test_boot_splash_wears_the_current_brand_not_the_retired_one():
     m = _load_boot_module()
     splash = m._build_splash()
     assert "UNSTRUCTURED <span>ALPHA</span>" in splash, "the nav's wordmark is missing"
-    assert "#0b111a" in splash and "#d8b66a" in splash, "nav band / gold ALPHA missing"
+    assert "#05070c" in splash and "#ffd200" in splash, "nav band / gold ALPHA missing"
     # A skeleton of the page, not a logo on an empty screen -- and never a
     # progress figure, because nothing has been measured yet.
     assert splash.count('class="ua-boot-row"') >= 3 and "ua-sk-title" in splash

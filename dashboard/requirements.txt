@@ -50,3 +50,5 @@ pypdf>=4.2.0,<6
 tweepy>=4.14.0,<5
 pandas-datareader>=0.10.0,<1
 redis>=5.0.0,<7
+# Encrypts broker connection secrets at rest (utils/broker.py). Ships wheels.
+cryptography>=42.0.0,<51

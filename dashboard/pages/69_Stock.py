@@ -98,6 +98,17 @@ if not ticker:
         _land = sui.landscape_html(_library)
     except Exception:
         _land = ""
+    # The whole library as a cloud you can turn (components/forces); tapping a stock opens it.
+    try:
+        from utils import forces_3d as _f3
+        _cloud = _f3.cloud(_library)
+        _got = _f3.scene(props=_cloud, key="usl_cloud", default=None) if _cloud else None
+    except Exception:
+        _got = None
+    if _got and _got.get("n") != st.session_state.get("usl_cloud_n") and ui._TICKER_RE.match(str(_got.get("open") or "")):
+        st.session_state["usl_cloud_n"] = _got["n"]
+        record("stock_cloud_opened", ticker=_got["open"])
+        _open(_got["open"], str(_got.get("name") or "")[:80])
     if _land:
         st.markdown(_land, unsafe_allow_html=True)
     st.markdown("## Common examples")
@@ -155,12 +166,14 @@ try:
 except Exception:
     _proof = {}
 st.markdown(ui.plain_english_html(report, _proof, stock=ticker), unsafe_allow_html=True)
-_summary_col, _map_col = st.columns([1.05, 1], gap="large")
-with _summary_col:
-    st.markdown(f'<div class="uar"><p class="uar-lead">{sui.as_stock(ui.summary_text(report))}</p></div>',
-                unsafe_allow_html=True)
-with _map_col:
-    st.markdown(sui.as_stock(ui.exposure_map_html(report), ticker), unsafe_allow_html=True)
+try:
+    from utils import forces_3d as _f3
+    _pillars = _f3.pillars(report, ticker)
+    if _pillars:
+        _f3.scene(props=_pillars, key=f"usl_forces_{ticker}", default=None)
+except Exception:
+    pass
+st.markdown(f'<div class="uar"><p class="uar-lead">{sui.as_stock(ui.summary_text(report))}</p></div>', unsafe_allow_html=True)
 st.markdown(sui.as_stock(ui.exposure_table_html(report)), unsafe_allow_html=True)
 _proof_html = ui.proof_html(report, _proof, stock=ticker)
 if _proof_html:
@@ -203,12 +216,11 @@ if _port_col.button("Build a portfolio around it", key="usl_to_report", type="pr
                             uar_mode="percent", uar_weights_touched=True)
     record("stock_page_to_report", ticker=ticker)
     st.switch_page("pages/60_Exposure_Report.py")
-if _stress_col.button("Stress-test this stock", key="usl_to_scenarios", width="stretch"):
-    # The scenario lab reads the holdings the report would: one stock at 100%.
-    st.session_state.update(uar_holdings=[{"ticker": ticker, "weight_pct": 100}],
-                            uar_name=name or ticker)
-    record("stock_page_to_scenarios", ticker=ticker)
-    st.switch_page("pages/70_Scenarios.py")
+if _stress_col.button("Crash-test this stock", key="usl_to_crash", width="stretch"):
+    from utils.desk_data import hand_over
+    hand_over([{"ticker": ticker, "weight_pct": 100}])
+    record("stock_page_to_crash", ticker=ticker)
+    st.switch_page("pages/75_Desk.py")
 if _cmp_col.button("Compare with a portfolio", key="usl_to_compare", width="stretch"):
     st.session_state.update(uar_holdings=[{"ticker": ticker, "weight_pct": 100}],
                             uar_name=name or ticker)
