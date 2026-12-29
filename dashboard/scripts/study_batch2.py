@@ -35,7 +35,7 @@ WIN = (2021, 2023, 2025)
 
 def say(k, v):
     OUT[k] = v
-    (ROOT / "batch2_result.json").write_text(json.dumps(OUT))
+    (ROOT / "batch3_result.json").write_text(json.dumps(OUT))
     if k != "H2_links":
         print(k, json.dumps(v), flush=True)
 
@@ -183,7 +183,7 @@ def panel(F, Y, rows, cols):
     D = {k: v.iloc[rows][cols].to_numpy().ravel() for k, v in F.items()}
     D["y"] = Y.iloc[rows][cols].to_numpy().ravel()
     D["row"] = np.repeat(rows, len(cols)); D["t"] = np.tile(np.arange(len(cols)), len(rows))
-    return pd.DataFrame(D).dropna()
+    return pd.DataFrame(D).replace([np.inf, -np.inf], np.nan).dropna()
 
 
 def h6_h8(px, sec):
