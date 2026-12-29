@@ -23,6 +23,7 @@ from utils import broker  # noqa: E402
 from utils import crash_test as ct  # noqa: E402
 from utils import desk_chart as chart  # noqa: E402
 from utils import desk_data as dd  # noqa: E402
+from utils import desk_keep as keep  # noqa: E402
 from utils import desk_store as ds  # noqa: E402
 from utils import desk_ui as dui  # noqa: E402
 from utils import report_ui as ui  # noqa: E402
@@ -82,21 +83,16 @@ def _use(rows: list, cash: float, source: str, *, save: bool) -> None:
     S.update(desk_rows=rows, desk_cash=float(cash or 0), desk_source=source, desk_edit=False, desk_too_many=0)
     for k in ("desk_ticket", "crash_state", "crash_init", "desk_unsaved"):
         S.pop(k, None)
-    if save and uid:
-        try:
-            from utils.portfolio_workspace import replace_default_holdings
-            frames = dd.bars([r["ticker"] for r in rows], today)
-            priced = dd.price_positions(rows, frames)
-            S["desk_unsaved"] = [p["ticker"] for p in priced if not (p.get("price") and p.get("shares"))]
-            total = sum(p["price"] * p["shares"] for p in priced if p["ticker"] not in S["desk_unsaved"])
-            # Saving replaces the whole portfolio, so it waits until every holding can be weighed:
-            # leaving one out would delete it from the account.
-            if total > 0 and not S["desk_unsaved"]:
-                replace_default_holdings(uid, [{"ticker": p["ticker"], "shares": p["shares"], "cost_basis": p.get("cost_basis"),
-                                                "weight_pct": 100 * p["price"] * p["shares"] / total} for p in priced])
-                ds.save_rules(uid, S["desk_rules"], cash)
-        except Exception:
-            st.toast("Couldn't save to your account just now. Your desk still works.")
+    S.pop("desk_saved", None)
+    if save and uid and keep.claim(S, uid, today, asked=True) == "failed":
+        st.toast("Couldn't save to your account just now. Your desk still works.")
+
+
+def _upgrade(campaign: str) -> None:
+    """To the upgrade page in this session, so the holdings go along."""
+    S["desk_wants_pro"] = campaign
+    record("desk_upgrade_clicked", campaign=campaign)
+    st.switch_page("pages/29_Upgrade.py")
 
 
 # ── the reader's rules and holdings ─────────────────────────────────────────
@@ -113,7 +109,8 @@ if S.get("desk_loaded_for", "none") != uid:
             kept = []
         if kept:
             S.update(desk_rows=[{k: r.get(k) for k in ("ticker", "shares", "cost_basis", "weight_pct")} | {"is_fund": None}
-                                for r in kept], desk_cash=saved_cash, desk_source="saved")
+                                for r in kept], desk_cash=saved_cash, desk_source="saved",
+                     desk_saved=uid if all(r.get("shares") for r in kept) else None)
 S.setdefault("desk_rules", ap.PRESETS["Balanced"])
 rules: ap.Rules = S["desk_rules"]
 is_sample = not S.get("desk_rows")
@@ -134,7 +131,7 @@ if _h and S.get("desk_link") != _h:
         except ValueError:
             S["desk_account_size"] = 10_000.0
         S.update(desk_rows=[{"ticker": r["ticker"], "weight_pct": r["weight_pct"], "shares": None, "cost_basis": None, "is_fund": None}
-                            for r in _linked], desk_cash=0.0, desk_source="link")
+                            for r in _linked], desk_cash=0.0, desk_source="link", desk_saved=None)
         S.pop("crash_state", None)
         record("crash_link_opened", n=len(_linked))
 is_sample = not S.get("desk_rows")
@@ -223,7 +220,8 @@ def _broker_panel() -> None:
     if not is_pro:
         st.write("Investor Pro reads your real positions, cost basis and cash from Robinhood, Schwab, Fidelity and other "
                  "supported brokers, and can send the sell orders you approve.")
-        st.link_button("Try Pro free for 7 days", "/upgrade-to-pro?utm_source=app&utm_medium=desk&utm_campaign=broker", type="primary")
+        if st.button("Try Pro free for 7 days", key="desk_up_broker", type="primary"):
+            _upgrade("broker")
         return
     try:
         registered = broker.is_registered(uid)
@@ -289,7 +287,8 @@ if not frames:
 account = None
 if rows and any(not r.get("shares") for r in rows):
     account = st.number_input("Your saved portfolio has percentages only. What is the account worth ($)?", 100.0, 1e9,
-                              float(S.get("desk_account_size") or 10_000), 500.0, key="desk_account_size")
+                              float(S.get("desk_account_size") or S.get("desk_worth") or 10_000), 500.0, key="desk_account_size")
+    S["desk_worth"] = account              # a widget's own key is forgotten on another page
 pos = dd.price_positions(rows, frames, account) if rows else dd.sample_positions(frames)
 nexts, moves, edays = dd.earnings_context([p["ticker"] for p in pos if not p["is_fund"]], frames, today)
 cash = float(S.get("desk_cash") or 0) if rows else 2500.0
@@ -333,7 +332,9 @@ else:
     got = crash_stage(
         props={"positions": stage, "cash": round(cash, 2), "dates": past["dates"], "market": past["market"],
                "locked": bool(not is_sample and not is_pro), "partial": plan["partial"], **init},
-        upgrade="/upgrade-to-pro?utm_source=app&utm_medium=desk&utm_campaign=crash_repair", key="crash_stage", default=None)
+        key="crash_stage", default=None)
+    unlock = bool(got and got.get("unlock"))
+    got = {k: v for k, v in got.items() if k != "unlock"} if got else got
     record_once("crash_stage_shown", dedupe_key="sample" if is_sample else "own", sample=is_sample)
     if plan["partial"]:
         got = None
@@ -348,7 +349,24 @@ else:
     if got and got.get("crash") in ct.YEAR:
         # Worked out again here, not taken from the browser: these become orders.
         tested = True
-        crash_orders = ct.orders(stage, got["crash"], float(got.get("limit") or 0), got.get("mode") or "fewest")["orders"]
+        fix = ct.orders(stage, got["crash"], float(got.get("limit") or 0), got.get("mode") or "fewest")
+        crash_orders = fix["orders"]
+        if not is_sample:                    # what the upgrade page opens with: this reader's own numbers
+            S["desk_pitch"] = {"year": ct.YEAR[got["crash"]], "before": ct.worst(stage, got["crash"])["loss"], "after": fix["loss"],
+                               "limit": float(got.get("limit") or 0), "trades": len(crash_orders),
+                               "cover": ct.cover_pct(ct.coverage(stage, got["crash"])), "worth": total}
+    if tested and not is_sample and not is_pro:
+        with st.container(border=True, key="desk_watch"):
+            w1, w2 = st.columns([2.2, 1], vertical_alignment="center")
+            w1.markdown(f"**This number moves every trading day, even when you don't.** Pro checks it each morning and emails you the day "
+                        f"it passes ${float(got.get('limit') or 0):,.0f}.".replace("$", "\\$"))
+            if w2.button("Watch it for me", key="desk_watch_btn", type="primary", width="stretch"):
+                unlock = "watch"
+    if unlock:
+        rules = S["desk_rules"] = keep.with_limit(rules, got)
+        if uid and S.get("desk_saved") == uid:
+            ds.save_rules(uid, rules, cash)
+        _upgrade("watch" if unlock == "watch" else "crash_repair")
     if uid and not is_sample and number:
         before = ds.last_crash(uid, today)
         ds.record_crash(uid, today, number["loss"], total, number["key"])
@@ -358,6 +376,24 @@ else:
                         f"({ct.YEAR[number['key']]}, covering {ct.cover_pct(number['coverage'])} of them). "
                         + (f"That's ${abs(d):,.0f} {'worse' if d > 0 else 'better'} than on {ap._nice(date.fromisoformat(before['day']))}."
                            if abs(d) >= 1 else "It hasn't moved since you last looked."))
+
+# ── keeping it ──────────────────────────────────────────────────────────────
+if uid and rows and S.get("desk_saved") != uid and not plan["partial"]:
+    state = keep.claim(S, uid, today)
+    if state == "saved":
+        record("desk_portfolio_kept", n=len(rows))
+        st.rerun()
+    elif state == "ask":
+        with st.container(border=True, key="desk_keep"):
+            k1, k2 = st.columns([3, 1], vertical_alignment="center")
+            k1.write("Your saved portfolio has no share counts, so the morning check can't run on it. Save it at this account size?"
+                     if S.get("desk_source") == "saved" else
+                     "This portfolio isn't saved to your account. Saving it replaces any you saved before.")
+            if k2.button("Save it", key="desk_keep_btn", type="primary", width="stretch"):
+                if keep.claim(S, uid, today, asked=True) == "saved":
+                    record("desk_portfolio_kept", n=len(rows))
+                    st.rerun()
+                st.error("Couldn't save it just now. Please try again.")
 
 hidden = (ds.hidden_keys(uid, today) if uid else set()) | S.get("desk_hidden", set())
 if is_sample:
@@ -405,8 +441,8 @@ with main:
     if locked:
         st.markdown(dui.locked_html(locked), unsafe_allow_html=True)
         record_once("desk_locked_shown", n=len(locked))
-        st.link_button("See all of them, free for 7 days",
-                       "/upgrade-to-pro?utm_source=app&utm_medium=desk&utm_campaign=locked_actions", type="primary")
+        if st.button("See all of them, free for 7 days", key="desk_up_locked", type="primary"):
+            _upgrade("locked_actions")
 
 with side:
     st.markdown(dui.sheet_html(sheet, cash, paused=not tested), unsafe_allow_html=True)
@@ -418,16 +454,19 @@ with side:
         on = S.setdefault("desk_alerts_on", ds.get_alerts(uid))
         want = st.checkbox("Track my crash number and email me when it passes my limit", value=on, key="desk_alerts_box",
                            help="Checked every trading morning. You hear from us only when something new crosses a limit.")
-        if want != on:
+        if want and S.get("desk_saved") != uid:
+            st.caption("Save this portfolio first (above). The email checks what is saved to your account.")
+        elif want and want != on and not plan["partial"]:
+            rules = S["desk_rules"] = keep.with_limit(rules, S.get("crash_state") or S.get("crash_init"))
+        if want != on and not (want and S.get("desk_saved") != uid):
             if ds.set_alerts(uid, want) and (not want or ds.save_rules(uid, rules, cash)):
                 S["desk_alerts_on"] = want
                 record("desk_alerts_on" if want else "desk_alerts_off")
                 st.caption("Saved.")
             else:
                 st.caption("Couldn't save that just now. Please try again.")
-    elif not is_sample:
-        st.caption("Investor Pro checks your crash number every trading morning and emails you when it passes your limit."
-                   + ("" if uid else " A free account keeps this portfolio."))
+    elif not is_sample and not uid:
+        st.caption("A free account (Sign In, top right) keeps this portfolio.")
 
 # ── sending an order to the broker ──────────────────────────────────────────
 acc = S.get("desk_account")

@@ -6,13 +6,14 @@
 import { mount } from './crash-stage.js';
 // Streamlit's component protocol, by hand: ready, render in, value and height out.
 const send = (type, data) => window.parent.postMessage({ isStreamlitMessage: true, type, ...data }, '*');
-const el = document.getElementById('stage'); let stage = null, sig = '';
+const el = document.getElementById('stage'); let stage = null, sig = '', last = null;
 window.addEventListener('message', (e) => {
   if (e.source !== window.parent || !e.data || e.data.type !== 'streamlit:render') return;
   const a = e.data.args || {}, s = JSON.stringify(a.props);
   if (s === sig) return; sig = s;
-  const on = { change: (v) => send('streamlit:setComponentValue', { value: v, dataType: 'json' }),
-               use: () => window.open(a.upgrade, '_top') };
+  const tell = (v) => send('streamlit:setComponentValue', { value: v, dataType: 'json' });
+  // The app moves to the upgrade page itself. A link would load a new page and lose the holdings.
+  const on = { change: (v) => { last = v; tell(v); }, use: () => tell({ ...(last || {}), unlock: Date.now() }) };
   if (stage) stage.destroy();
   stage = mount(el, { ...a.props, scene: () => import('./crash-3d.js'),
     view: { shift: (w) => (w > 760 ? [0.1, 0.075] : [0, 0.07]), zoom: 1.12 } }, on);

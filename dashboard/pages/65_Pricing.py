@@ -117,10 +117,9 @@ with pro_col:
         "Enter holdings as percentages, dollar values or share counts",
         "A one-page client summary, ready to print or save as a PDF",
         "Download the report's numbers as a CSV",
+        "Alerts when an exposure crosses a threshold you set",
         "Everything in Free",
-    ], [
-        "Exposure threshold alerts",
-    ], badge="Early access"), unsafe_allow_html=True)
+    ], [], badge="Early access"), unsafe_allow_html=True)
     user = st.session_state.get("user")
     try:
         from utils.billing import effective_is_pro
@@ -133,8 +132,7 @@ with pro_col:
         # A button in every state, so the three plans end on one line. Signed
         # out, it says what to do rather than being replaced by a notice.
         if st.button("Start Investor Pro", type="primary", key="price_pro_signin", width="stretch"):
-            st.info("Sign in or create a free account first (Sign In, top right). "
-                    "Then start the 7-day trial here.")
+            st.switch_page("pages/29_Upgrade.py")        # the signup form and checkout are both there
     elif st.button("Start Investor Pro", type="primary", key="price_pro", width="stretch"):
         try:
             from utils.ratelimit import guard
